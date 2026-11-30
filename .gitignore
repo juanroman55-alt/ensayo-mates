@@ -1,0 +1,6 @@
+# Notas privadas y material de referencia: no se publican
+CLAUDE.md
+referencia/
+.vscode/
+.claude/
+node_modules/

@@ -1,0 +1,63 @@
+// Todo se guarda solo en este dispositivo (localStorage). Sin cuentas, sin analítica.
+const P = 'ensayo_';
+
+export const store = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem(P + k);
+      return v === null ? d : JSON.parse(v);
+    } catch {
+      return d;
+    }
+  },
+  set(k, v) {
+    try {
+      localStorage.setItem(P + k, JSON.stringify(v));
+    } catch {
+      /* sin almacenamiento: la app sigue funcionando */
+    }
+  },
+};
+
+/* ---------- Cajas de Leitner (1 = repasar pronto, 5 = dominado) ---------- */
+const MAX_BOX = 5;
+
+/** key: identificador del ejercicio. data: lo necesario para reconstruirlo (n, k). */
+export function recordResult(key, label, data, { missed, firstTry }) {
+  const leitner = store.get('leitner', {});
+  const cur = leitner[key] || { box: 1, ...data };
+  if (missed) cur.box = 1;
+  else if (firstTry) cur.box = Math.min(MAX_BOX, cur.box + 1);
+  cur.last = Date.now();
+  leitner[key] = cur;
+  store.set('leitner', leitner);
+
+  if (missed) {
+    const fallos = store.get('fallos', {});
+    const f = fallos[key] || { label, count: 0 };
+    f.count += 1;
+    f.last = Date.now();
+    fallos[key] = f;
+    store.set('fallos', fallos);
+  }
+}
+
+/** Ejercicios que conviene repasar: caja 1 o 2, los más flojos y antiguos primero. */
+export function dueItems(k, max = 2) {
+  const leitner = store.get('leitner', {});
+  return Object.values(leitner)
+    .filter((x) => x.k === k && x.box <= 2 && typeof x.n === 'number')
+    .sort((a, b) => a.box - b.box || a.last - b.last)
+    .slice(0, max)
+    .map(({ n, k: kk }) => ({ n, k: kk }));
+}
+
+export function failureList() {
+  const fallos = store.get('fallos', {});
+  return Object.values(fallos).sort((a, b) => b.count - a.count || b.last - a.last);
+}
+
+export function clearFailures() {
+  store.set('fallos', {});
+  store.set('leitner', {});
+}
