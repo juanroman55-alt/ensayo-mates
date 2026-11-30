@@ -1,8 +1,8 @@
 {
-  "name": "Ensayo",
-  "short_name": "Ensayo",
-  "description": "Juegos para practicar mates y lengua en casa",
-  "lang": "es",
+  "name": "Assaig",
+  "short_name": "Assaig",
+  "description": "Jocs per practicar mates i llengua a casa",
+  "lang": "ca",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,30 +1,32 @@
 // Juego del círculo del 3 (y del 9). Flujo de una sesión:
 //   Puente (grupos -> círculo) · Descubrir (paso a paso, cifras pequeñas) · Saltos (una cifra = un salto)
 //   · El atajo (suma de cifras) · Aplicar (solo el número, con pista graduada).
+// Todos los textos salen de i18n.js (catalán por defecto).
 import * as audio from './audio.js';
 import { say, plain } from './voice.js';
 import { makeCircle, dancerIcon } from './circle.js';
-import { SPELL, digitsOf, digitSum, finalPos, tableOf, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
+import { digitsOf, digitSum, finalPos, tableOf, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
 import { store, recordResult, dueItems } from './store.js';
+import { t, getLang } from './i18n.js';
 
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const plural = (r) => (r > 1 ? 'n' : '');
 
 const digitsHtml = (n, state = () => '') =>
   `<div class="big digits" role="img" aria-label="${n}">${digitsOf(n)
     .map((d, i) => `<span class="${state(i)}">${d}</span>`).join('')}</div>`;
 
 const tableStrip = (k, sum) =>
-  `<div class="strip" aria-label="Tabla del ${k}">${tableOf(k, sum)
+  `<div class="strip" aria-label="${t('tableAria', k)}">${tableOf(k, sum)
     .map((m) => `<span class="${m === sum ? 'hl' : ''}">${m}</span>`).join('')}</div>`;
 
 /**
- * env: { app, settings, exit() }
+ * env: { app, settings, restart() }
  * opts: { bridgeOnly }
  */
 export function runCirculo(k, env, opts = {}) {
   const { app, settings } = env;
+  const lang = getLang();
   const bridgeDone = store.get('bridgeDone', false);
   const items = buildItems(k, { due: dueItems(k) });
 
@@ -47,15 +49,16 @@ export function runCirculo(k, env, opts = {}) {
   const tune = [];
   let lastNote = 4;
   const state = { onClick: () => {}, dead: false };
+  const speak = (text) => say(text, lang);
 
   /* ---------- marco ---------- */
   function frame(inner, speech) {
     spoken = speech || '';
     const pct = Math.round((i / steps.length) * 100);
-    app.innerHTML = `<div class="bar"><span>${i + 1} de ${steps.length}</span><div class="prog"><i style="width:${pct}%"></i></div>
-      <button class="say" data-act="read" aria-label="Escuchar">${SPK}</button></div><div class="card">${inner}</div>`;
+    app.innerHTML = `<div class="bar"><span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
+      <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div><div class="card">${inner}</div>`;
     window.scrollTo(0, 0);
-    if (settings.read) setTimeout(() => !state.dead && say(spoken), 300);
+    if (settings.read) setTimeout(() => !state.dead && speak(spoken), 300);
     return app.querySelector('.card');
   }
 
@@ -79,16 +82,14 @@ export function runCirculo(k, env, opts = {}) {
     let busy = false;
     let circle = null;
 
-    const msgGroups = r === 0
-      ? `¡${rows} filas de ${k} y no sobra nadie!`
-      : `${rows} filas de ${k} y sobra${plural(r)} <b>${r}</b>: se queda${plural(r)} sola${plural(r)} en el escenario.`;
+    const msgGroups = r === 0 ? t('groupsOk', rows, k) : t('groupsLeft', rows, k, r);
 
     const card = frame(
-      `<p class="q" id="instr">Hay <b>${n}</b> bailarinas. Colócalas en filas de <b>${k}</b>: toca una en el camerino para llevarla al escenario.</p>
+      `<p class="q" id="instr">${t('bridgeIntro', n, k)}</p>
        <div class="rows" style="--cols:${k}">${Array.from({ length: slots }, (_, j) => `<div class="slot" data-slot="${j}"></div>`).join('')}</div>
-       <div class="wings" aria-label="Camerino">${Array.from({ length: n }, () => `<button class="wait" data-act="place" aria-label="Colocar una bailarina">${dancerIcon()}</button>`).join('')}</div>
+       <div class="wings" aria-label="${t('wings')}">${Array.from({ length: n }, () => `<button class="wait" data-act="place" aria-label="${t('placeAria')}">${dancerIcon()}</button>`).join('')}</div>
        <div id="fb"></div>`,
-      `Hay ${n} bailarinas. Colócalas en filas de ${k}.`,
+      t('bridgeSpoken', n, k),
     );
     const fb = card.querySelector('#fb');
     const instr = card.querySelector('#instr');
@@ -105,22 +106,20 @@ export function runCirculo(k, env, opts = {}) {
         if (placed === n) {
           if (r) for (let j = n - r; j < n; j++) card.querySelector(`[data-slot="${j}"]`).classList.add('left');
           if (r === 0) audio.chord();
-          fb.innerHTML = `<div class="fb ok">${msgGroups}<div class="row"><button class="primary" data-act="to-circle">Ahora, en el círculo</button></div></div>`;
+          fb.innerHTML = `<div class="fb ok">${msgGroups}<div class="row"><button class="primary" data-act="to-circle">${t('toCircleBtn')}</button></div></div>`;
         }
       } else if (a === 'to-circle') {
         toCircle();
       } else if (a === 'step' && !busy && done < n) {
         circle.step(done);
         done += 1;
-        card.querySelector('#count').textContent = `y-${SPELL[done]}`;
+        card.querySelector('#count').textContent = t('count', done);
         if (done === n) {
           b.hidden = true;
           const pos = n % k;
           if (pos === 0) audio.chord();
-          fb.innerHTML = `<div class="fb ok">${pos === 0
-            ? `¡Volvió al <b>0</b>! No sobra nadie: <b>grupos completos = volver al principio</b> del círculo.`
-            : `Terminó en el <b>${pos}</b>: sobra${plural(pos)} <b>${pos}</b>. <b>Sobras = no volver al 0</b>.`}
-            <div class="row"><button class="primary" data-act="next">Siguiente</button></div></div>`;
+          fb.innerHTML = `<div class="fb ok">${pos === 0 ? t('bridgeEndZero') : t('bridgeEndPos', pos)}
+            <div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`;
         }
       } else if (a === 'next') {
         advance();
@@ -128,12 +127,12 @@ export function runCirculo(k, env, opts = {}) {
     };
 
     function toCircle() {
-      instr.innerHTML = `Las mismas <b>${n}</b> bailarinas, ahora en el círculo del <b>${k}</b>. Da un paso por cada bailarina y mira dónde acabas.`;
+      instr.innerHTML = t('toCircleText', n, k);
       spoken = plain(instr.innerHTML);
-      if (settings.read) say(spoken);
+      if (settings.read) speak(spoken);
       card.querySelector('.rows').outerHTML = `<p class="mini">${msgGroups.replace(/<\/?b>/g, '')}</p>`;
       card.querySelector('.wings').outerHTML = '<div class="stage" id="stage"></div><div class="count" id="count" aria-live="polite"></div>'
-        + '<div class="row"><button class="primary big-btn" data-act="step">Dar un paso</button></div>';
+        + `<div class="row"><button class="primary big-btn" data-act="step">${t('stepBtn')}</button></div>`;
       fb.innerHTML = '';
       circle = makeCircle(card.querySelector('#stage'), k);
     }
@@ -145,6 +144,7 @@ export function runCirculo(k, env, opts = {}) {
     const ds = digitsOf(n);
     const sum = digitSum(n);
     const endPos = finalPos(n, k);
+    const sumLine = `${ds.join(' + ')} = <b>${sum}</b>`;
     let dIdx = 0;
     let stepInDigit = 0;
     let hint = 0;
@@ -166,21 +166,20 @@ export function runCirculo(k, env, opts = {}) {
     const $ = (s) => card.querySelector(s);
 
     function instrText() {
-      if (mode === 'discover' && !danceDone()) return `Cada cifra son pasos. Toca <b>Dar un paso</b> y cuenta: <b>y-uno, y-dos…</b>`;
-      if (mode === 'jump' && !danceDone()) return `Ahora cada cifra es <b>un salto</b>. Toca la cifra que está activa.`;
-      return `¿Es <b>${n}</b> divisible entre <b>${k}</b>?${mode === 'apply' ? '' : ' Mira dónde terminó la bailarina.'}`;
+      if (mode === 'discover' && !danceDone()) return t('instrDiscover');
+      if (mode === 'jump' && !danceDone()) return t('instrJump');
+      return t('instrAsk', n, k, mode === 'apply');
     }
 
     function hintHtml(level) {
       if (mode !== 'apply') {
-        if (level === 1) return `<strong>Pista 1 · recuerda</strong> Si la bailarina termina en el <b>0</b>, ha vuelto al principio y no sobra nadie: sí es divisible.`;
-        if (level === 2) return `<strong>Pista 2 · mira</strong> La bailarina terminó en el <b>${endPos}</b>. ¿Es el 0?`;
-        return `<strong>Pista 3 · casi</strong> ${endPos === 0 ? 'Terminó en el <b>0</b>: volvió al principio.' : `Terminó en el <b>${endPos}</b>, no en el 0.`} Ahora decide tú.`;
+        if (level === 1) return t('hint1Dance');
+        if (level === 2) return t('hint2Dance', endPos);
+        return t('hint3Dance', endPos);
       }
-      if (level === 1) return `<strong>Pista 1 · recuerda</strong> Regla del ${k}: <b>suma las cifras</b>. Si el resultado está en la tabla del ${k}, sí es divisible.${tableStrip(k, 0)}`;
-      if (level === 2) return `<strong>Pista 2 · baila</strong> Baila las cifras una a una con el círculo y mira dónde termina la bailarina.`;
-      return `<strong>Pista 3 · suma</strong> <div>${ds.join(' + ')} = <b>${sum}</b></div>${tableStrip(k, sum)}
-        <div>${sum} ${divisible ? 'sí' : 'no'} está en la tabla del ${k}. Ahora decide tú.</div>`;
+      if (level === 1) return t('hint1Apply', k) + tableStrip(k, 0);
+      if (level === 2) return t('hint2Apply');
+      return t('hint3Apply', sumLine, tableStrip(k, sum), sum, divisible, k);
     }
 
     function ensureCircle() {
@@ -199,13 +198,13 @@ export function runCirculo(k, env, opts = {}) {
       let html = '';
       const dancing = !danceDone() && circleVisible();
       if (dancing && mode === 'discover') {
-        html += `<div class="row"><button class="primary big-btn" data-act="step">Dar un paso</button></div>`;
+        html += `<div class="row"><button class="primary big-btn" data-act="step">${t('stepBtn')}</button></div>`;
       } else if (dancing) {
-        html += `<div class="chips">${ds.map((d, j) => `<button class="chip" data-act="jump" data-j="${j}" ${j !== dIdx ? 'disabled' : ''}>${d}<small>salto de ${d}</small></button>`).join('')}</div>`;
+        html += `<div class="chips">${ds.map((d, j) => `<button class="chip" data-act="jump" data-j="${j}" ${j !== dIdx ? 'disabled' : ''}>${d}<small>${t('jumpOf', d)}</small></button>`).join('')}</div>`;
       }
       if (askVisible()) {
-        html += `<div class="row"><button data-act="ans" data-v="1">Sí</button><button data-act="ans" data-v="0">No</button></div>`;
-        if (hint < 3) html += `<div class="row"><button class="soft" data-act="hint">Pista</button></div>`;
+        html += `<div class="row"><button data-act="ans" data-v="1">${t('yes')}</button><button data-act="ans" data-v="0">${t('no')}</button></div>`;
+        if (hint < 3) html += `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>`;
       }
       c.innerHTML = html;
     }
@@ -218,8 +217,8 @@ export function runCirculo(k, env, opts = {}) {
     function render() {
       ensureCircle();
       $('#instr').innerHTML = instrText();
-      // El número se lee como número ("sesenta y cinco"), no cifra a cifra.
-      spoken = plain($('#instr').innerHTML) + (instrText().includes(`>${n}<`) ? '' : ` El número es ${n}.`);
+      // El número se lee como número ("seixanta-cinc"), no cifra a cifra.
+      spoken = plain($('#instr').innerHTML) + ($('#instr').innerHTML.includes(`>${n}<`) ? '' : t('numberIs', n));
       renderDigits();
       renderControls();
     }
@@ -237,21 +236,19 @@ export function runCirculo(k, env, opts = {}) {
         hint = Math.min(3, hint + 1);
         ensureCircle();
         render();
-        renderHint('<strong>Casi.</strong> Mira esta pista y prueba otra vez. ');
+        renderHint(t('almost'));
         return;
       }
       answered = true;
       if (!missed) first += 1;
-      recordResult(`c${k}:${n}`, `${n} entre ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
+      recordResult(`c${k}:${n}`, `${n} ÷ ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
       if (divisible) audio.chord(); else audio.note(nextNote());
       const expl = mode !== 'apply'
-        ? (endPos === 0
-          ? `Volvió al 0: no sobra nadie. <b>${n}</b> sí es divisible entre ${k}.`
-          : `Terminó en el ${endPos}, no en el 0: sobra${plural(endPos)} ${endPos}. <b>${n}</b> no es divisible entre ${k}.`)
-        : `${ds.join(' + ')} = <b>${sum}</b>. ${sum} ${divisible ? 'sí' : 'no'} está en la tabla del ${k}, así que <b>${n}</b> ${divisible ? 'sí' : 'no'} es divisible.`;
-      $('#fb').innerHTML = `<div class="fb ok"><b>¡Bien!</b> ${expl}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? 'Siguiente' : 'Ver resultado'}</button></div></div>`;
+        ? (endPos === 0 ? t('explZero', n, k) : t('explPos', endPos, n, k))
+        : t('explApply', ds.join(' + ') + ` = <b>${sum}</b>`, sum, divisible, n, k);
+      $('#fb').innerHTML = `<div class="fb ok"><b>${t('good')}</b> ${expl}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
       $('#controls').innerHTML = '';
-      $('#instr').innerHTML = `<b>${n}</b> ${divisible ? 'sí' : 'no'} es divisible entre <b>${k}</b>.`;
+      $('#instr').innerHTML = t('result', n, divisible, k);
       spoken = plain($('#fb').innerHTML);
     }
 
@@ -264,14 +261,14 @@ export function runCirculo(k, env, opts = {}) {
       if (a === 'step') {
         circle.step(stepInDigit);
         stepInDigit += 1;
-        $('#count').textContent = `y-${SPELL[stepInDigit]}`;
+        $('#count').textContent = t('count', stepInDigit);
         if (stepInDigit === ds[dIdx]) { dIdx += 1; stepInDigit = 0; }
         render();
       } else if (a === 'jump') {
         busy = true;
         b.disabled = true;
         const d = ds[dIdx];
-        await circle.hop(d, { delay: 260, onStep: (s) => { $('#count').textContent = `y-${SPELL[s]}`; } });
+        await circle.hop(d, { delay: 260, onStep: (s) => { $('#count').textContent = t('count', s); } });
         dIdx += 1;
         busy = false;
         if (state.dead) return;
@@ -299,11 +296,11 @@ export function runCirculo(k, env, opts = {}) {
     let circle = null;
 
     const card = frame(
-      `<p class="q" id="instr">Un atajo. Mira el número <b>${n}</b>. En vez de bailar cada cifra, <b>súmalas</b>.</p>
+      `<p class="q" id="instr">${t('ruleIntro', n)}</p>
        <div class="big digits" role="img" aria-label="${n}">${ds.map((d) => `<span>${d}</span>`).join('')}</div>
        <div id="sumline" class="sumline"></div><div id="stage"></div><div class="count" id="count" aria-live="polite"></div>
-       <div id="controls"><div class="row"><button class="primary" data-act="sum">Sumar las cifras</button></div></div><div id="fb"></div>`,
-      `Un atajo. Mira el número ${n}. En vez de bailar cada cifra, súmalas.`,
+       <div id="controls"><div class="row"><button class="primary" data-act="sum">${t('sumBtn')}</button></div></div><div id="fb"></div>`,
+      t('ruleSpoken', n),
     );
     const $ = (s) => card.querySelector(s);
 
@@ -313,21 +310,21 @@ export function runCirculo(k, env, opts = {}) {
       if (a === 'sum' && phase === 0) {
         phase = 1;
         $('#sumline').innerHTML = `${ds.join(' + ')} = <b>${sum}</b>`;
-        $('#controls').innerHTML = `<div class="row"><button class="primary" data-act="dance">Bailar ${sum} pasos de una vez</button></div>`;
+        $('#controls').innerHTML = `<div class="row"><button class="primary" data-act="dance">${t('danceSum', sum)}</button></div>`;
         circle = makeCircle($('#stage'), k);
-        spoken = `${ds.join(' más ')} igual a ${sum}.`;
+        spoken = `${ds.join(` ${t('sumWord')} `)} ${t('equalsWord')} ${sum}.`;
       } else if (a === 'dance' && phase === 1) {
         phase = 2;
         busy = true;
         $('#controls').innerHTML = '';
-        await circle.hop(sum, { delay: 110, onStep: (s) => { $('#count').textContent = `y-${s <= 9 ? SPELL[s] : s}`; } });
+        await circle.hop(sum, { delay: 110, onStep: (s) => { $('#count').textContent = t('count', s); } });
         busy = false;
         if (state.dead) return;
         if (circle.pos === 0) audio.chord();
-        $('#fb').innerHTML = `<div class="fb ok"><b>¡Mismo destino!</b> Sumar las cifras te lleva al mismo sitio que bailar cada una: la bailarina termina en el <b>${circle.pos}</b>.
-          <div class="rule">Regla del ${k}: <b>suma las cifras</b>. Si el resultado está en la tabla del ${k}, el número es divisible entre ${k}.</div>${tableStrip(k, sum)}
-          <div class="row"><button class="primary" data-act="next">Entendido</button></div></div>`;
-        spoken = `Regla del ${k}: suma las cifras. Si el resultado está en la tabla del ${k}, el número es divisible entre ${k}.`;
+        $('#fb').innerHTML = `<div class="fb ok">${t('ruleDone', circle.pos)}
+          <div class="rule">${t('ruleBox', k)}</div>${tableStrip(k, sum)}
+          <div class="row"><button class="primary" data-act="next">${t('understood')}</button></div></div>`;
+        spoken = t('ruleSpokenEnd', k);
       } else if (a === 'next') {
         advance();
       }
@@ -339,10 +336,10 @@ export function runCirculo(k, env, opts = {}) {
     if (state.dead) return;
     store.set('bridgeDone', true);
     spoken = '';
-    app.innerHTML = `<div class="card end"><h2>¡Ensayo terminado!</h2>
-      <p>${first} de ${asked} a la primera. Cada acierto ha añadido una nota a tu melodía.</p>
-      <div class="row">${tune.length ? '<button data-act="melody">Escuchar mi melodía</button>' : ''}<button class="primary" data-act="again">Otro ensayo</button></div>
-      <p class="note">Consejo: haz una pausa corta antes del siguiente. Levántate, estira y bebe agua.</p></div>`;
+    app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
+      <p>${t('endText', first, asked)}</p>
+      <div class="row">${tune.length ? `<button data-act="melody">${t('melodyBtn')}</button>` : ''}<button class="primary" data-act="again">${t('againBtn')}</button></div>
+      <p class="note">${t('endNote')}</p></div>`;
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'melody') audio.melody(tune);
@@ -354,7 +351,7 @@ export function runCirculo(k, env, opts = {}) {
 
   return {
     onClick: (b) => {
-      if (b.dataset.act === 'read') return say(spoken);
+      if (b.dataset.act === 'read') return speak(spoken);
       return state.onClick(b);
     },
     dispose() { state.dead = true; },

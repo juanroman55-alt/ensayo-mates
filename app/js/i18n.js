@@ -1,0 +1,254 @@
+// Textos de la app en catalán (por defecto: toda la educación de la alumna es en catalán) y en castellano.
+// Cada clave existe en los dos idiomas (lo comprueba un test). Los valores pueden ser funciones.
+
+const NUM = {
+  ca: ['zero', 'un', 'dos', 'tres', 'quatre', 'cinc', 'sis', 'set', 'vuit', 'nou'],
+  es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
+};
+
+const yn = (b, y, n) => (b ? y : n);
+
+const DICT = {
+  /* =================== CATALÀ =================== */
+  ca: {
+    langName: 'Català',
+    htmlLang: 'ca',
+    appName: 'Assaig',
+    subtitle: 'Nom provisional · Mates al teu ritme',
+    homeBtn: 'Inici',
+    count: (s) => `i-${s <= 9 ? NUM.ca[s] : s}`,
+    sumWord: 'més',
+    equalsWord: 'igual a',
+
+    // inici
+    hMath: 'Matemàtiques · divisibilitat',
+    circle3: 'El cercle del 3',
+    circle3Desc: 'Balla les xifres i descobreix quan un número es reparteix en grups de 3',
+    circle9: 'El cercle del 9',
+    lastDigit: 'Última xifra: 2, 5 i 10',
+    soon: 'Aviat',
+    bridgeAgain: 'Torna a veure el pont: grups i cercle',
+    hLang: 'Llengua · accents',
+    compas: 'El compàs',
+    setMusic: (on) => `Música: ${yn(on, 'sí', 'no')}`,
+    setRead: (on) => `Llegir les preguntes soles: ${yn(on, 'sí', 'no')}`,
+    smaller: 'Lletra més petita',
+    bigger: 'Lletra més gran',
+    slower: 'Veu més lenta',
+    faster: 'Veu més ràpida',
+    testBtn: 'Provar so i veu',
+    adultBtn: "Tauler de l'adult",
+    langBtn: (name) => `Idioma: ${name}`,
+    voiceTip: "No s'escolta la veu? Treu el mode silenci (interruptor lateral de l'iPhone o de l'iPad) i apuja el volum.",
+    footer: (v) => `Rondes curtes, sense rellotge i sense perdre vides. Tot es guarda només en aquest dispositiu. Versió ${v}.`,
+    noTTS: ' Aquest navegador no pot llegir en veu alta.',
+    rateNames: ['molt lenta', 'lenta', 'tranquil·la', 'normal', 'ràpida'],
+    testSay: 'Hola, em sents?',
+    rateSay: (name) => `Veu ${name}. Així sona ara.`,
+    rateStatus: (name) => `Velocitat de la veu: ${name}.`,
+
+    // veu (diagnòstic)
+    voiceNoTTS: 'Aquest navegador no pot llegir en veu alta.',
+    voiceNoneLoaded: "El dispositiu encara no ha carregat cap veu. Espera uns segons i torna-ho a provar.",
+    voiceNoLang: "No hi ha cap veu en català instal·lada. Ves a Ajustos, Accessibilitat, Contingut locutat, Veus, Català, i descarrega'n una.",
+    voiceReport: (n, voice, where, started, ended, err) =>
+      `Veus en català: ${n}. Última prova → veu: ${voice || 'cap triada'}${where}; ha començat: ${yn(started, 'sí', 'no')}; ha acabat: ${yn(ended, 'sí', 'no')}${err ? `; error: ${err}` : ''}.`,
+    voiceLocal: ' (local)',
+    voiceNet: ' (en xarxa)',
+
+    // tauler de l'adult
+    adultTitle: "Tauler de l'adult",
+    adultIntro: 'Exercicis que han fallat i quantes vegades. Serveix per comentar-ho amb la tutora.',
+    adultNone: 'Encara no hi ha errors registrats.',
+    thExercise: 'Exercici',
+    thTimes: 'Vegades',
+    clearBtn: 'Esborrar el registre',
+    clearConfirm: "Vols esborrar el registre d'errors i el repàs pendent?",
+
+    // sessió
+    progress: (i, total) => `${i} de ${total}`,
+    listen: 'Escoltar',
+    next: 'Següent',
+    seeResult: 'Veure el resultat',
+    yes: 'Sí',
+    no: 'No',
+    hintBtn: 'Pista',
+    stepBtn: 'Fer un pas',
+    tableAria: (k) => `Taula del ${k}`,
+
+    // pont
+    wings: 'Camerino',
+    placeAria: 'Col·locar una ballarina',
+    bridgeIntro: (n, k) => `Hi ha <b>${n}</b> ballarines. Col·loca-les en files de <b>${k}</b>: toca'n una al camerino per portar-la a l'escenari.`,
+    bridgeSpoken: (n, k) => `Hi ha ${n} ballarines. Col·loca-les en files de ${k}.`,
+    groupsOk: (rows, k) => `${rows} files de ${k} i no sobra ningú!`,
+    groupsLeft: (rows, k, r) => `${rows} files de ${k} i ${yn(r > 1, 'sobren', 'sobra')} <b>${r}</b>: ${yn(r > 1, 'es queden soles', 'es queda sola')} a l'escenari.`,
+    toCircleBtn: 'Ara, al cercle',
+    toCircleText: (n, k) => `Les mateixes <b>${n}</b> ballarines, ara al cercle del <b>${k}</b>. Fes un pas per cada ballarina i mira on acabes.`,
+    bridgeEndZero: 'Ha tornat al <b>0</b>! No sobra ningú: <b>grups complets = tornar al principi</b> del cercle.',
+    bridgeEndPos: (pos) => `Ha acabat al <b>${pos}</b>: ${yn(pos > 1, 'sobren', 'sobra')} <b>${pos}</b>. <b>Si sobra algú, no torna al 0</b>.`,
+
+    // exercicis
+    instrDiscover: 'Cada xifra són passos. Toca <b>Fer un pas</b> i compta: <b>i-un, i-dos…</b>',
+    instrJump: 'Ara cada xifra és <b>un salt</b>. Toca la xifra que està activa.',
+    instrAsk: (n, k, apply) => `És <b>${n}</b> divisible per <b>${k}</b>?${apply ? '' : ' Mira on ha acabat la ballarina.'}`,
+    numberIs: (n) => ` El número és ${n}.`,
+    jumpOf: (d) => `salt de ${d}`,
+    hint1Dance: '<strong>Pista 1 · recorda</strong> Si la ballarina acaba al <b>0</b>, ha tornat al principi i no sobra ningú: sí que és divisible.',
+    hint2Dance: (pos) => `<strong>Pista 2 · mira</strong> La ballarina ha acabat al <b>${pos}</b>. És el 0?`,
+    hint3Dance: (pos) => `<strong>Pista 3 · gairebé</strong> ${pos === 0 ? 'Ha acabat al <b>0</b>: ha tornat al principi.' : `Ha acabat al <b>${pos}</b>, no al 0.`} Ara decideix tu.`,
+    hint1Apply: (k) => `<strong>Pista 1 · recorda</strong> Regla del ${k}: <b>suma les xifres</b>. Si el resultat surt a la taula del ${k}, sí que és divisible.`,
+    hint2Apply: '<strong>Pista 2 · balla</strong> Balla les xifres una a una al cercle i mira on acaba la ballarina.',
+    hint3Apply: (sumLine, table, sum, yes, k) => `<strong>Pista 3 · suma</strong> <div>${sumLine}</div>${table}<div>${sum} ${yn(yes, 'sí', 'no')} surt a la taula del ${k}. Ara decideix tu.</div>`,
+    almost: '<strong>Gairebé.</strong> Mira aquesta pista i torna-ho a provar. ',
+    good: 'Molt bé!',
+    explZero: (n, k) => `Ha tornat al 0: no sobra ningú. <b>${n}</b> sí que és divisible per ${k}.`,
+    explPos: (pos, n, k) => `Ha acabat al ${pos}, no al 0: ${yn(pos > 1, 'sobren', 'sobra')} ${pos}. <b>${n}</b> no és divisible per ${k}.`,
+    explApply: (sumLine, sum, yes, n, k) => `${sumLine}. ${sum} ${yn(yes, 'sí', 'no')} surt a la taula del ${k}, així que <b>${n}</b> ${yn(yes, 'sí', 'no')} és divisible.`,
+    result: (n, yes, k) => `<b>${n}</b> ${yn(yes, 'sí', 'no')} és divisible per <b>${k}</b>.`,
+
+    // truc de la suma
+    ruleIntro: (n) => `Un truc. Mira el número <b>${n}</b>. En lloc de ballar cada xifra, <b>suma-les</b>.`,
+    ruleSpoken: (n) => `Un truc. Mira el número ${n}. En lloc de ballar cada xifra, suma-les.`,
+    sumBtn: 'Sumar les xifres',
+    danceSum: (sum) => `Ballar ${sum} passos d'una vegada`,
+    ruleDone: (pos) => `<b>El mateix destí!</b> Sumar les xifres et porta al mateix lloc que ballar-les una a una: la ballarina acaba al <b>${pos}</b>.`,
+    ruleBox: (k) => `Regla del ${k}: <b>suma les xifres</b>. Si el resultat surt a la taula del ${k}, el número és divisible per ${k}.`,
+    ruleSpokenEnd: (k) => `Regla del ${k}: suma les xifres. Si el resultat surt a la taula del ${k}, el número és divisible per ${k}.`,
+    understood: 'Ho he entès',
+
+    // final
+    endTitle: 'Assaig acabat!',
+    endText: (first, asked) => `${first} de ${asked} a la primera. Cada encert ha afegit una nota a la teva melodia.`,
+    melodyBtn: 'Escoltar la meva melodia',
+    againBtn: 'Un altre assaig',
+    endNote: "Consell: fes una pausa curta abans del següent. Aixeca't, estira't i beu aigua.",
+  },
+
+  /* =================== CASTELLANO =================== */
+  es: {
+    langName: 'Castellano',
+    htmlLang: 'es',
+    appName: 'Ensayo',
+    subtitle: 'Nombre provisional · Mates a tu ritmo',
+    homeBtn: 'Inicio',
+    count: (s) => `y-${s <= 9 ? NUM.es[s] : s}`,
+    sumWord: 'más',
+    equalsWord: 'igual a',
+
+    hMath: 'Matemáticas · divisibilidad',
+    circle3: 'El círculo del 3',
+    circle3Desc: 'Baila las cifras y descubre cuándo un número se reparte en grupos de 3',
+    circle9: 'El círculo del 9',
+    lastDigit: 'Última cifra: 2, 5 y 10',
+    soon: 'Pronto',
+    bridgeAgain: 'Ver otra vez el puente: grupos y círculo',
+    hLang: 'Lengua · acentos',
+    compas: 'El compás',
+    setMusic: (on) => `Música: ${yn(on, 'sí', 'no')}`,
+    setRead: (on) => `Leer las preguntas solas: ${yn(on, 'sí', 'no')}`,
+    smaller: 'Letra más pequeña',
+    bigger: 'Letra más grande',
+    slower: 'Voz más lenta',
+    faster: 'Voz más rápida',
+    testBtn: 'Probar sonido y voz',
+    adultBtn: 'Panel del adulto',
+    langBtn: (name) => `Idioma: ${name}`,
+    voiceTip: '¿No se oye la voz? Quita el modo silencio (interruptor lateral del iPhone o iPad) y sube el volumen.',
+    footer: (v) => `Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo. Versión ${v}.`,
+    noTTS: ' Este navegador no puede leer en voz alta.',
+    rateNames: ['muy lenta', 'lenta', 'tranquila', 'normal', 'rápida'],
+    testSay: 'Hola, ¿me oyes?',
+    rateSay: (name) => `Voz ${name}. Así suena ahora.`,
+    rateStatus: (name) => `Velocidad de la voz: ${name}.`,
+
+    voiceNoTTS: 'Este navegador no puede leer en voz alta.',
+    voiceNoneLoaded: 'El dispositivo aún no ha cargado ninguna voz. Espera unos segundos y vuelve a probar.',
+    voiceNoLang: 'No hay ninguna voz en español instalada. Ve a Ajustes, Accesibilidad, Contenido leído, Voces, Español, y descarga una.',
+    voiceReport: (n, voice, where, started, ended, err) =>
+      `Voces en español: ${n}. Última prueba → voz: ${voice || 'ninguna elegida'}${where}; empezó: ${yn(started, 'sí', 'no')}; terminó: ${yn(ended, 'sí', 'no')}${err ? `; error: ${err}` : ''}.`,
+    voiceLocal: ' (local)',
+    voiceNet: ' (en red)',
+
+    adultTitle: 'Panel del adulto',
+    adultIntro: 'Ejercicios que han fallado, y cuántas veces. Sirve para comentarlo con la tutora.',
+    adultNone: 'Todavía no hay fallos registrados.',
+    thExercise: 'Ejercicio',
+    thTimes: 'Veces',
+    clearBtn: 'Borrar el registro',
+    clearConfirm: '¿Borrar el registro de fallos y el repaso pendiente?',
+
+    progress: (i, total) => `${i} de ${total}`,
+    listen: 'Escuchar',
+    next: 'Siguiente',
+    seeResult: 'Ver resultado',
+    yes: 'Sí',
+    no: 'No',
+    hintBtn: 'Pista',
+    stepBtn: 'Dar un paso',
+    tableAria: (k) => `Tabla del ${k}`,
+
+    wings: 'Camerino',
+    placeAria: 'Colocar una bailarina',
+    bridgeIntro: (n, k) => `Hay <b>${n}</b> bailarinas. Colócalas en filas de <b>${k}</b>: toca una en el camerino para llevarla al escenario.`,
+    bridgeSpoken: (n, k) => `Hay ${n} bailarinas. Colócalas en filas de ${k}.`,
+    groupsOk: (rows, k) => `¡${rows} filas de ${k} y no sobra nadie!`,
+    groupsLeft: (rows, k, r) => `${rows} filas de ${k} y ${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>: ${yn(r > 1, 'se quedan solas', 'se queda sola')} en el escenario.`,
+    toCircleBtn: 'Ahora, en el círculo',
+    toCircleText: (n, k) => `Las mismas <b>${n}</b> bailarinas, ahora en el círculo del <b>${k}</b>. Da un paso por cada bailarina y mira dónde acabas.`,
+    bridgeEndZero: '¡Volvió al <b>0</b>! No sobra nadie: <b>grupos completos = volver al principio</b> del círculo.',
+    bridgeEndPos: (pos) => `Terminó en el <b>${pos}</b>: ${yn(pos > 1, 'sobran', 'sobra')} <b>${pos}</b>. <b>Sobras = no volver al 0</b>.`,
+
+    instrDiscover: 'Cada cifra son pasos. Toca <b>Dar un paso</b> y cuenta: <b>y-uno, y-dos…</b>',
+    instrJump: 'Ahora cada cifra es <b>un salto</b>. Toca la cifra que está activa.',
+    instrAsk: (n, k, apply) => `¿Es <b>${n}</b> divisible entre <b>${k}</b>?${apply ? '' : ' Mira dónde terminó la bailarina.'}`,
+    numberIs: (n) => ` El número es ${n}.`,
+    jumpOf: (d) => `salto de ${d}`,
+    hint1Dance: '<strong>Pista 1 · recuerda</strong> Si la bailarina termina en el <b>0</b>, ha vuelto al principio y no sobra nadie: sí es divisible.',
+    hint2Dance: (pos) => `<strong>Pista 2 · mira</strong> La bailarina terminó en el <b>${pos}</b>. ¿Es el 0?`,
+    hint3Dance: (pos) => `<strong>Pista 3 · casi</strong> ${pos === 0 ? 'Terminó en el <b>0</b>: volvió al principio.' : `Terminó en el <b>${pos}</b>, no en el 0.`} Ahora decide tú.`,
+    hint1Apply: (k) => `<strong>Pista 1 · recuerda</strong> Regla del ${k}: <b>suma las cifras</b>. Si el resultado está en la tabla del ${k}, sí es divisible.`,
+    hint2Apply: '<strong>Pista 2 · baila</strong> Baila las cifras una a una con el círculo y mira dónde termina la bailarina.',
+    hint3Apply: (sumLine, table, sum, yes, k) => `<strong>Pista 3 · suma</strong> <div>${sumLine}</div>${table}<div>${sum} ${yn(yes, 'sí', 'no')} está en la tabla del ${k}. Ahora decide tú.</div>`,
+    almost: '<strong>Casi.</strong> Mira esta pista y prueba otra vez. ',
+    good: '¡Bien!',
+    explZero: (n, k) => `Volvió al 0: no sobra nadie. <b>${n}</b> sí es divisible entre ${k}.`,
+    explPos: (pos, n, k) => `Terminó en el ${pos}, no en el 0: ${yn(pos > 1, 'sobran', 'sobra')} ${pos}. <b>${n}</b> no es divisible entre ${k}.`,
+    explApply: (sumLine, sum, yes, n, k) => `${sumLine}. ${sum} ${yn(yes, 'sí', 'no')} está en la tabla del ${k}, así que <b>${n}</b> ${yn(yes, 'sí', 'no')} es divisible.`,
+    result: (n, yes, k) => `<b>${n}</b> ${yn(yes, 'sí', 'no')} es divisible entre <b>${k}</b>.`,
+
+    ruleIntro: (n) => `Un atajo. Mira el número <b>${n}</b>. En vez de bailar cada cifra, <b>súmalas</b>.`,
+    ruleSpoken: (n) => `Un atajo. Mira el número ${n}. En vez de bailar cada cifra, súmalas.`,
+    sumBtn: 'Sumar las cifras',
+    danceSum: (sum) => `Bailar ${sum} pasos de una vez`,
+    ruleDone: (pos) => `<b>¡Mismo destino!</b> Sumar las cifras te lleva al mismo sitio que bailar cada una: la bailarina termina en el <b>${pos}</b>.`,
+    ruleBox: (k) => `Regla del ${k}: <b>suma las cifras</b>. Si el resultado está en la tabla del ${k}, el número es divisible entre ${k}.`,
+    ruleSpokenEnd: (k) => `Regla del ${k}: suma las cifras. Si el resultado está en la tabla del ${k}, el número es divisible entre ${k}.`,
+    understood: 'Entendido',
+
+    endTitle: '¡Ensayo terminado!',
+    endText: (first, asked) => `${first} de ${asked} a la primera. Cada acierto ha añadido una nota a tu melodía.`,
+    melodyBtn: 'Escuchar mi melodía',
+    againBtn: 'Otro ensayo',
+    endNote: 'Consejo: haz una pausa corta antes del siguiente. Levántate, estira y bebe agua.',
+  },
+};
+
+export const LANGS = Object.keys(DICT);
+export const DICTIONARIES = DICT; // para los tests
+export const DEFAULT_LANG = 'ca';
+
+let lang = DEFAULT_LANG;
+export const getLang = () => lang;
+
+export function setLang(l) {
+  lang = DICT[l] ? l : DEFAULT_LANG;
+  if (typeof document !== 'undefined') document.documentElement.lang = DICT[lang].htmlLang;
+}
+
+/** Texto en el idioma actual. Si el valor es una función, se llama con los argumentos. */
+export function t(key, ...args) {
+  const v = DICT[lang][key];
+  if (v === undefined) throw new Error(`Falta el texto "${key}" en ${lang}`);
+  return typeof v === 'function' ? v(...args) : v;
+}

@@ -3,20 +3,31 @@ import { say, stop, hasTTS, voiceStatus, setRate, unlockVoice } from './voice.js
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { APP_VERSION } from './version.js';
+import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
 
 const app = document.getElementById('app');
 const homeBtn = document.getElementById('home');
 const RATES = [0.5, 0.6, 0.7, 0.85, 1];
-const RATE_NAMES = ['muy lenta', 'lenta', 'tranquila', 'normal', 'rápida'];
-const settings = { sound: true, read: false, size: 1, voice: 2, ...store.get('settings', {}) };
+const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LANG, ...store.get('settings', {}) };
 let active = null;
 let pendingReload = false;
 
+function applyChrome() {
+  document.title = t('appName');
+  const title = document.getElementById('title');
+  if (title) title.firstChild.nodeValue = t('appName');
+  const sub = document.getElementById('subtitle');
+  if (sub) sub.textContent = t('subtitle');
+  homeBtn.textContent = t('homeBtn');
+}
+
 function applySettings() {
+  setLang(settings.lang);
   document.documentElement.dataset.size = settings.size;
   audio.setEnabled(settings.sound);
   setRate(RATES[settings.voice] ?? 0.7);
   store.set('settings', settings);
+  applyChrome();
 }
 
 function leave() {
@@ -30,42 +41,44 @@ function home() {
   leave();
   homeBtn.hidden = true;
   const bridgeDone = store.get('bridgeDone', false);
+  const other = LANGS.find((l) => l !== getLang());
   app.innerHTML = `
-    <h2>Matemáticas · divisibilidad</h2>
+    <h2>${t('hMath')}</h2>
     <div class="grid">
-      <button class="lvl" data-start="3"><b>El círculo del 3</b><span>Baila las cifras y descubre cuándo un número se reparte en grupos de 3</span></button>
-      <button class="lvl locked" disabled><b>El círculo del 9</b><span>Pronto</span></button>
-      <button class="lvl locked" disabled><b>Última cifra: 2, 5 y 10</b><span>Pronto</span></button>
+      <button class="lvl" data-start="3"><b>${t('circle3')}</b><span>${t('circle3Desc')}</span></button>
+      <button class="lvl locked" disabled><b>${t('circle9')}</b><span>${t('soon')}</span></button>
+      <button class="lvl locked" disabled><b>${t('lastDigit')}</b><span>${t('soon')}</span></button>
     </div>
-    ${bridgeDone ? '<div class="row"><button class="soft" data-bridge="3">Ver otra vez el puente: grupos y círculo</button></div>' : ''}
-    <h2>Lengua · acentos</h2>
-    <div class="grid"><button class="lvl locked" disabled><b>El compás</b><span>Pronto</span></button></div>
+    ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
+    <h2>${t('hLang')}</h2>
+    <div class="grid"><button class="lvl locked" disabled><b>${t('compas')}</b><span>${t('soon')}</span></button></div>
     <div class="settings">
-      <button data-set="sound" aria-pressed="${settings.sound}">Música: ${settings.sound ? 'sí' : 'no'}</button>
-      <button data-set="read" aria-pressed="${settings.read}">Leer las preguntas solas: ${settings.read ? 'sí' : 'no'}</button>
-      <button data-set="smaller" aria-label="Letra más pequeña">A−</button>
-      <button data-set="bigger" aria-label="Letra más grande">A+</button>
-      <button data-set="slower">Voz más lenta</button>
-      <button data-set="faster">Voz más rápida</button>
-      <button data-test>Probar sonido y voz</button>
-      <button data-adult>Panel del adulto</button>
+      <button data-set="sound" aria-pressed="${settings.sound}">${t('setMusic', settings.sound)}</button>
+      <button data-set="read" aria-pressed="${settings.read}">${t('setRead', settings.read)}</button>
+      <button data-set="smaller" aria-label="${t('smaller')}">A−</button>
+      <button data-set="bigger" aria-label="${t('bigger')}">A+</button>
+      <button data-set="slower">${t('slower')}</button>
+      <button data-set="faster">${t('faster')}</button>
+      <button data-lang="${other}">${t('langBtn', DICTIONARIES[other].langName)}</button>
+      <button data-test>${t('testBtn')}</button>
+      <button data-adult>${t('adultBtn')}</button>
     </div>
     <p class="note" id="voice-status" aria-live="polite"></p>
-    <p class="note">¿No se oye la voz? Quita el modo silencio (interruptor lateral del iPhone o iPad) y sube el volumen.</p>
-    <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo. Versión ${APP_VERSION}.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
+    <p class="note">${t('voiceTip')}</p>
+    <p class="note">${t('footer', APP_VERSION)}${hasTTS ? '' : t('noTTS')}</p>`;
 }
 
 function adultPanel() {
   leave();
   homeBtn.hidden = false;
   const list = failureList();
-  app.innerHTML = `<h2>Panel del adulto</h2>
+  app.innerHTML = `<h2>${t('adultTitle')}</h2>
     <div class="card">
-      <p>Ejercicios que han fallado, y cuántas veces. Sirve para comentarlo con la tutora.</p>
+      <p>${t('adultIntro')}</p>
       ${list.length
-        ? `<table class="fails"><thead><tr><th>Ejercicio</th><th>Veces</th></tr></thead><tbody>${list.map((f) => `<tr><td>${f.label}</td><td>${f.count}</td></tr>`).join('')}</tbody></table>`
-        : '<p><b>Todavía no hay fallos registrados.</b></p>'}
-      <div class="row"><button data-clear ${list.length ? '' : 'disabled'}>Borrar el registro</button></div>
+        ? `<table class="fails"><thead><tr><th>${t('thExercise')}</th><th>${t('thTimes')}</th></tr></thead><tbody>${list.map((f) => `<tr><td>${f.label}</td><td>${f.count}</td></tr>`).join('')}</tbody></table>`
+        : `<p><b>${t('adultNone')}</b></p>`}
+      <div class="row"><button data-clear ${list.length ? '' : 'disabled'}>${t('clearBtn')}</button></div>
     </div>`;
 }
 
@@ -84,9 +97,16 @@ app.addEventListener('click', (e) => {
   if (d.start) return startCirculo(+d.start);
   if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });
   if (d.adult !== undefined) return adultPanel();
+  if (d.lang) {
+    settings.lang = d.lang;
+    applySettings();
+    home();
+    document.getElementById('voice-status').textContent = '';
+    return;
+  }
   if (d.test !== undefined) {
     audio.melody([0, 2, 4, 5], 0.3);
-    say('Hola, ¿me oyes?');
+    say(t('testSay'));
     // Tras un instante, dice qué ve el dispositivo (voces instaladas, errores).
     setTimeout(() => {
       const el = document.getElementById('voice-status');
@@ -95,7 +115,7 @@ app.addEventListener('click', (e) => {
     return;
   }
   if (d.clear !== undefined) {
-    if (confirm('¿Borrar el registro de fallos y el repaso pendiente?')) { clearFailures(); adultPanel(); }
+    if (confirm(t('clearConfirm'))) { clearFailures(); adultPanel(); }
     return;
   }
   if (d.set) {
@@ -108,9 +128,9 @@ app.addEventListener('click', (e) => {
     applySettings();
     home();
     if (rateChanged) {
-      say(`Voz ${RATE_NAMES[settings.voice]}. Así suena ahora.`);
-      const el = document.getElementById('voice-status');
-      if (el) el.textContent = `Velocidad de la voz: ${RATE_NAMES[settings.voice]}.`;
+      const name = t('rateNames')[settings.voice];
+      say(t('rateSay', name));
+      document.getElementById('voice-status').textContent = t('rateStatus', name);
     }
     return;
   }

@@ -78,3 +78,50 @@ test('todos los archivos de js/ están en la lista de archivos sin conexión', a
     assert.ok(sw.includes(`'./js/${f}'`), `${f} falta en ASSETS de sw.js`);
   }
 });
+
+test('catalán y castellano tienen exactamente las mismas claves y tipos de valor', async () => {
+  const { DICTIONARIES } = await import('../app/js/i18n.js');
+  const ca = Object.keys(DICTIONARIES.ca).sort();
+  const es = Object.keys(DICTIONARIES.es).sort();
+  assert.deepEqual(ca, es);
+  for (const key of ca) {
+    assert.equal(typeof DICTIONARIES.ca[key], typeof DICTIONARIES.es[key], `tipo distinto en "${key}"`);
+    if (typeof DICTIONARIES.ca[key] === 'function') {
+      assert.equal(DICTIONARIES.ca[key].length, DICTIONARIES.es[key].length, `nº de argumentos distinto en "${key}"`);
+    }
+  }
+});
+
+test('todo texto en función se puede generar en los dos idiomas sin errores ni "undefined"', async () => {
+  const { DICTIONARIES, setLang, t } = await import('../app/js/i18n.js');
+  const samples = [9, 3, 54, true, 'x', 'y', 2];
+  for (const lang of ['ca', 'es']) {
+    setLang(lang);
+    for (const [key, val] of Object.entries(DICTIONARIES[lang])) {
+      const out = typeof val === 'function' ? t(key, ...samples.slice(0, val.length)) : t(key);
+      const text = Array.isArray(out) ? out.join(' ') : String(out);
+      assert.ok(!text.includes('undefined') && !text.includes('NaN') && !text.includes('[object'), `${lang}.${key}: ${text}`);
+    }
+  }
+  setLang('ca');
+});
+
+test('el contador de pasos suena a catalán y a castellano', async () => {
+  const { setLang, t } = await import('../app/js/i18n.js');
+  setLang('ca');
+  assert.deepEqual([1, 2, 4, 9, 12].map((n) => t('count', n)), ['i-un', 'i-dos', 'i-quatre', 'i-nou', 'i-12']);
+  setLang('es');
+  assert.deepEqual([1, 2, 4, 9, 12].map((n) => t('count', n)), ['y-uno', 'y-dos', 'y-cuatro', 'y-nueve', 'y-12']);
+  setLang('ca');
+});
+
+test('la interfaz en catalán no contiene castellano reconocible', async () => {
+  const { DICTIONARIES } = await import('../app/js/i18n.js');
+  // Palabras de escuela que en catalán se escriben distinto (heurística contra olvidos de traducción).
+  const prohibidas = [/\bcifra/i, /\bdivisible entre\b/i, /\bbailarina/i, /\bsuma las\b/i, /\bpaso\b/i, /\bfilas\b/i, /\bescenario\b/i, /\bsiguiente\b/i, /\bensayo\b/i];
+  for (const [key, val] of Object.entries(DICTIONARIES.ca)) {
+    if (key === 'langName') continue;
+    const text = typeof val === 'function' ? String(val(9, 3, 4, true, 'x', 2)) : String(val);
+    for (const re of prohibidas) assert.ok(!re.test(text), `ca.${key} parece castellano (${re}): ${text}`);
+  }
+});

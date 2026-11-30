@@ -2,8 +2,6 @@
 // Una bailarina empieza en la posición 0 de un círculo de k posiciones.
 // Cada cifra la hace avanzar tantas posiciones como vale. Si acaba en 0, el número es divisible.
 
-export const SPELL = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-
 export const digitsOf = (n) => String(n).split('').map(Number);
 export const digitSum = (n) => digitsOf(n).reduce((a, b) => a + b, 0);
 

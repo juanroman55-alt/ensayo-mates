@@ -1,4 +1,5 @@
-// Voz del sistema (Web Speech API). Castellano es-ES. Sin servicios externos.
+// Voz del sistema (Web Speech API): catalán ca-ES o castellano es-ES según el idioma. Sin servicios externos.
+import { t, getLang } from './i18n.js';
 let voices = [];
 let lastError = '';
 let defaultRate = 0.7;
@@ -25,16 +26,14 @@ function findVoice(lang) {
 }
 
 /** Para el botón de prueba: qué ve este dispositivo y qué pasó con la última frase. */
-export function voiceStatus(lang = 'es') {
-  if (!hasTTS) return 'Este navegador no puede leer en voz alta.';
+export function voiceStatus(lang = getLang()) {
+  if (!hasTTS) return t('voiceNoTTS');
   load();
   const n = voices.filter((v) => norm(v.lang).startsWith(lang)).length;
-  if (!voices.length) return 'El dispositivo aún no ha cargado ninguna voz. Espera unos segundos y vuelve a probar.';
-  if (!n) return 'No hay ninguna voz en español instalada. Ve a Ajustes, Accesibilidad, Contenido leído, Voces, Español, y descarga una.';
-  const sn = (b) => (b ? 'sí' : 'no');
-  return `Voces en español: ${n}. Última prueba → voz: ${trace.voice || 'ninguna elegida'}`
-    + `${trace.local === null ? '' : trace.local ? ' (local)' : ' (en red)'}; empezó: ${sn(trace.started)}; terminó: ${sn(trace.ended)}`
-    + `${lastError ? `; error: ${lastError}` : ''}.`;
+  if (!voices.length) return t('voiceNoneLoaded');
+  if (!n) return t('voiceNoLang');
+  const where = trace.local === null ? '' : trace.local ? t('voiceLocal') : t('voiceNet');
+  return t('voiceReport', n, trace.voice, where, trace.started, trace.ended, lastError);
 }
 
 /** Cancela lo que suena dejando claro que lo hemos cortado nosotros (no es un fallo). */
@@ -94,7 +93,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
   }
 }
 
-export function say(text, lang = 'es', rate = defaultRate) {
+export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
