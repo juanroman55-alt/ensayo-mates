@@ -39,8 +39,10 @@ function home() {
       <button data-set="read" aria-pressed="${settings.read}">Leer las preguntas solas: ${settings.read ? 'sí' : 'no'}</button>
       <button data-set="smaller" aria-label="Letra más pequeña">A−</button>
       <button data-set="bigger" aria-label="Letra más grande">A+</button>
+      <button data-test>Probar sonido y voz</button>
       <button data-adult>Panel del adulto</button>
     </div>
+    <p class="note">¿No se oye nada? Sube el volumen y comprueba que el interruptor lateral del iPhone o iPad no está en silencio.</p>
     <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
 }
 
@@ -72,6 +74,10 @@ app.addEventListener('click', (e) => {
   if (d.start) return startCirculo(+d.start);
   if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });
   if (d.adult !== undefined) return adultPanel();
+  if (d.test !== undefined) {
+    audio.melody([0, 2, 4, 5], 0.3);
+    return say('Hola, ¿me oyes?');
+  }
   if (d.clear !== undefined) {
     if (confirm('¿Borrar el registro de fallos y el repaso pendiente?')) { clearFailures(); adultPanel(); }
     return;
