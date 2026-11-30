@@ -2,10 +2,11 @@
 let voices = [];
 let lastError = '';
 let defaultRate = 0.7;
-export const setRate = (r) => { defaultRate = r; };
 let current = null; // Chrome descarta la frase (y se queda mudo) si no hay una referencia viva
+let unlockActive = false;
 const trace = { voice: '', local: null, started: false, ended: false };
 export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+export const setRate = (r) => { defaultRate = r; };
 
 const load = () => { try { voices = speechSynthesis.getVoices(); } catch { /* nada */ } };
 if (hasTTS) {
@@ -36,7 +37,16 @@ export function voiceStatus(lang = 'es') {
     + `${lastError ? `; error: ${lastError}` : ''}.`;
 }
 
-function speak(text, lang, rate, useVoice = true) {
+/** Cancela lo que suena dejando claro que lo hemos cortado nosotros (no es un fallo). */
+function cancelOurs() {
+  if (current) current.ours = true;
+  try { speechSynthesis.cancel(); } catch { /* nada */ }
+}
+
+// Duración mínima creíble de una frase: si acaba antes, Safari la ha cortado por su cuenta.
+const minDuration = (text, rate) => Math.max(600, (text.length * 30) / rate);
+
+function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
   try {
     load();
     const u = new SpeechSynthesisUtterance(text);
@@ -49,18 +59,33 @@ function speak(text, lang, rate, useVoice = true) {
     trace.started = false;
     trace.ended = false;
     lastError = '';
-    u.onstart = () => { if (current === u) trace.started = true; };
-    u.onend = () => { if (current !== u) return; trace.ended = true; };
-    u.onerror = (e) => { if (current !== u) return; lastError = e.error || 'desconocido'; };
+
+    const retry = (opts) => {
+      u.ours = true;
+      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1 }); }, 250);
+    };
+    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
+    u.onend = () => {
+      if (current !== u || u.ours) return;
+      // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
+      if (attempt < 1 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
+      trace.ended = true;
+    };
+    u.onerror = (e) => {
+      if (current !== u || u.ours) return;
+      if (attempt < 1 && (e.error === 'interrupted' || e.error === 'canceled')) return retry({ useVoice });
+      lastError = e.error || 'desconocido';
+    };
     current = u;
     speechSynthesis.resume(); // a veces se queda en pausa
     speechSynthesis.speak(u);
+
     // Si en un momento no ha empezado, se reintenta una vez dejando que el sistema elija la voz.
     if (useVoice) {
       setTimeout(() => {
-        if (current === u && !trace.started && !lastError) {
-          try { speechSynthesis.cancel(); } catch { /* nada */ }
-          setTimeout(() => speak(text, lang, rate, false), 120);
+        if (current === u && !trace.started && !lastError && !u.ours) {
+          cancelOurs();
+          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1 }), 150);
         }
       }, 1800);
     }
@@ -72,10 +97,12 @@ function speak(text, lang, rate, useVoice = true) {
 export function say(text, lang = 'es', rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
-    // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-      speechSynthesis.cancel();
-      setTimeout(() => speak(text, lang, rate), 120);
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    // La frase muda del desbloqueo no cuenta: cancelarla corta la primera lectura real.
+    if (busy && !unlockActive) {
+      // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
+      cancelOurs();
+      setTimeout(() => speak(text, lang, rate), 150);
     } else {
       speak(text, lang, rate);
     }
@@ -95,13 +122,20 @@ export function unlockVoice() {
   try {
     const u = new SpeechSynthesisUtterance('.');
     u.volume = 0;
+    const done = () => { unlockActive = false; };
+    u.onend = done;
+    u.onerror = done;
+    unlockActive = true;
+    setTimeout(done, 1500);
     speechSynthesis.speak(u);
   } catch { /* nada */ }
 }
 
 export function stop() {
+  // Sin frase nuestra, no hay nada que cortar (cancelar el desbloqueo estropea la primera lectura).
+  if (!current) return;
+  cancelOurs();
   current = null;
-  if (hasTTS) try { speechSynthesis.cancel(); } catch { /* nada */ }
 }
 
 /** Texto plano de un fragmento HTML, para poder leerlo en voz alta. */
