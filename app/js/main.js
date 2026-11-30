@@ -82,7 +82,7 @@ app.addEventListener('click', (e) => {
     setTimeout(() => {
       const el = document.getElementById('voice-status');
       if (el) el.textContent = voiceStatus();
-    }, 1500);
+    }, 3200);
     return;
   }
   if (d.clear !== undefined) {
