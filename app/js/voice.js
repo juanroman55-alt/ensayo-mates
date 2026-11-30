@@ -68,6 +68,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
       if (attempt < 1 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
+      u.done = true;
       trace.ended = true;
     };
     u.onerror = (e) => {
@@ -79,15 +80,29 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
     speechSynthesis.resume(); // a veces se queda en pausa
     speechSynthesis.speak(u);
 
-    // Si en un momento no ha empezado, se reintenta una vez dejando que el sistema elija la voz.
-    if (useVoice) {
-      setTimeout(() => {
-        if (current === u && !trace.started && !lastError && !u.ours) {
+    // Vigilante: Safari a veces descarta o corta la frase SIN avisar (sin evento de fin ni de error),
+    // sobre todo justo después de cancelar la anterior. Cada 0,4 s se comprueba que sigue sonando.
+    const t1 = Date.now();
+    const timer = setInterval(() => {
+      if (current !== u || u.ours || u.done || Date.now() - t1 > 30000) return clearInterval(timer);
+      const talking = speechSynthesis.speaking || speechSynthesis.pending;
+      if (!u.t0) {
+        // No ha empezado: se reintenta una vez dejando que el sistema elija la voz.
+        if (Date.now() - t1 > 1800 && attempt < 1 && !lastError) {
+          clearInterval(timer);
           cancelOurs();
-          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1 }), 150);
+          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1 }), 400);
         }
-      }, 1800);
-    }
+        return undefined;
+      }
+      if (!talking) {
+        // Empezó y ya no suena: ¿terminó de verdad o la cortaron?
+        clearInterval(timer);
+        if (attempt < 1 && Date.now() - u.t0 < minDuration(text, rate)) retry({ useVoice });
+        else { u.done = true; trace.ended = true; }
+      }
+      return undefined;
+    }, 400);
   } catch (e) {
     lastError = String(e && e.message ? e.message : e);
   }
@@ -101,7 +116,7 @@ export function say(text, lang = getLang(), rate = defaultRate) {
     if (busy && !unlockActive) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
-      setTimeout(() => speak(text, lang, rate), 150);
+      setTimeout(() => speak(text, lang, rate), 400);
     } else {
       speak(text, lang, rate);
     }
