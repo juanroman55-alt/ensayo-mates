@@ -76,3 +76,14 @@ export function chord() {
   const t = ac.currentTime + 0.02;
   [0, 2, 4].forEach((i) => tone(PENTA[i], t, 0.9, { vol: 0.14 }));
 }
+
+/**
+ * Mientras habla la voz del sistema se suelta la sesión de audio 'playback' (y el audio mudo):
+ * en iOS pueden dejar a la voz sin salida. Al terminar se recupera para que suenen las notas.
+ */
+export function speechMode(on) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = on ? 'auto' : 'playback';
+    if (keep) { if (on) keep.pause(); else keep.play().catch(() => {}); }
+  } catch { /* nada */ }
+}

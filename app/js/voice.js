@@ -1,6 +1,9 @@
 // Voz del sistema (Web Speech API). Castellano es-ES. Sin servicios externos.
+import { speechMode } from './audio.js';
 let voices = [];
 let lastError = '';
+let restoreTimer = null;
+const endSpeech = () => { clearTimeout(restoreTimer); speechMode(false); };
 let current = null; // Chrome descarta la frase (y se queda mudo) si no hay una referencia viva
 const trace = { voice: '', local: null, started: false, ended: false };
 export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -47,10 +50,13 @@ function speak(text, lang, rate, useVoice = true) {
     trace.started = false;
     trace.ended = false;
     lastError = '';
-    u.onstart = () => { trace.started = true; };
-    u.onend = () => { trace.ended = true; };
-    u.onerror = (e) => { lastError = e.error || 'desconocido'; };
+    u.onstart = () => { if (current === u) trace.started = true; };
+    u.onend = () => { if (current !== u) return; trace.ended = true; endSpeech(); };
+    u.onerror = (e) => { if (current !== u) return; lastError = e.error || 'desconocido'; endSpeech(); };
     current = u;
+    speechMode(true);
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(endSpeech, 12000); // por si el sistema no avisa del final
     speechSynthesis.resume(); // a veces se queda en pausa
     speechSynthesis.speak(u);
     // Si en un momento no ha empezado, se reintenta una vez dejando que el sistema elija la voz.
@@ -84,6 +90,7 @@ export function say(text, lang = 'es', rate = 0.85) {
 
 export function stop() {
   current = null;
+  endSpeech();
   if (hasTTS) try { speechSynthesis.cancel(); } catch { /* nada */ }
 }
 
