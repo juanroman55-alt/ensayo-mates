@@ -1,5 +1,5 @@
 import * as audio from './audio.js';
-import { say, stop, hasTTS, voiceStatus, setRate } from './voice.js';
+import { say, stop, hasTTS, voiceStatus, setRate, unlockVoice } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { APP_VERSION } from './version.js';
@@ -79,6 +79,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
+  unlockVoice(); // y la voz también
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
   if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });

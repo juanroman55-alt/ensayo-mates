@@ -130,6 +130,7 @@ export function runCirculo(k, env, opts = {}) {
     function toCircle() {
       instr.innerHTML = `Las mismas <b>${n}</b> bailarinas, ahora en el círculo del <b>${k}</b>. Da un paso por cada bailarina y mira dónde acabas.`;
       spoken = plain(instr.innerHTML);
+      if (settings.read) say(spoken);
       card.querySelector('.rows').outerHTML = `<p class="mini">${msgGroups.replace(/<\/?b>/g, '')}</p>`;
       card.querySelector('.wings').outerHTML = '<div class="stage" id="stage"></div><div class="count" id="count" aria-live="polite"></div>'
         + '<div class="row"><button class="primary big-btn" data-act="step">Dar un paso</button></div>';

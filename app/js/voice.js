@@ -84,6 +84,21 @@ export function say(text, lang = 'es', rate = defaultRate) {
   }
 }
 
+let unlocked = false;
+/**
+ * Safari solo deja usar la voz si la primera frase sale justo en un toque del usuario.
+ * Se "desbloquea" con una frase muda en el primer toque; después la lectura automática funciona.
+ */
+export function unlockVoice() {
+  if (!hasTTS || unlocked) return;
+  unlocked = true;
+  try {
+    const u = new SpeechSynthesisUtterance('.');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch { /* nada */ }
+}
+
 export function stop() {
   current = null;
   if (hasTTS) try { speechSynthesis.cancel(); } catch { /* nada */ }
