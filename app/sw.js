@@ -1,15 +1,19 @@
-// Service worker: la app funciona sin conexión. Sube VERSION cada vez que cambies un archivo.
-const VERSION = 'ensayo-v4';
+// Service worker: la app funciona sin conexión. Sube VERSION (y APP_VERSION en js/version.js) cada vez que cambies un archivo.
+const VERSION = 'ensayo-v5';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/main.js', './js/circulo.js', './js/circulo-logic.js', './js/circle.js',
-  './js/audio.js', './js/voice.js', './js/store.js',
+  './js/audio.js', './js/voice.js', './js/store.js', './js/version.js',
   './fonts/lexend-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -20,9 +24,19 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Primero la red (siempre revalidando), así las actualizaciones llegan al momento.
+// Sin conexión se usa la copia guardada.
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).catch(() => caches.match('./index.html'))),
+    fetch(e.request, { cache: 'no-cache' })
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(VERSION).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))),
   );
 });

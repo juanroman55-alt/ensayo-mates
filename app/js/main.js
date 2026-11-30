@@ -2,11 +2,13 @@ import * as audio from './audio.js';
 import { say, stop, hasTTS, voiceStatus } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
+import { APP_VERSION } from './version.js';
 
 const app = document.getElementById('app');
 const homeBtn = document.getElementById('home');
 const settings = { sound: true, read: false, size: 1, ...store.get('settings', {}) };
 let active = null;
+let pendingReload = false;
 
 function applySettings() {
   document.documentElement.dataset.size = settings.size;
@@ -21,6 +23,7 @@ function leave() {
 }
 
 function home() {
+  if (pendingReload) { location.reload(); return; }
   leave();
   homeBtn.hidden = true;
   const bridgeDone = store.get('bridgeDone', false);
@@ -44,7 +47,7 @@ function home() {
     </div>
     <p class="note" id="voice-status" aria-live="polite"></p>
     <p class="note">¿No se oye nada? Sube el volumen y comprueba que el interruptor lateral del iPhone o iPad no está en silencio.</p>
-    <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
+    <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo. Versión ${APP_VERSION}.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
 }
 
 function adultPanel() {
@@ -105,5 +108,11 @@ applySettings();
 home();
 
 if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  // Cuando llega una versión nueva, recarga: ya mismo si está en el inicio, o al volver a él.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    if (active) pendingReload = true; else location.reload();
+  });
   navigator.serviceWorker.register('./sw.js').catch(() => { /* sin sw: funciona igual, solo sin offline */ });
 }

@@ -62,3 +62,19 @@ test('tableOf incluye los múltiplos hasta la suma', () => {
   assert.deepEqual(tableOf(3, 12), [3, 6, 9, 12]);
   assert.deepEqual(tableOf(3, 2), [3, 6, 9, 12]);
 });
+
+test('la versión de la app coincide con la del service worker', async () => {
+  const fs = await import('node:fs');
+  const { APP_VERSION } = await import('../app/js/version.js');
+  const sw = fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
+  assert.match(sw, new RegExp(`VERSION = 'ensayo-v${APP_VERSION}'`));
+  assert.ok(sw.includes("'./js/version.js'"), 'version.js debe estar en ASSETS');
+});
+
+test('todos los archivos de js/ están en la lista de archivos sin conexión', async () => {
+  const fs = await import('node:fs');
+  const sw = fs.readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');
+  for (const f of fs.readdirSync(new URL('../app/js/', import.meta.url))) {
+    assert.ok(sw.includes(`'./js/${f}'`), `${f} falta en ASSETS de sw.js`);
+  }
+});
