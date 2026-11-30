@@ -12,7 +12,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const plural = (r) => (r > 1 ? 'n' : '');
 
 const digitsHtml = (n, state = () => '') =>
-  `<div class="big digits" aria-label="${digitsOf(n).join(', ')}">${digitsOf(n)
+  `<div class="big digits" role="img" aria-label="${n}">${digitsOf(n)
     .map((d, i) => `<span class="${state(i)}">${d}</span>`).join('')}</div>`;
 
 const tableStrip = (k, sum) =>
@@ -217,7 +217,8 @@ export function runCirculo(k, env, opts = {}) {
     function render() {
       ensureCircle();
       $('#instr').innerHTML = instrText();
-      spoken = `${plain($('#instr').innerHTML)} ${ds.join(', ')}`;
+      // El número se lee como número ("sesenta y cinco"), no cifra a cifra.
+      spoken = plain($('#instr').innerHTML) + (instrText().includes(`>${n}<`) ? '' : ` El número es ${n}.`);
       renderDigits();
       renderControls();
     }
@@ -298,7 +299,7 @@ export function runCirculo(k, env, opts = {}) {
 
     const card = frame(
       `<p class="q" id="instr">Un atajo. Mira el número <b>${n}</b>. En vez de bailar cada cifra, <b>súmalas</b>.</p>
-       <div class="big digits" aria-label="${ds.join(', ')}">${ds.map((d) => `<span>${d}</span>`).join('')}</div>
+       <div class="big digits" role="img" aria-label="${n}">${ds.map((d) => `<span>${d}</span>`).join('')}</div>
        <div id="sumline" class="sumline"></div><div id="stage"></div><div class="count" id="count" aria-live="polite"></div>
        <div id="controls"><div class="row"><button class="primary" data-act="sum">Sumar las cifras</button></div></div><div id="fb"></div>`,
       `Un atajo. Mira el número ${n}. En vez de bailar cada cifra, súmalas.`,

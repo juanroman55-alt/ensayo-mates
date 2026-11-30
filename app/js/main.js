@@ -1,18 +1,21 @@
 import * as audio from './audio.js';
-import { say, stop, hasTTS, voiceStatus } from './voice.js';
+import { say, stop, hasTTS, voiceStatus, setRate } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { APP_VERSION } from './version.js';
 
 const app = document.getElementById('app');
 const homeBtn = document.getElementById('home');
-const settings = { sound: true, read: false, size: 1, ...store.get('settings', {}) };
+const RATES = [0.5, 0.6, 0.7, 0.85, 1];
+const RATE_NAMES = ['muy lenta', 'lenta', 'tranquila', 'normal', 'rápida'];
+const settings = { sound: true, read: false, size: 1, voice: 2, ...store.get('settings', {}) };
 let active = null;
 let pendingReload = false;
 
 function applySettings() {
   document.documentElement.dataset.size = settings.size;
   audio.setEnabled(settings.sound);
+  setRate(RATES[settings.voice] ?? 0.7);
   store.set('settings', settings);
 }
 
@@ -42,11 +45,13 @@ function home() {
       <button data-set="read" aria-pressed="${settings.read}">Leer las preguntas solas: ${settings.read ? 'sí' : 'no'}</button>
       <button data-set="smaller" aria-label="Letra más pequeña">A−</button>
       <button data-set="bigger" aria-label="Letra más grande">A+</button>
+      <button data-set="slower">Voz más lenta</button>
+      <button data-set="faster">Voz más rápida</button>
       <button data-test>Probar sonido y voz</button>
       <button data-adult>Panel del adulto</button>
     </div>
     <p class="note" id="voice-status" aria-live="polite"></p>
-    <p class="note">¿No se oye nada? Sube el volumen y comprueba que el interruptor lateral del iPhone o iPad no está en silencio.</p>
+    <p class="note">¿No se oye la voz? Quita el modo silencio (interruptor lateral del iPhone o iPad) y sube el volumen.</p>
     <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo. Versión ${APP_VERSION}.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
 }
 
@@ -96,8 +101,17 @@ app.addEventListener('click', (e) => {
     if (d.set === 'sound' || d.set === 'read') settings[d.set] = !settings[d.set];
     if (d.set === 'bigger') settings.size = Math.min(2, settings.size + 1);
     if (d.set === 'smaller') settings.size = Math.max(0, settings.size - 1);
+    if (d.set === 'slower') settings.voice = Math.max(0, settings.voice - 1);
+    if (d.set === 'faster') settings.voice = Math.min(RATES.length - 1, settings.voice + 1);
+    const rateChanged = d.set === 'slower' || d.set === 'faster';
     applySettings();
-    return home();
+    home();
+    if (rateChanged) {
+      say(`Voz ${RATE_NAMES[settings.voice]}. Así suena ahora.`);
+      const el = document.getElementById('voice-status');
+      if (el) el.textContent = `Velocidad de la voz: ${RATE_NAMES[settings.voice]}.`;
+    }
+    return;
   }
   if (active) active.onClick(b);
 });

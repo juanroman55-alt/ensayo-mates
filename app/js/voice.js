@@ -1,9 +1,8 @@
 // Voz del sistema (Web Speech API). Castellano es-ES. Sin servicios externos.
-import { speechMode } from './audio.js';
 let voices = [];
 let lastError = '';
-let restoreTimer = null;
-const endSpeech = () => { clearTimeout(restoreTimer); speechMode(false); };
+let defaultRate = 0.7;
+export const setRate = (r) => { defaultRate = r; };
 let current = null; // Chrome descarta la frase (y se queda mudo) si no hay una referencia viva
 const trace = { voice: '', local: null, started: false, ended: false };
 export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -51,12 +50,9 @@ function speak(text, lang, rate, useVoice = true) {
     trace.ended = false;
     lastError = '';
     u.onstart = () => { if (current === u) trace.started = true; };
-    u.onend = () => { if (current !== u) return; trace.ended = true; endSpeech(); };
-    u.onerror = (e) => { if (current !== u) return; lastError = e.error || 'desconocido'; endSpeech(); };
+    u.onend = () => { if (current !== u) return; trace.ended = true; };
+    u.onerror = (e) => { if (current !== u) return; lastError = e.error || 'desconocido'; };
     current = u;
-    speechMode(true);
-    clearTimeout(restoreTimer);
-    restoreTimer = setTimeout(endSpeech, 12000); // por si el sistema no avisa del final
     speechSynthesis.resume(); // a veces se queda en pausa
     speechSynthesis.speak(u);
     // Si en un momento no ha empezado, se reintenta una vez dejando que el sistema elija la voz.
@@ -73,7 +69,7 @@ function speak(text, lang, rate, useVoice = true) {
   }
 }
 
-export function say(text, lang = 'es', rate = 0.85) {
+export function say(text, lang = 'es', rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
     // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
@@ -90,7 +86,6 @@ export function say(text, lang = 'es', rate = 0.85) {
 
 export function stop() {
   current = null;
-  endSpeech();
   if (hasTTS) try { speechSynthesis.cancel(); } catch { /* nada */ }
 }
 
