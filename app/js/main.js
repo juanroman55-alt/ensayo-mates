@@ -1,5 +1,5 @@
 import * as audio from './audio.js';
-import { say, stop, hasTTS } from './voice.js';
+import { say, stop, hasTTS, voiceStatus } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 
@@ -42,6 +42,7 @@ function home() {
       <button data-test>Probar sonido y voz</button>
       <button data-adult>Panel del adulto</button>
     </div>
+    <p class="note" id="voice-status" aria-live="polite"></p>
     <p class="note">¿No se oye nada? Sube el volumen y comprueba que el interruptor lateral del iPhone o iPad no está en silencio.</p>
     <p class="note">Rondas cortas, sin reloj y sin perder vidas. Todo se guarda solo en este dispositivo.${hasTTS ? '' : ' Este navegador no puede leer en voz alta.'}</p>`;
 }
@@ -76,7 +77,13 @@ app.addEventListener('click', (e) => {
   if (d.adult !== undefined) return adultPanel();
   if (d.test !== undefined) {
     audio.melody([0, 2, 4, 5], 0.3);
-    return say('Hola, ¿me oyes?');
+    say('Hola, ¿me oyes?');
+    // Tras un instante, dice qué ve el dispositivo (voces instaladas, errores).
+    setTimeout(() => {
+      const el = document.getElementById('voice-status');
+      if (el) el.textContent = voiceStatus();
+    }, 1500);
+    return;
   }
   if (d.clear !== undefined) {
     if (confirm('¿Borrar el registro de fallos y el repaso pendiente?')) { clearFailures(); adultPanel(); }
