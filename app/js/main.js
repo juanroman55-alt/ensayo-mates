@@ -119,8 +119,8 @@ function startCoreo() {
 
 function startMapa() {
   leave();
-  homeBtn.hidden = false;
-  active = runMapa({ app, settings });
+  homeBtn.hidden = true; // el mapa trae su propia barra con el botón de volver
+  active = runMapa({ app, settings, home });
 }
 
 function startUltima() {

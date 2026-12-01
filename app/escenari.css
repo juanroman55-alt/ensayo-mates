@@ -204,3 +204,18 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .botons-taula{display:flex;gap:10px}
 .botons-taula>*{flex:1}
 .botons-taula .boto{white-space:nowrap;font-size:.9em;padding:0 6px}
+
+/* ---------- el mapa del 1 al 100 ---------- */
+.gb.encesa{background:var(--c);border-color:var(--c);color:#22142f;box-shadow:0 0 0 3px var(--text)}
+.gb.encesa small{color:#22142f}
+.quadricula{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;max-width:520px;margin:0 auto}
+.casella{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;font-size:.78em;font-weight:600;
+  background:rgba(255,255,255,.05);color:var(--suau);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.casella.encesa{color:#22142f;font-weight:700}
+.casella.triada{outline:3px solid var(--text);outline-offset:1px;position:relative;z-index:1}
+.casella.nova{animation:encen .3s ease-out both}
+.triat{display:flex;flex-direction:column;gap:8px}
+.triat .gran{font-size:2.4em;font-weight:700;line-height:1;color:var(--focus)}
+.linia{display:inline-block;align-self:flex-start;padding:4px 12px;border-radius:12px;font-weight:700;background:var(--c);color:#22142f;font-variant-numeric:tabular-nums}
+.linia.no{background:none;color:var(--apagat);font-weight:500;padding-left:0}
+@keyframes encen{from{transform:scale(.85);opacity:.3}to{transform:none;opacity:1}}

@@ -1,53 +1,65 @@
-// El mapa del 1 al 100: un juego de descubrir, sin puntos, sin fallos y sin reloj.
+// El mapa del 1 al 100, con el sistema del escenario (dic. 2026). Un juego de descubrir: sin puntos, sin fallos y sin reloj.
 // Se encienden divisores (2, 3, 5, 9, 10) y se iluminan sus múltiplos: aparecen columnas y diagonales.
-// Al tocar un número se ve cuántas veces cabe cada divisor encendido (n = k × q).
+// Al tocar un número se ve en qué tablas está (n = k × q). "Què hi veus?" confirma el patrón después de mirarlo.
 import * as audio from './audio.js';
 import { say, plain } from './voice.js';
 import { DIVISORS, MAX, COLORS, litBy, background } from './mapa-logic.js';
 import { t, getLang } from './i18n.js';
+import { screen, backPill } from './escenari.js';
 
-const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-
-export function runMapa({ app, settings }) {
+/** env: { app, settings, home() } */
+export function runMapa(env) {
+  const { app, settings } = env;
   const lang = getLang();
   const active = new Set();
   let picked = null; // número tocado
-  let revealed = false; // ¿ha pedido ver qué patrón hay?
+  let revealed = false; // ¿ha pedido ver el patrón?
+  let lit = new Set(); // casillas encendidas la última vez (para animar solo las nuevas)
+  let pickedSpeech = ''; // lo que se dice al tocar un número, con sus pausas
   let spoken = plain(t('mapaIntro'));
-  let lit = new Set(); // números iluminados la última vez (para animar solo los nuevos)
+  const speak = (text) => say(text, lang);
+  const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
+  document.body.classList.add('escena');
 
-  app.innerHTML = `<div class="bar"><span>${t('mapaTitle')}</span><span style="flex:1"></span>
-      <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div>
-    <div class="card mapacard">
-      <p class="q">${t('mapaIntro')}</p>
-      <div class="divs" role="group" aria-label="${t('mapaLight')}">${DIVISORS.map((k) =>
-        `<button class="div" data-act="div" data-k="${k}" style="--c:${COLORS[k]}" aria-pressed="false" aria-label="${t('mapaDivAria', k)}">${k}</button>`).join('')}</div>
-      <div class="mapa" role="grid" aria-label="${t('mapaTitle')}">${Array.from({ length: MAX }, (_, j) =>
-        `<button class="cell" data-act="cell" data-n="${j + 1}" aria-label="${j + 1}">${j + 1}</button>`).join('')}</div>
-      <div id="info" aria-live="polite"></div>
-    </div>`;
-  const cells = [...app.querySelectorAll('.cell')];
-  const $ = (s) => app.querySelector(s);
+  app.innerHTML = screen({
+    back: backPill(t('ceHome')),
+    inner: `
+      <p class="etapa">${t('mapaKicker')}</p>
+      <h1>${t('mapaTitle')}</h1>
+      <p class="text">${t('mapaIntro')}</p>
+      <div class="grupbtns" role="group" aria-label="${t('mapaLight')}">${DIVISORS.map((k) =>
+        `<button class="gb" type="button" data-act="div" data-k="${k}" style="--c:${COLORS[k]}" aria-pressed="false" aria-label="${t('mapaDivAria', k)}">
+          <span class="punt" style="background:${COLORS[k]}"></span><b>${k}</b><small>${t('coreoGroup', k)}</small></button>`).join('')}</div>
+      <div class="quadricula" role="group" aria-label="${t('mapaTitle')}">${Array.from({ length: MAX }, (_, j) =>
+        `<button class="casella" type="button" data-act="cell" data-n="${j + 1}">${j + 1}</button>`).join('')}</div>
+      <div id="info" aria-live="polite"></div>`,
+  });
+  window.scrollTo(0, 0);
+  if (settings.read) speak(spoken);
+  const root = app.querySelector('.pantalla');
+  const cells = [...root.querySelectorAll('.casella')];
+  const $ = (q) => root.querySelector(q);
 
   function renderInfo() {
     const ks = DIVISORS.filter((k) => active.has(k));
     let html = '';
     if (picked) {
+      pickedSpeech = `${picked}. ${ks.length ? ks.map((k) => (picked % k === 0 ? t('mapaMult', picked, k, picked / k) : t('mapaNot', picked, k))).join('. ') : t('mapaPickOn')}`;
       const lines = ks.length
         ? ks.map((k) => (picked % k === 0
-          ? `<div class="mline" style="--c:${COLORS[k]}">${t('mapaMult', picked, k, picked / k)}</div>`
-          : `<div class="mline off">${t('mapaNot', picked, k)}</div>`)).join('')
-        : `<div class="mline off">${t('mapaPickOn')}</div>`;
-      html += `<div class="fb"><b class="pn">${picked}</b>${lines}</div>`;
+          ? `<span class="linia" style="--c:${COLORS[k]}">${t('mapaMult', picked, k, picked / k)}</span>`
+          : `<span class="linia no">${t('mapaNot', picked, k)}</span>`)).join('')
+        : `<span class="linia no">${t('mapaPickOn')}</span>`;
+      html += `<div class="pista triat"><span class="gran">${picked}</span>${lines}</div>`;
     }
     if (ks.length === 1) {
       html += revealed
-        ? `<div class="fb ok">${t('mapaFact', ks[0])}</div>`
-        : `<div class="row"><button class="primary" data-act="reveal">${t('mapaFindBtn')}</button></div>`;
+        ? `<div class="regla"><span class="etiqueta">${t('mapaFindBtn')}</span><p>${t('mapaFact', ks[0])}</p></div>`
+        : `<button class="boto principal" type="button" data-act="reveal">${t('mapaFindBtn')}</button>`;
     } else if (ks.length > 1) {
-      html += `<div class="fb">${t('mapaMany')}</div>`;
+      html += `<div class="regla"><p>${t('mapaMany')}</p></div>`;
     }
-    if (ks.length) html += `<div class="row"><button class="soft" data-act="clear">${t('mapaClear')}</button></div>`;
+    if (ks.length || picked) html += `<button class="boto lleuger" type="button" data-act="clear">${t('mapaClear')}</button>`;
     $('#info').innerHTML = html;
   }
 
@@ -57,28 +69,34 @@ export function runMapa({ app, settings }) {
       const n = j + 1;
       const divs = litBy(n, active);
       el.style.background = background(divs);
-      el.classList.toggle('lit', divs.length > 0);
-      el.classList.toggle('sel', n === picked);
+      el.classList.toggle('encesa', divs.length > 0);
+      el.classList.toggle('triada', n === picked);
+      el.setAttribute('aria-label', divs.length ? `${n}: ${divs.map((k) => t('mapaDivAria', k)).join(', ')}` : `${n}`);
       if (divs.length) {
         now.add(n);
-        if (!lit.has(n)) { // los que se acaban de encender hacen un pequeño "pop", uno tras otro
-          el.classList.remove('new');
+        if (!lit.has(n)) { // las que se acaban de encender aparecen una tras otra
+          el.classList.remove('nova');
           void el.offsetWidth;
           el.style.animationDelay = `${(n % 25) * 14}ms`;
-          el.classList.add('new');
+          el.classList.add('nova');
         }
       } else {
-        el.classList.remove('new');
+        el.classList.remove('nova');
       }
     });
     lit = now;
-    app.querySelectorAll('.div').forEach((b) => b.setAttribute('aria-pressed', active.has(+b.dataset.k)));
+    root.querySelectorAll('[data-act="div"]').forEach((b) => {
+      const on = active.has(+b.dataset.k);
+      b.setAttribute('aria-pressed', on);
+      b.classList.toggle('encesa', on);
+    });
     renderInfo();
   }
 
   const onClick = (b) => {
     const a = b.dataset.act;
-    if (a === 'read') return say(spoken, lang);
+    if (a === 'read') return speak(spoken);
+    if (a === 'back') return env.home();
     if (a === 'div') {
       const k = +b.dataset.k;
       if (active.has(k)) active.delete(k); else { active.add(k); audio.melody([0, 2, 4, 5], 0.11); }
@@ -89,13 +107,12 @@ export function runMapa({ app, settings }) {
       picked = +b.dataset.n;
       audio.note(picked % 9);
       paint();
-      spoken = plain($('#info .fb')?.textContent || t('mapaIntro'));
-      if (settings.read) say(spoken, lang);
+      announce(pickedSpeech);
     } else if (a === 'reveal') {
       revealed = true;
+      audio.chord();
       renderInfo();
-      spoken = plain($('#info .fb.ok')?.textContent || '');
-      if (settings.read) say(spoken, lang);
+      announce($('#info .regla p')?.textContent || '');
     } else if (a === 'clear') {
       active.clear();
       picked = null;
@@ -107,6 +124,5 @@ export function runMapa({ app, settings }) {
   };
 
   paint();
-  if (settings.read) say(spoken, lang);
-  return { onClick, dispose() {} };
+  return { onClick, dispose() { document.body.classList.remove('escena'); } };
 }

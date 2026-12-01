@@ -4,8 +4,8 @@ export const DIVISORS = [2, 3, 5, 9, 10];
 export const MAX = 100;
 export const COLS = 10;
 
-/** Colores de cada divisor: claros, para poder leer encima el número en oscuro. */
-export const COLORS = { 2: '#7cc4ff', 3: '#8fe3a1', 5: '#ffc26b', 9: '#c6a2ff', 10: '#ff8fb8' };
+/** Colores de cada divisor: los del elenco (los mismos en toda la app), claros para leer encima el número en oscuro. */
+export const COLORS = { 2: '#4fd8ff', 3: '#ff5fa8', 5: '#ffb054', 9: '#a68bff', 10: '#5fe0b0' };
 
 export const multiples = (k, max = MAX) => Array.from({ length: Math.floor(max / k) }, (_, j) => k * (j + 1));
 export const columnOf = (n) => (n - 1) % COLS;
