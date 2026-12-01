@@ -2,6 +2,7 @@ import * as audio from './audio.js';
 import { say, stop, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
+import { runUltima } from './ultima.js';
 import { APP_VERSION } from './version.js';
 import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
 
@@ -43,16 +44,18 @@ function home() {
   homeBtn.hidden = true;
   const bridgeDone = store.get('bridgeDone', false);
   const bridgeDone9 = store.get('bridgeDone9', false);
+  const introDoneU = store.get('introDoneU', false);
   const other = LANGS.find((l) => l !== getLang());
   app.innerHTML = `
     <h2>${t('hMath')}</h2>
     <div class="grid">
       <button class="lvl" data-start="3"><b>${t('circle3')}</b><span>${t('circle3Desc')}</span></button>
       <button class="lvl" data-start="9"><b>${t('circle9')}</b><span>${t('circle9Desc')}</span></button>
-      <button class="lvl locked" disabled><b>${t('lastDigit')}</b><span>${t('soon')}</span></button>
+      <button class="lvl" data-ultima><b>${t('lastDigit')}</b><span>${t('lastDigitDesc')}</span></button>
     </div>
     ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
     ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
+    ${introDoneU ? `<div class="row"><button class="soft" data-ultima-intro>${t('bridgeAgainU')}</button></div>` : ''}
     <h2>${t('hLang')}</h2>
     <div class="grid"><button class="lvl locked" disabled><b>${t('compas')}</b><span>${t('soon')}</span></button></div>
     <div class="settings">
@@ -85,6 +88,12 @@ function adultPanel() {
     </div>`;
 }
 
+function startUltima(opts) {
+  leave();
+  homeBtn.hidden = false;
+  active = runUltima({ app, settings, restart: () => startUltima() }, opts);
+}
+
 function startCirculo(k, opts) {
   leave();
   homeBtn.hidden = false;
@@ -98,6 +107,8 @@ app.addEventListener('click', (e) => {
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
+  if (d.ultima !== undefined) return startUltima();
+  if (d.ultimaIntro !== undefined) return startUltima({ introOnly: true });
   if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });
   if (d.adult !== undefined) return adultPanel();
   if (d.lang) {

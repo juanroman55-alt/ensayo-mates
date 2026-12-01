@@ -147,3 +147,37 @@ test('la voz trocea los textos largos sin perder palabras', async () => {
   assert.equal(c.join(' ').replace(/\s+/g, ' '), txt);
   assert.deepEqual(chunks('Hola'), ['Hola']);
 });
+
+test('última cifra: cada ejercicio es coherente y la sesión mezcla divisibles y no divisibles', async () => {
+  const { KS, GOOD, buildItems: build, makeNumber: mk, lastDigit, leftover, AUDITION } = await import('../app/js/ultima-logic.js');
+  for (let i = 0; i < 300; i++) {
+    const items = build();
+    assert.equal(items.length, 6);
+    for (const k of KS) {
+      assert.equal(items.filter((x) => x.k === k && x.divisible).length, 1);
+      assert.equal(items.filter((x) => x.k === k && !x.divisible).length, 1);
+    }
+    for (const it of items) {
+      assert.equal(it.divisible, it.n % it.k === 0, `${it.n} ÷ ${it.k}`);
+      assert.equal(GOOD[it.k].includes(lastDigit(it.n)), it.divisible);
+      assert.match(String(it.n), /^[1-9]\d\d$/);
+    }
+  }
+  for (const k of KS) for (const divisible of [true, false]) {
+    for (let i = 0; i < 100; i++) assert.equal(mk({ k, divisible }) % k === 0, divisible);
+  }
+  // Solo importa la última cifra: la lista de cifras buenas coincide con "no sobra nadie".
+  for (const k of KS) for (let d = 0; d <= 9; d++) assert.equal(GOOD[k].includes(d), leftover(d, k) === 0);
+  // La audición tiene decenas y sueltas, y a las sueltas les sobra alguna.
+  for (const { k, n } of AUDITION) { assert.ok(n >= 20 && n % 10 > 0); assert.ok(leftover(n % 10, k) > 0); }
+});
+
+test('última cifra: los repasos de Leitner sustituyen ejercicios sin cambiar la longitud', async () => {
+  const { buildItems: build } = await import('../app/js/ultima-logic.js');
+  for (let i = 0; i < 100; i++) {
+    const items = build({ due: [{ n: 345, k: 5 }, { n: 128, k: 2 }, { n: 777, k: 10 }] });
+    assert.equal(items.filter((x) => x.review).length, 2);
+    assert.ok(items.length <= 6 && items.length >= 5);
+    for (const it of items) assert.equal(it.divisible, it.n % it.k === 0);
+  }
+});

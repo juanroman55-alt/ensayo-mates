@@ -106,3 +106,13 @@ h2:first-child{margin-top:0}
 @keyframes pop{from{transform:scale(.97);opacity:.4}to{transform:none;opacity:1}}
 .card,.fb{animation:pop .25s ease-out}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Última cifra: decenas ya hechas en grupos y teclado de cifras */
+.tens{display:flex;flex-direction:column;gap:6px;align-items:center;margin:10px 0}
+.tenrow{display:flex;gap:10px;justify-content:center}
+.grp{display:flex;gap:1px;padding:2px 5px;border-radius:10px;background:var(--goldsoft)}
+.grp .dancer-icon{width:17px;height:23px}
+.digitpad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.digitpad button{font-size:1.6em;font-weight:700;min-height:64px;padding:0}
+.digitpad .good{background:var(--oksoft);box-shadow:0 0 0 3px var(--ok) inset;color:var(--ok)}
+.digitpad .no{opacity:.6}
