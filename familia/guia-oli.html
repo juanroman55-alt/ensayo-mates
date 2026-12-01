@@ -215,18 +215,78 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 @media print{
-  @page{size:A4;margin:12mm}
+  /* A4 apretado y sin huecos: las tarjetas largas se pueden partir, los títulos no se quedan solos al pie */
+  @page{size:A4;margin:11mm 12mm}
   :root{color-scheme:light}
-  body{font-size:15px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .tabs,.copy,.actions,.msg,#summary,#c-resumen{display:none!important}
+  html,body{background:#fff}
+  body{font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:none;padding:0}
+  .tabs,.copy,.actions,.msg,#summary,#c-resumen,.hero-art{display:none!important}
+  .hero{padding:22px 18px 20px;border-radius:14px;margin:0}
+  .hero::before{display:none}
+  .hero h1{font-size:40px}
+  .hero p.lead{font-size:14px;margin:6px 0 10px}
   .view[hidden]{display:block!important}
+  .view{padding:0}
   #v-prueba{break-before:page}
-  .tema-card,.rung,.steps li,.pill,.cl,.do,.dont,details,.setgrid>div,.say-this q,.nivell,.part-ex .pe,.tres{break-inside:avoid}
-  section.blk{margin-top:28px}
-  .view{padding-bottom:10px}
+  section.blk{margin-top:18px}
+  /* el título y su explicación van pegados a lo que sigue (nunca solos al pie de una página) */
+  section.blk>h2,section.blk>.sub{break-after:avoid}
+  section.blk>h2+.sub+*{break-before:avoid}
+  section.blk.curt{break-inside:avoid}
+  section.blk.salt{break-before:page;margin-top:0} /* páginas decididas a mano: cada página empieza en un apartado */
+  .asig{break-before:auto}
+  .asig-h{break-after:avoid}
+  section.blk>h2{font-size:19px;margin-bottom:3px}
+  section.blk>.sub{margin-bottom:8px;font-size:12.5px}
+  .num-sec{width:26px;height:26px;font-size:13px;vertical-align:2px}
+  h2,h3,h4,.asig-h,.tag,.eyebrow{break-after:avoid}
+  p,li{orphans:3;widows:3}
+  .note{padding:8px 12px;margin-top:8px;font-size:12px}
+  .card,.steps li,.pill,.nivell,.part-ex .pe,.rung,.do,.dont,.setgrid>div,details,.cl,.tema-card{box-shadow:0 0 0 1px var(--line) inset}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .steps li{padding:10px}
+  .steps svg{max-width:150px;margin-top:6px}
+  .mapa-app{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .nivell:not(:last-child)::after{display:none}
+  .tres{grid-template-columns:170px minmax(0,1fr);gap:14px}
+  .tres .phone{width:170px;padding:8px 8px 10px;font-size:11px}
+  .part-ex{gap:6px}
+  .part-ex .pe{padding:8px 12px;gap:10px}
+  .part-ex .pe b{font-size:14px}
+  .part-ex .pe span{font-size:12px;line-height:1.4}
+  .part-ex .pe .bola{width:28px;height:28px}
+  .nivell{padding:8px 10px}
+  .nivell h3{font-size:15px;margin:2px 0 6px}
+  .nivell ul{font-size:11.5px;gap:4px}
+  .nivell li{padding:3px 8px}
+  .cap{font-size:11px;margin-top:4px}
+  .phone{width:200px;border-width:6px;border-radius:26px;padding:10px 10px 12px;box-shadow:none}
+  .tema-in{grid-template-columns:minmax(0,1fr) 200px;gap:14px}
+  .tema-card{padding:14px;margin-top:10px}
+  .jocs li{padding:6px 10px}
+  .pills{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pill{padding:8px 10px}
+  .rung{padding:10px 12px}
+  .setgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .two{grid-template-columns:1fr 1fr}
+  /* bloques pequeños, enteros; los largos (tarjetas de tema, listas) pueden partirse */
+  .steps li,.pill,.nivell,.part-ex .pe,.rung,.do li,.dont li,.setgrid>div,details,.say-this q,.jocs li,.ck,.phone,.cap,.try,.note{break-inside:avoid}
   summary::after{display:none}
   details .in{display:block!important}
-  textarea{min-height:60px;border:1.5px solid #bbb;background:#fff}
+  details{margin-top:6px}
+  .cl{padding:12px 14px;margin-top:10px}
+  .cl h2{font-size:17px}
+  .cl .sub,.ck small,.q small{font-size:11.5px}
+  .ck input{width:18px;height:18px}
+  .chk-intro{padding:12px 14px;font-size:12.5px}
+  .progress-line{display:none}
+  details .in{font-size:12.5px;padding:0 14px 10px}
+  summary{padding:8px 14px}
+  .q{margin-top:10px}
+  .mood button,.temes button{min-height:34px;padding:4px 10px;font-size:12px}
+  .ck{padding:6px 0}
+  textarea{min-height:46px;border:1.5px solid #bbb;background:#fff}
 }
 </style>
 </head>
@@ -315,7 +375,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       <div class="note"><b>Se actualiza sola.</b> Cuando hay temas nuevos, basta con abrirla con conexión: la próxima vez que la abra ya estarán. No hay que reinstalar nada.</div>
     </section>
 
-    <section class="blk">
+    <section class="blk salt">
       <h2><span class="num-sec">2</span>Cómo está organizada</h2>
       <p class="sub">Como un teatro con varias salas. Siempre se baja por los mismos cuatro escalones, y con el botón de volver (arriba a la izquierda) se sube uno.</p>
       <div class="mapa-app">
@@ -323,7 +383,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
         <div class="nivell"><div class="n">Asignaturas</div><h3>¿Qué ensayamos hoy?</h3>
           <ul><li style="--c:var(--c2)"><i></i>Matemàtiques</li><li style="--c:var(--c3)"><i></i>Llengua catalana</li><li style="--c:var(--c5)"><i></i>Lengua castellana</li><li class="futur">las que vengan…</li></ul></div>
         <div class="nivell"><div class="n">Temas</div><h3>Lo que dan en clase</h3>
-          <ul><li style="--c:var(--c9)"><i></i>Divisibilitat</li><li style="--c:var(--c3)"><i></i>Els accents</li><li class="futur">más temas…</li></ul></div>
+          <ul><li style="--c:var(--c9)"><i></i>Divisibilitat</li><li style="--c:var(--c2)"><i></i>mcm i mcd</li><li style="--c:var(--c3)"><i></i>Els accents</li><li class="futur">más temas…</li></ul></div>
         <div class="nivell"><div class="n">Juego</div><h3>Aprende · Practica · Repasa</h3><ul><li>Siempre las mismas tres partes</li></ul></div>
       </div>
       <div class="note"><b>Cada asignatura habla en su idioma.</b> Dentro de Llengua catalana todo está en catalán y dentro de Lengua castellana, en castellano, para no mezclar reglas que se parecen pero no son iguales (<i>lápiz</i> lleva tilde; <i>llapis</i>, no). Matemáticas va en catalán, como sus clases; se puede cambiar en Ajustes.</div>
@@ -352,7 +412,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       </div>
     </section>
 
-    <section class="blk">
+    <section class="blk salt">
       <h2><span class="num-sec">4</span>Cómo es una sesión</h2>
       <p class="sub">Está pensada para que practique a gusto. Todo lo que se lee se puede escuchar con el altavoz de arriba a la derecha.</p>
       <div class="pills">
@@ -378,7 +438,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       </div>
     </section>
 
-    <section class="blk">
+    <section class="blk llarg salt">
       <h2><span class="num-sec">6</span>Lo que hay ahora</h2>
       <p class="sub">Esta lista irá creciendo. Cuando aparezca un tema nuevo, la entrada será igual que estas: qué se aprende, a qué se juega y qué conviene probar.</p>
 
@@ -505,7 +565,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       <div class="proxim"><b>Lo que vendrá.</b> Nuevos temas de estas asignaturas y otras asignaturas, según lo que vaya dando en clase. Aparecerán solos en la app y se usarán igual: Aprende, Practica y Repasa.</div>
     </section>
 
-    <section class="blk">
+    <section class="blk salt">
       <h2><span class="num-sec">7</span>Cómo acompañarla</h2>
       <p class="sub">La app hace de profe paciente. Lo que más ayuda desde fuera es el ambiente.</p>
       <div class="two">
@@ -531,7 +591,7 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       </div>
     </section>
 
-    <section class="blk">
+    <section class="blk curt">
       <h2><span class="num-sec">8</span>Ajustes que conviene conocer</h2>
       <p class="sub">En el menú de asignaturas, el botón «Ajustos», abajo del todo.</p>
       <div class="setgrid">
@@ -544,13 +604,13 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
       </div>
     </section>
 
-    <section class="blk">
+    <section class="blk curt">
       <h2><span class="num-sec">9</span>Para ti: el panel del adulto</h2>
       <p class="sub">En Ajustos › «Tauler de l'adult». Muestra qué ejercicios ha fallado y cuántas veces, de todas las asignaturas. No es una nota: sirve para ver qué le cuesta y comentarlo con su tutora.</p>
       <div class="note"><b>Lo que falla, vuelve.</b> La app usa repaso espaciado: lo que falla, o lo que acierta con pistas, vuelve en «Repassa» otros días hasta que lo acierta a la primera (se encienden sus dos luces). No hace falta apuntar nada.</div>
     </section>
 
-    <section class="blk">
+    <section class="blk curt">
       <h2><span class="num-sec">10</span>Si algo no va</h2>
       <details><summary>No se oye nada</summary><div class="in">Quita el modo silencio (interruptor lateral) y sube el volumen. Si sigue sin sonar, en Ajustos toca «Provar so i veu». Para el catalán hay que tener descargada la voz catalana (ver el apartado 1).</div></details>
       <details><summary>La voz se corta a veces</summary><div class="in">Toca el altavoz de arriba a la derecha y vuelve a sonar. Si pasa a menudo, entra justo después en Ajustos › «Registre de la veu», haz una captura de pantalla y envíala: así se puede ver dónde se corta.</div></details>
@@ -625,6 +685,9 @@ textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(
   let data = load();
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
+
+  // al imprimir (o guardar en PDF), las respuestas de «Si algo no va» tienen que verse
+  window.addEventListener('beforeprint', () => $$('details').forEach((d) => { d.open = true; }));
 
   // pestañas
   const tabs = $$('.tab');
