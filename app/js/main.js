@@ -87,7 +87,7 @@ function goSubject(id) {
   const s = subjectById(id);
   if (!s) return goMenu();
   useLang(s.lang);
-  return showScreen(subjectHtml(s, { learnAgain: store.get('learnDoneAc', false) }), { onBack: goMenu, speech: t(s.name) });
+  return showScreen(subjectHtml(s), { onBack: goMenu, speech: t(s.name) });
 }
 
 function goSettings(status = '') {
@@ -115,11 +115,11 @@ function startGame(id) {
   else if (game.kind === 'ultima') active = runUltima({ app, settings, home: back });
   else if (game.kind === 'mapa') active = runMapa({ app, settings, home: back });
   else if (game.kind === 'coreo') active = runCoreo({ app, settings, home: back });
-  else if (game.kind === 'acentos') startAcentos(game.arg, subject, back);
+  else if (game.kind === 'acentos') startAcentos(subject, back);
 }
 
 /** Los juegos de acentos cargan antes sus palabras (data/palabras.json). */
-async function startAcentos(mode, subject, back) {
+async function startAcentos(subject, back) {
   const mine = token;
   inGame = true;
   homeBtn.hidden = true;
@@ -129,7 +129,7 @@ async function startAcentos(mode, subject, back) {
     const words = await loadWords();
     if (mine !== token) return;
     const lang = subject.lang;
-    active = runAcentos(mode, { app, settings, home: back, restart: () => { leave(); useLang(lang); startAcentos(mode, subject, back); } }, { lang, words: words[lang] });
+    active = runAcentos({ app, settings, home: back }, { lang, words: words[lang] });
   } catch {
     if (mine !== token) return;
     app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>
@@ -151,12 +151,6 @@ app.addEventListener('click', (e) => {
   if (d.nav === 'adult') return goAdult();
   if (d.subject) return goSubject(d.subject);
   if (d.game) return startGame(d.game);
-  if (d.learn) {
-    const s = subjectById(d.learn);
-    useLang(s.lang);
-    leave();
-    return startAcentos('learn', s, () => goSubject(s.id));
-  }
   if (d.lang) {
     settings.lang = d.lang;
     applySettings();

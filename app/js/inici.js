@@ -68,14 +68,13 @@ export function menuHtml() {
 }
 
 /** Una asignatura: sus temas, y dentro de cada tema, sus juegos. */
-export function subjectHtml(s, { learnAgain = false } = {}) {
+export function subjectHtml(s) {
   const topics = s.topics.map((tp) => `<section class="tema">
       <h2>${t(tp.name)}</h2>
       <div class="llista-gran">${tp.games.map((g) => `<button class="joc" type="button" data-game="${g.id}" style="--c:${g.color}">
           <span class="punt" aria-hidden="true"></span>
           <span class="nom"><b>${t(g.name)}</b><small>${t(g.desc)}</small></span>
           <span class="fletxa" aria-hidden="true">›</span></button>`).join('')}</div>
-      ${learnAgain && tp.games.some((g) => g.kind === 'acentos') ? `<button class="boto lleuger" type="button" data-learn="${s.id}">${t('acLearnAgain')}</button>` : ''}
     </section>`).join('');
   return screen({
     back: backPill(t('menuKicker')),

@@ -116,18 +116,45 @@ const GRAVE_CA = { a: 'à', e: 'é', i: 'í', o: 'ó', u: 'ú' };
  * Va en una sola frase (las frases encadenadas se cortaban en el iPhone). En un diptongo se alarga la vocal abierta.
  */
 export function stretched(w, lang, times = 5) {
-  return w.accented.map((s, i) => {
-    if (i !== w.t) return w.syl[i];
+  return stretchedAt(w, lang, w.t, times);
+}
+
+/**
+ * La palabra alargando la sílaba `k` (sea o no la fuerte): «ééééscena» suena rara y «escéééééna» suena bien.
+ * Comparar las dos versiones es como se encuentra la sílaba fuerte en El pas fort.
+ */
+export function stretchedAt(w, lang, k, times = 5) {
+  return w.accented.map((s0, i) => {
+    if (i !== k) return w.syl[i];
+    const s = k === w.t ? s0 : w.syl[i];
     const chars = [...s];
-    let k = chars.findIndex((c) => ACCENTED.test(c));
-    if (k < 0) {
+    let v = chars.findIndex((c) => ACCENTED.test(c));
+    if (v < 0) {
       const vs = chars.map((c, j) => (/[aeiou]/i.test(c) ? j : -1)).filter((j) => j >= 0);
       const open = vs.filter((j) => /[aeo]/i.test(chars[j]));
-      k = open.length ? open[open.length - 1] : vs[vs.length - 1];
+      v = open.length ? open[open.length - 1] : vs[vs.length - 1];
     }
-    if (k === undefined || k < 0) return s;
-    const base = strip(chars[k]).toLowerCase();
-    const mark = ACCENTED.test(chars[k]) ? chars[k] : (lang === 'ca' ? GRAVE_CA : ACUTE)[base] || chars[k];
-    return chars.slice(0, k).join('') + mark.repeat(times) + chars.slice(k + 1).join('');
+    if (v === undefined || v < 0) return s;
+    const base = strip(chars[v]).toLowerCase();
+    const mark = ACCENTED.test(chars[v]) ? chars[v] : (lang === 'ca' ? GRAVE_CA : ACUTE)[base] || chars[v];
+    return chars.slice(0, v).join('') + mark.repeat(times) + chars.slice(v + 1).join('');
   }).join('');
+}
+
+/**
+ * Palabras repartidas por clase: `per` de cada una (aguda, llana/plana, esdrújula) si hay, primero las que tocan repasar.
+ * `maxSyl` deja fuera las muy largas (en el escenario caben bien hasta 4 bailarinas).
+ */
+export function pickByClass(list, per, { rng = Math.random, due = [], maxSyl = 4 } = {}) {
+  const lang = list.lang;
+  const parsed = list.words.map((h) => parseWord(h, lang)).filter((w) => w.n <= maxSyl);
+  const used = new Set();
+  const out = [];
+  const add = (w) => { if (w && !used.has(w.hyph)) { used.add(w.hyph); out.push(w); } };
+  due.forEach((h) => { const w = parsed.find((x) => x.hyph === h); if (w && out.length < per) add(w); });
+  for (const p of [0, 1, 2]) {
+    const have = out.filter((w) => w.p === p).length;
+    shuffle(parsed.filter((w) => w.p === p && !used.has(w.hyph)), rng).slice(0, Math.max(0, per - have)).forEach(add);
+  }
+  return shuffle(out, rng);
 }

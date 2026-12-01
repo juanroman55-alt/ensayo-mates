@@ -1,15 +1,18 @@
-// Bloque de Llengua: acentos, con el sistema del escenario (dic. 2026). Tres juegos sobre las mismas palabras (data/palabras.json):
-//   El compás (tocar el pulso fuerte, contar desde el final, ¿lleva tilde?)
-//   Los cajones del vestuario (guardar cada palabra en aguda / llana / esdrújula)
-//   La tiara (poner la tilde en la vocal correcta o dejarla en el joyero)
-// Solo se usan palabras del idioma de la asignatura: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
+// Accents a escena / Acentos en escena (dic. 2026), con la estructura de las matemáticas:
+//   Aprèn    4 escenas: quina ballarina fa el pas fort · comptar des del final · la clau de la tiara · tot junt.
+//   Practica 3 juegos: El pas fort (oír la sílaba fuerte comparando) · Els llums (aguda, plana o esdrúixola)
+//            · La tiara (¿lleva tilde y dónde?).
+//   Repassa  las palabras que costaron (cajas de Leitner), en La tiara.
+// Cada sílaba es una bailarina; la fuerte hace un relevé bajo el foco. La voz dice la palabra alargando la sílaba que
+// se toca («escéééééna» suena bien, «ééééscena» suena rara), pero nada depende solo de la voz: la sílaba probada se ve
+// grande y ella la dice en voz alta. Palabras en data/palabras.json; solo las del idioma de la asignatura. Textos en i18n.js.
 import * as audio from './audio.js';
-import { say, sayThen, hasTTS, stop, plain } from './voice.js';
-import { pickWords, pickLearn, accentPattern, isAccentSpot, ACCENTED, stretched } from './acentos-logic.js';
-import { store, recordResult, dueWords } from './store.js';
+import { say, plain } from './voice.js';
+import { parseWord, pickByClass, pickWords, stretchedAt, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { store, recordResult } from './store.js';
 import { shuffle } from './circulo-logic.js';
 import { t } from './i18n.js';
-import { screen, backRound, lightsRow, dancerSvg, ICON } from './escenari.js';
+import { screen, backRound, backPill, lightsRow, dancerSvg, ICON } from './escenari.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -23,486 +26,537 @@ export async function loadWords() {
   return cache;
 }
 
-/** Palabra con la tilde resaltada, para enseñarla bien escrita. */
+const LEARN_WORDS = { ca: ['es-ce-na', 'ca-mió'], es: ['es-ce-na', 'ca-mión'] };
+const SCENES = 4;
+const PER_GAME = 6;
+const LEARNED = 'learnDoneAcc';
+/** Colores alternos de las sílabas (y de sus bailarinas). */
+const COL = ['var(--c3)', 'var(--c2)'];
+const col = (i) => COL[i % 2];
+/** Color de cada marca: 1 aguda, 2 plana/llana, 3 esdrúixola/esdrújula. */
+const PCOL = ['var(--c3)', 'var(--c2)', 'var(--c9)'];
+const TIARA = '<svg class="tiara" viewBox="0 0 30 20" aria-hidden="true"><path d="M2 17 L4 6 L10 12 L15 2 L20 12 L26 6 L28 17 Z" fill="#ffd27a" stroke="#fff4d6" stroke-width="1"/><circle cx="15" cy="3" r="2" fill="#ff5fa8"/></svg>';
+
+/** Palabra bien escrita con la tilde resaltada. */
 const markWord = (w) => esc(w.word).replace(new RegExp(`(${ACCENTED.source})`), '<em>$1</em>');
-
-/** Sílabas como pulsos de colores alternos. opts: on (resaltada), counts (desde el final), dim, glow, lit, big, bars, disabled. */
-function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, bars = false } = {}) {
-  return `<div class="sils" role="group">${w.syl.map((s, i) => `<button type="button" class="sil ${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''} ${i === lit && i === big ? 'strong' : ''}"
-    data-act="syl" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small>${bars ? `<span class="barwrap" aria-hidden="true"><i class="bar2 ${i === w.t ? 'tall' : ''}"></i></span>` : ''}</button>`).join('')}</div>`;
-}
+/** La palabra sin tilde, con la sílaba `k` en grande (lo que se ha probado). */
+const triedHtml = (w, k) => w.syl.map((s, i) => (i === k ? `<b class="fort">${esc(s.toUpperCase())}</b>` : esc(s))).join('');
 
 /**
- * Una pista ya escrita con su etiqueta en <strong> ("Pista 2 · mira") se pinta en el panel dorado, con la etiqueta
- * en su pastilla. Devuelve el HTML y la frase para la voz (con pausas).
+ * env: { app, settings, home() } · list: { lang, words: [...] }
  */
-function pistaBox(h, almost) {
-  const m = /^<strong>(.*?)<\/strong>\s*([\s\S]*)$/.exec(h || '');
-  const label = m ? m[1] : '';
-  const body = m ? m[2] : (h || '');
-  return {
-    html: `<div class="pista">${label ? `<span class="etiqueta">${label}</span>` : ''}<p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${body}</p></div>`,
-    speech: plain(`${label ? `${label}. ` : ''}${almost ? `${t('ceAlmost')} ` : ''}${body}`),
-  };
-}
-
-/**
- * mode: 'compas' | 'cajones' | 'tiara' | 'learn'
- * env: { app, settings, home(), restart() } · list: { lang, words: [...] }
- */
-export function runAcentos(mode, env, list) {
+export function runAcentos(env, list) {
   const { app, settings } = env;
   const lang = list.lang;
-  const due = dueWords(lang, 2);
-  const stats = new Map(); // palabra -> { miss }
-  const tune = [];
-  let lastNote = 4;
-  document.body.classList.add('escena');
-
-  /* ---------- pasos de la sesión ---------- */
-  let steps;
-  if (mode === 'compas') {
-    // Primero lo fácil: palabras de hasta 4 sílabas, de menos a más. La primera vez, antes se enseña cómo suena el golpe.
-    const easy = { lang, words: list.words.filter((h) => h.split('-').length <= 4) };
-    const learn = store.get('learnDoneAc', false) ? [] : pickLearn(list).map((w) => ({ kind: 'learn', w }));
-    const picked = pickWords(easy, 4, { due }).sort((a, b) => a.n - b.n);
-    steps = [...learn, ...picked.flatMap((w) => [{ kind: 'strong', w }, { kind: 'cls', w }, { kind: 'tilde', w }])];
-  } else if (mode === 'learn') {
-    steps = pickLearn(list).map((w) => ({ kind: 'learn', w }));
-  } else if (mode === 'cajones') {
-    const ws = pickWords(list, 10, { due });
-    steps = [{ kind: 'drawers', ws: ws.slice(0, 5) }, { kind: 'drawers', ws: ws.slice(5) }];
-  } else {
-    // La tiara, equilibrada: 3 palabras que llevan tilde y 3 que no (si no, a veces casi todas iban al joyero).
-    const accented = (h) => ACCENTED.test(h);
-    const withT = pickWords({ lang, words: list.words.filter(accented) }, 3, { due: due.filter(accented) });
-    const withoutT = pickWords({ lang, words: list.words.filter((h) => !accented(h)) }, 3, { due: due.filter((h) => !accented(h)) });
-    steps = shuffle([...withT, ...withoutT]).map((w) => ({ kind: 'tiara', w }));
-  }
-  const gameName = { compas: t('compas'), learn: t('compas'), cajones: t('cajones'), tiara: t('tiara') }[mode];
-
-  let i = 0;
+  const state = { dead: false, onClick: () => {}, back: () => {} };
   let spoken = '';
-  const seen = new Set();
-  const state = { onClick: () => {}, dead: false };
-  const speak = (text) => say(text, lang);
-  const speakSlow = (text) => say(text, lang, 0.45);
+  const speak = (text, rate) => say(text, lang, rate);
   /** Lo que acaba de pasar (resultado, pista): queda para el altavoz y, con lectura automática, se dice ya. */
   const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
+  document.body.classList.add('escena');
 
-  const stat = (w) => { if (!stats.has(w.hyph)) stats.set(w.hyph, { miss: false, done: false }); return stats.get(w.hyph); };
-  /** Una palabra terminada por primera vez: se apunta para el repaso y suma una nota a la melodía. */
-  function wordDone(w, repeat) {
-    const s = stat(w);
-    if (repeat || s.done) return;
-    s.done = true;
-    recordResult(`a:${lang}:${w.hyph}`, `${t('acLabel', w.word)}`, { lang, w: w.hyph }, { missed: s.miss, firstTry: !s.miss });
-    lastNote = Math.max(0, Math.min(8, lastNote + [-2, -1, 1, 2][Math.floor(Math.random() * 4)]));
-    tune.push(lastNote);
-    audio.note(lastNote);
-  }
-
-  /** El marco de cada pantalla: barra con luces y el contenido. */
-  function frame(kicker, inner, speech) {
+  function paint(html, speech) {
     spoken = plain(speech || '');
-    app.innerHTML = screen({
-      back: backRound(t('ceBackAria')),
-      lights: lightsRow(steps.length, i, t('progress', i + 1, steps.length)),
-      inner: `<p class="etapa">${kicker}</p>${inner}`,
-    });
+    app.innerHTML = html;
     window.scrollTo(0, 0);
-    return app.querySelector('.pantalla');
-  }
-  const resultBox = (body, nextLabel = t('next')) => `<div class="resultat"><span class="titol">${t('good')}</span>${body}
-    <button class="boto principal" type="button" data-act="next">${nextLabel}</button></div>`;
-  const nextLabel = () => (i + 1 < steps.length ? t('next') : t('seeResult'));
-
-  function show() {
-    if (state.dead) return;
-    const st = steps[i];
-    if (!st) return finish();
-    ({ learn: learnScreen, strong: strongScreen, cls: classScreen, tilde: tildeScreen, drawers: drawersScreen, tiara: tiaraScreen })[st.kind](st);
     // Lectura automática en el mismo toque que abre la pantalla: Safari no deja arrancar la voz un rato después.
     if (settings.read && spoken) speak(spoken);
+    return app.querySelector('.pantalla');
   }
 
-  function advance() { i += 1; show(); }
-  function back() { if (i <= 0) { env.home(); return; } stop(); i -= 1; show(); }
+  /* ---------- piezas ---------- */
+  const posNames = () => t('posNames');
+  const clsNames = () => t('classNames');
 
-  const hearRow = (withExag) => `<button class="boto secundari" type="button" data-act="word">${ICON.speaker} ${t('acWordBtn')}</button>
-    <button class="boto lleuger" type="button" data-act="slow">${t('acSlowBtn')}</button>
-    ${withExag ? `<button class="boto principal" type="button" data-act="exag">${ICON.speaker} ${t('acExagBtn')}</button>` : ''}`;
-
-  /**
-   * El golpe fuerte exagerado. Primero la palabra con la voz (una sola frase, que es lo estable) y después el compás con
-   * sonido sintetizado: la sílaba fuerte es una nota más alta, más larga y más fuerte; las demás, cortas y bajitas.
-   * onPart(k) avisa de la sílaba que suena (k = -1 al terminar el compás); onDone() al acabar.
-   */
-  function playDemo(w, { onPart, onDone }) {
-    const pattern = accentPattern(w.n, w.t);
-    let started = false;
-    const run = () => {
-      if (started || state.dead) return;
-      started = true;
-      const total = audio.playPattern(pattern);
-      pattern.forEach((p, k) => setTimeout(() => { if (!state.dead) onPart(k); }, p.at * 1000));
-      setTimeout(() => { if (state.dead) return; onPart(-1); onDone(); }, total * 1000);
-    };
-    // La voz dice la palabra con la vocal fuerte muy alargada («cááááása») y después normal, en una sola frase.
-    if (hasTTS) { sayThen(`${stretched(w, lang)}... ${w.word}`, lang, run, 0.5); setTimeout(run, 8000); /* si la voz se atasca, el compás suena igual */ } else run();
+  /** Las bailarinas de una palabra. lit: la del relevé · tried: la que se está probando · glow: pista final · counts: número desde el final. */
+  function dancers(w, { lit = -1, tried = -1, glow = -1, counts = null, act = 'syl', disabled = false } = {}) {
+    return `<div class="escenari pla"><div class="fila-ball">${w.syl.map((s, i) => `<button type="button"
+      class="ball ${i === lit ? 'releve' : ''} ${i === tried && i !== lit ? 'provant' : ''} ${i === glow ? 'glow' : ''}"
+      data-act="${act}" data-i="${i}" ${disabled ? 'disabled' : ''} aria-label="${esc(s)}">
+      ${dancerSvg(col(i))}<span class="s" style="color:${col(i)}">${esc(s)}</span>
+      ${counts ? `<span class="compt">${counts[i] ?? ''}</span>` : ''}</button>`).join('')}</div></div>`;
   }
 
-  /* ---------- Aprender cómo suena el golpe fuerte (de lo concreto a la regla) ---------- */
-  function learnScreen(st) {
-    const { w } = st;
-    let heard = false; // terminó la demostración
-    let shown = false; // ya empezó: las barras se ven y no se quitan
-    let busy = false;
-    const where = t('acLearnWhere')[w.p];
-    const root = frame(t('ceLearn'), `<h1>${t('compas')}</h1><p class="text">${t('acLearnQ')}</p><div id="sylbox"></div>
-      <div id="fb"></div><span class="empenta"></span>
-      <div id="ctrl"><button class="boto principal" type="button" data-act="demo">${ICON.speaker} ${t('acLearnBtn')}</button>
-      <button class="boto lleuger" type="button" data-act="slow">${t('acSlowBtn')}</button></div>`, t('acLearnQ'));
-    const $ = (sel) => root.querySelector(sel);
-    function render(lit = -1) {
-      $('#sylbox').innerHTML = sylRow(w, { on: heard ? w.t : -1, lit, big: w.t, bars: shown, disabled: true });
-      $('#fb').innerHTML = heard ? `<div class="resultat"><p>${t('acLearnSays', esc(w.syl[w.t]), where)}</p></div>` : '';
-      if (heard) $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="next">${nextLabel()}</button>
-        <button class="boto lleuger" type="button" data-act="demo">${t('acLearnBtn')}</button>`;
-    }
-    render();
+  /** Las tres marcas del escenario, en el orden en que se ven: 3 · 2 · 1. */
+  function marks({ on = -1, glow = -1, disabled = false } = {}) {
+    return `<div class="marques">${[2, 1, 0].map((p) => `<button type="button" class="marca ${p === on ? 'on' : ''} ${p === glow ? 'glow' : ''}"
+      data-act="mark" data-p="${p}" ${disabled ? 'disabled' : ''} style="--c:${PCOL[p]}">
+      <span class="num">${p + 1}</span><b>${clsNames()[p]}</b><small>${posNames()[p]}</small></button>`).join('')}</div>`;
+  }
 
-    state.onClick = (b) => {
-      const a = b.dataset.act;
-      if (a === 'slow') return speakSlow(w.word);
-      if (a === 'demo') {
-        if (busy) return undefined;
-        busy = true;
-        playDemo(w, {
-          onPart: (k) => { shown = true; if (!state.dead) render(k); },
-          onDone: () => { busy = false; heard = true; if (!state.dead) { render(); announce(t('acLearnSays', esc(w.syl[w.t]), where)); } },
-        });
-      } else if (a === 'next') {
-        advance();
-      }
-      return undefined;
+  /** Tarjeta de la clave: las tres normas y las terminaciones. `open` = qué filas se ven abiertas (todas si es null). */
+  function keyCard(open = null) {
+    const rules = t('xRules');
+    const ex = t('xExamples');
+    return `<div class="clau">${[2, 1, 0].map((p) => {
+      const shown = !open || open.has(p);
+      return `<button type="button" class="r ${shown ? 'oberta' : ''}" data-act="rule" data-p="${p}" style="--c:${PCOL[p]}">
+        <span class="num">${p + 1}</span><span class="cos"><span class="tip">${clsNames()[p]}</span>
+        ${shown ? `<span class="regla-t">${rules[p]}</span><span class="ex">${ex[p]}</span>` : ''}</span></button>`;
+    }).join('')}
+      <div class="regla clau-fins"><p><b>${t('xKey')}:</b> <span class="fins">${t('xKeyEnds').map((e) => `<i>${e}</i>`).join('')}</span></p></div></div>`;
+  }
+
+  /** Panel dorado de pista con su etiqueta. Devuelve el HTML y la frase para la voz. */
+  function pista(level, names, text, almost) {
+    const label = t('ceHintLabel', level, names[level - 1]);
+    return {
+      html: `<div class="pista"><span class="etiqueta">${label}</span><p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${text}</p></div>`,
+      speech: plain(`${label}. ${almost ? `${t('ceAlmost')} ` : ''}${text}`),
     };
   }
 
-  /* ---------- El compás · 1. ¿qué sílaba suena más fuerte? ---------- */
-  function strongScreen(st) {
-    const { w } = st;
+  const resultBox = (body, last) => `<div class="resultat"><span class="titol">${t('good')}</span>${body}
+    <button class="boto principal" type="button" data-act="next">${last ? t('seeResult') : t('next')}</button></div>`;
+  const wordBtn = `<button class="boto secundari" type="button" data-act="word">${ICON.speaker} ${t('acWordBtn')}</button>`;
+
+  /* =================== ejercicios (los usan Aprèn y Practica) =================== */
+
+  /** El pas fort: tocar cada bailarina para oír la palabra alargando esa sílaba y elegir la que suena como la de verdad. */
+  function pasFortItem({ w, frame, learn = false, last = false, onDone }) {
+    let tried = -1;
     let hint = 0;
-    let answered = false;
-    let busy = false;
-    let heard = false; // ¿ya ha oído la versión exagerada? Entonces se enseñan las barras
     let almost = false;
-    const root = frame(gameName, `<h1>${t('cpStrongQ')}</h1><div id="sylbox"></div><div id="hear"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cpStrongQ'));
-    const $ = (s) => root.querySelector(s);
-    const pos = t('posNames');
-    const hintText = () => {
-      // Pista 3: sin oído. Con tilde, se mira cómo se escribe; sin tilde, se deduce del final de la palabra.
-      const h3 = w.has ? t('cpHint3Word', markWord(w)) : t('cpHint3Rule', t('accDefault'), t('accEnds', esc(w.end)), pos[w.p]);
-      return [null, t('cpHint1'), t('cpHint2'), h3, t('cpHint4', w.syl[w.t])][hint];
-    };
-
-    function render(lit = -1) {
-      const bars = answered || (hint >= 2 && heard);
-      $('#hear').innerHTML = answered ? '' : hearRow(hint >= 2);
-      $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, glow: hint >= 4 && !answered ? w.t : -1, lit, big: w.t, bars: bars || lit >= 0, disabled: answered });
-      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), almost).html : '';
-      if (answered) $('#ctrl').innerHTML = resultBox(`<p class="paraula">${markWord(w)}</p>`);
-    }
-    render();
-
-    const demo = () => {
-      if (busy) return;
-      busy = true;
-      playDemo(w, {
-        onPart: (k) => { heard = true; if (!state.dead) render(k); }, // las barras se quedan hasta el final
-        onDone: () => { busy = false; if (!state.dead) render(); },
-      });
-    };
-
-    state.onClick = (b) => {
-      const a = b.dataset.act;
-      if (a === 'word') return speak(w.word);
-      if (a === 'slow') return speakSlow(w.word);
-      if (a === 'exag') return demo();
-      if (a === 'syl' && !answered) {
-        const k = +b.dataset.i;
-        if (k === w.t) {
-          answered = true;
-          render();
-          spoken = plain(`${t('good')} ${w.word}`);
-          demo(); // se refuerza: la sílaba fuerte suena exagerada y su barra crece (la palabra la dice la demo)
-        } else {
-          stat(w).miss = true;
-          almost = true;
-          hint = Math.min(4, hint + 1);
-          render();
-          announce(pistaBox(hintText(), true).speech);
-        }
-      } else if (a === 'next') {
-        advance();
-      }
-      return undefined;
-    };
-  }
-
-  /* ---------- El compás · 2. contar desde el final: aguda, llana o esdrújula ---------- */
-  function classScreen(st) {
-    const { w } = st;
-    let hint = 0;
+    let missed = false;
     let answered = false;
-    const root = frame(gameName, `<h1>${t('cpClassQ')}</h1><div id="sylbox"></div><div class="opcions" id="opts"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cpClassQ'));
-    const $ = (s) => root.querySelector(s);
-    const pos = t('posNames');
-    const cls = t('classNames');
-    const opts = [0, 1, 2].filter((p) => p < w.n);
-    const hintText = () => [null, t('cpClassHint1'), t('cpClassHint2'), t('cpClassHint3', w.n - w.t)][Math.min(hint, 3)];
+    const root = paint(frame(`<h1>${t('pfTitle')}</h1><p class="text">${t('pfInstr')}</p>
+      <div id="stage"></div>${wordBtn}<div id="bub" aria-live="polite"></div><div id="fb" aria-live="polite"></div>
+      <span class="empenta"></span><div id="ctrl"></div>`), `${t('pfTitle')} ${t('pfInstr')}`);
+    const $ = (q) => root.querySelector(q);
+    const hintText = () => [t('pfH1'), t('pfH2', esc(w.syl.join(''))),
+      w.has ? t('pfH3Word', markWord(w)) : t('pfH3Rule', t('accEnds', esc(w.end)), posNames()[w.p])][hint - 1];
+    const okText = () => (learn ? `<p>${t('pfLearnOk', esc(w.syl[w.t]), esc(w.word))}</p>` : `<p class="paraula">${markWord(w)}</p><p>${t('pfOk', esc(w.syl[w.t]))}</p>`);
 
     function render() {
-      $('#sylbox').innerHTML = sylRow(w, { on: w.t, counts: hint >= 2 || answered, disabled: true });
-      $('#opts').innerHTML = opts.map((p) => `<button type="button" class="opcio ${answered && p === w.p ? 'be' : ''} ${hint >= 3 && !answered && p === w.p ? 'glow' : ''}" data-act="cls" data-p="${p}" ${answered ? 'disabled' : ''}>${pos[p]} · <b>${cls[p]}</b></button>`).join('');
-      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), true).html : '';
-      if (answered) $('#ctrl').innerHTML = resultBox(`<p>${pos[w.p]} · <b>${cls[w.p]}</b></p>`);
-    }
-    render();
-
-    state.onClick = (b) => {
-      const a = b.dataset.act;
-      if (a === 'cls' && !answered) {
-        if (+b.dataset.p === w.p) {
-          answered = true;
-          audio.note(w.p * 2);
-          render();
-          announce(`${t('good')} ${pos[w.p]}, ${cls[w.p]}.`);
-        } else {
-          stat(w).miss = true;
-          hint = Math.min(3, hint + 1);
-          render();
-          announce(pistaBox(hintText(), true).speech);
-        }
-      } else if (a === 'next') {
-        advance();
-      }
-    };
-  }
-
-  /* ---------- El compás · 3. ¿lleva tilde? ---------- */
-  function tildeScreen(st) {
-    const { w } = st;
-    const repeat = seen.has(i);
-    seen.add(i);
-    let hint = 0;
-    let answered = false;
-    let almost = false;
-    const root = frame(gameName, `<h1>${t('tildeQ')}</h1><div id="sylbox"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('tildeQ'));
-    const $ = (s) => root.querySelector(s);
-    const cls = t('classNames')[w.p];
-    const rule = t('accRules')[w.p];
-    const ends = w.p < 2 ? t('accEnds', esc(w.end)) : '';
-    const hintText = () => [null, t('tildeHint1', rule), t('tildeHint2', rule, ends), t('tildeHint3', cls, esc(w.end), w.need)][hint];
-
-    function render() {
-      $('#sylbox').innerHTML = sylRow(w, { on: w.t, disabled: true });
-      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), almost).html : '';
+      $('#stage').innerHTML = dancers(w, { lit: answered ? w.t : -1, tried, glow: hint >= 3 && !answered ? w.t : -1, disabled: answered });
+      $('#bub').innerHTML = tried >= 0 && !answered
+        ? `<div class="bombolla"><p>${t('pfTried', triedHtml(w, tried))}</p><p>${t('pfSayIt', esc(w.syl.join('')))}</p></div>` : '';
+      $('#fb').innerHTML = hint && !answered ? pista(hint, t('pfHintNames'), hintText(), almost).html : '';
       $('#ctrl').innerHTML = answered
-        ? resultBox(`<p class="paraula">${markWord(w)}</p><p>${t('cpExpl', esc(w.word), cls, w.need)}</p>`, nextLabel())
-        : `<div class="fila"><button class="boto secundari resposta" type="button" data-act="til" data-v="1">${t('yes')}</button>
-            <button class="boto secundari resposta" type="button" data-act="til" data-v="0">${t('no')}</button></div>
-          ${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+        ? resultBox(okText(), last)
+        : `<button class="boto principal" type="button" data-act="this" ${tried < 0 ? 'disabled' : ''}>${t('pfThis')}</button>
+           ${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
     }
     render();
 
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'til' && !answered) {
-        if ((b.dataset.v === '1') === w.need) {
+      if (a === 'word') speak(w.word);
+      else if (a === 'syl' && !answered) {
+        tried = +b.dataset.i;
+        speak(stretchedAt(w, lang, tried), 0.5);
+        render();
+      } else if (a === 'this' && !answered && tried >= 0) {
+        if (tried === w.t) {
           answered = true;
-          wordDone(w, repeat);
+          audio.chord();
           render();
-          announce(`${t('good')} ${t('cpExpl', esc(w.word), cls, w.need)}`);
+          announce(`${t('good')} ${okText()}`);
         } else {
-          stat(w).miss = true;
+          missed = true;
           almost = true;
           hint = Math.min(3, hint + 1);
           render();
-          announce(pistaBox(hintText(), true).speech);
+          announce(pista(hint, t('pfHintNames'), hintText(), true).speech);
         }
-      } else if (a === 'hint') {
+      } else if (a === 'hint' && !answered) {
         almost = false;
         hint = Math.min(3, hint + 1);
         render();
-        announce(pistaBox(hintText(), false).speech);
-      } else if (a === 'next') {
-        advance();
-      }
+        announce(pista(hint, t('pfHintNames'), hintText(), false).speech);
+      } else if (a === 'next') onDone(missed, hint);
     };
   }
 
-  /* ---------- Los cajones del vestuario ---------- */
-  function drawersScreen(st) {
-    const { ws } = st;
-    const repeat = seen.has(i);
-    seen.add(i);
-    const cls = t('classNames');
-    const pos = t('posNames');
-    const placed = new Map(); // hyph -> clase
-    const misses = new Map();
-    let sel = null;
-    let lastWord = null;
-
-    const root = frame(gameName, `<h1>${t('cajones')}</h1><p class="text">${t('cjIntro')}</p>
-      <div id="chips" class="fitxes"></div><div id="fb" aria-live="polite"></div><div id="drawers" class="calaixos"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cjIntro'));
-    const $ = (s) => root.querySelector(s);
-    const byHyph = (h) => ws.find((x) => x.hyph === h);
+  /** Els llums: la bailarina fuerte ya está arriba; contar desde el final y tocar su marca. */
+  function llumsItem({ w, frame, last = false, onDone }) {
+    let hint = 0;
+    let almost = false;
+    let missed = false;
+    let answered = false;
+    const root = paint(frame(`<h1>${t('llTitle')}</h1><p class="text">${t('llInstr')}</p>
+      <div id="stage"></div>${wordBtn}<div id="fb" aria-live="polite"></div><div id="marks"></div>
+      <span class="empenta"></span><div id="ctrl"></div>`), `${t('llTitle')} ${t('llInstr')}`);
+    const $ = (q) => root.querySelector(q);
+    const hintText = () => [t('llH1'), t('llH2'), t('llH3')][hint - 1];
+    const counts = () => w.syl.map((_, i) => (answered || hint >= 2 ? w.n - i : ''));
 
     function render() {
-      $('#chips').innerHTML = ws.filter((w) => !placed.has(w.hyph)).map((w) => {
-        const on = sel === w.hyph;
-        return `<button type="button" class="fitxa ${on ? 'sel' : ''}" data-act="pick" data-h="${esc(w.hyph)}" aria-pressed="${on}">${w.syl.map((s) => `<span>${esc(s)}</span>`).join('')}</button>`;
-      }).join('');
-      const glowP = lastWord && (misses.get(lastWord.hyph) || 0) >= 3 && !placed.has(lastWord.hyph) ? lastWord.p : -1;
-      $('#drawers').innerHTML = [0, 1, 2].map((p) => `<button type="button" class="calaix ${p === glowP ? 'glow' : ''}" data-act="drawer" data-p="${p}">
-        <b>${cls[p]}</b><small>${pos[p]}</small>
-        <span class="dins">${ws.filter((w) => placed.get(w.hyph) === p).map((w) => `<span>${esc(w.word)}</span>`).join('')}</span></button>`).join('');
-      $('#chips').hidden = !$('#chips').innerHTML;
+      $('#stage').innerHTML = dancers(w, { lit: w.t, counts: counts(), act: 'none', disabled: true });
+      $('#fb').innerHTML = hint && !answered ? pista(hint, t('llHintNames'), hintText(), almost).html : '';
+      $('#marks').innerHTML = marks({ on: answered ? w.p : -1, glow: hint >= 3 && !answered ? w.p : -1, disabled: answered });
+      $('#ctrl').innerHTML = answered
+        ? resultBox(`<p class="paraula">${markWord(w)}</p><p>${t('llOk', w.p + 1, clsNames()[w.p])}</p>`, last)
+        : (hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : '');
     }
-    const note = (html) => { $('#fb').innerHTML = html; };
     render();
 
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'pick') {
-        sel = sel === b.dataset.h ? null : b.dataset.h;
-        if (sel) { lastWord = byHyph(sel); speak(lastWord.word); note(`<p class="text" style="text-align:center">${t('cjPicked', esc(lastWord.word))}</p>`); } else note('');
-        render();
-      } else if (a === 'drawer') {
-        if (!sel) return;
-        const w = byHyph(sel);
-        const p = +b.dataset.p;
-        if (p === w.p) {
-          placed.set(w.hyph, p);
-          audio.note(p * 2);
-          sel = null;
-          lastWord = w;
-          wordDone(w, repeat);
-          note('');
+      if (a === 'word') speak(w.word);
+      else if (a === 'mark' && !answered) {
+        if (+b.dataset.p === w.p) {
+          answered = true;
+          audio.note(w.p * 2 + 2);
           render();
-          if (ws.every((x) => placed.has(x.hyph))) {
-            $('#ctrl').innerHTML = resultBox(`<p>${t('cjDone')}</p>`, nextLabel());
-            announce(`${t('good')} ${t('cjDone')}`);
-          }
+          announce(`${t('good')} ${t('llOk', w.p + 1, clsNames()[w.p])}`);
         } else {
-          stat(w).miss = true;
-          const m = (misses.get(w.hyph) || 0) + 1;
-          misses.set(w.hyph, m);
-          const box = pistaBox([null, t('cjHint1', esc(w.word)), t('cjHint2', esc(w.syl[w.t]), t('cjAfter', w.n - 1 - w.t)), t('cjHint3')][Math.min(m, 3)], true);
-          note(box.html);
+          missed = true;
+          almost = true;
+          hint = Math.min(3, hint + 1);
           render();
-          announce(box.speech);
+          announce(pista(hint, t('llHintNames'), hintText(), true).speech);
         }
-      } else if (a === 'next') {
-        advance();
-      }
+      } else if (a === 'hint' && !answered) {
+        almost = false;
+        hint = Math.min(3, hint + 1);
+        render();
+        announce(pista(hint, t('llHintNames'), hintText(), false).speech);
+      } else if (a === 'next') onDone(missed, hint);
     };
   }
 
-  /* ---------- La tiara ---------- */
-  function tiaraScreen(st) {
-    const { w } = st;
-    const repeat = seen.has(i);
-    seen.add(i);
+  /** La tiara: con los pasos de la clave a la vista, tocar la vocal que la lleva o dejarla en el joyero. */
+  function tiaraItem({ w, frame, title = t('tiTitle'), last = false, onDone }) {
     let hint = 0;
+    let almost = false;
+    let missed = false;
     let answered = false;
     let diph = false;
-    const root = frame(gameName, `<h1>${t('tiara')}</h1><p class="text">${t('tiIntro')}</p>
-      <button class="boto secundari" type="button" data-act="word">${ICON.speaker} ${t('acWordBtn')}</button>
-      <div id="wordbox" class="tparaula"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('tiIntro'));
-    const $ = (s) => root.querySelector(s);
+    let showKey = false;
+    let chosen = null;
+    const root = paint(frame(`<h1>${title}</h1><p class="text">${t('tiTouch')}</p>${wordBtn}
+      <div id="word" class="tparaula2"></div><div id="steps"></div><div id="fb" aria-live="polite"></div>
+      <div id="key"></div><span class="empenta"></span><div id="ctrl"></div>`), `${title} ${t('tiTouch')}`);
+    const $ = (q) => root.querySelector(q);
+    const ends = t('accEnds', esc(w.end));
+    const hintText = () => {
+      if (diph) return t('tiDiph2');
+      if (hint <= 1) return t('accRules')[w.p];
+      if (hint === 2) return w.p === 2 ? t('accRules')[2] : t('tiH2', ends);
+      return w.has ? t('tiH3Yes', esc(w.syl[w.t])) : t('tiH3No');
+    };
+    const okText = () => t('tiOk', w.has ? markWord(w) : esc(w.word), w.has);
 
-    function wordHtml(chosen) {
-      return w.syl.map((s, si) => `<span class="tsil">${[...s].map((c, ci) => {
-        const isV = /[aeiouüï]/i.test(c);
-        if (!isV) return `<span>${esc(c)}</span>`;
-        const here = chosen && chosen.si === si && chosen.ci === ci;
+    function render() {
+      $('#word').innerHTML = w.syl.map((s, si) => `<span class="tsil" style="color:${col(si)}">${[...s].map((c, ci) => {
+        if (!/[aeiouüï]/i.test(c)) return `<span>${esc(c)}</span>`;
         const ok = answered && isAccentSpot(w, si, ci);
-        const shown = ok ? [...w.accented[si]][ci] : c;
-        return `<button type="button" class="vocal ${here ? 'provada' : ''} ${ok ? 'be' : ''}" data-act="vow" data-si="${si}" data-ci="${ci}" ${answered ? 'disabled' : ''}>${esc(shown)}</button>`;
+        const glow = hint >= 3 && !answered && !diph && isAccentSpot(w, si, ci);
+        const here = chosen && chosen.si === si && chosen.ci === ci && !answered;
+        return `<button type="button" class="v ${ok ? 'be' : ''} ${glow ? 'glow' : ''} ${here ? 'provada' : ''}" data-act="vow" data-si="${si}" data-ci="${ci}"
+          ${answered ? 'disabled' : ''} aria-label="${esc(c)}">${esc(ok ? [...w.accented[si]][ci] : c)}${ok ? TIARA : ''}</button>`;
       }).join('')}</span>`).join('');
-    }
-    const hintText = () => (diph ? t('tiDiph') : [null, t('tiHint1'), t('tiHint2', esc(w.syl[w.t]), t('classNames')[w.p], esc(w.end)), t('tiHint3', w.need, esc(w.syl[w.t]))][Math.min(hint, 3)]);
-
-    function render(chosen = null) {
-      $('#wordbox').innerHTML = wordHtml(chosen);
-      $('#fb').innerHTML = !answered && (hint || diph) ? pistaBox(hintText(), true).html : '';
+      const step3 = w.p === 2 ? t('tiStep3Esd') : t('tiStep3', ends);
+      $('#steps').innerHTML = `<div class="passos">
+        <div class="p fet"><span class="n">1</span><span>${t('tiStep1', esc(w.syl[w.t]), posNames()[w.p])}</span></div>
+        <div class="p fet"><span class="n">2</span><span>${t('tiStep2', w.p + 1, clsNames()[w.p])}</span></div>
+        <div class="p ${answered ? 'fet' : 'ara'}"><span class="n">3</span><span>${step3}</span></div></div>`;
+      $('#fb').innerHTML = (hint || diph) && !answered ? pista(Math.max(1, hint), t('tiHintNames'), hintText(), almost).html : '';
+      $('#key').innerHTML = showKey && !answered ? keyCard() : '';
       $('#ctrl').innerHTML = answered
-        ? resultBox(`<p>${t('tiOk', w.need ? markWord(w) : esc(w.word), w.need)}</p>`, nextLabel())
-        : `<button class="boto secundari" type="button" data-act="jewel">${t('tiJewel')}</button>`;
+        ? resultBox(`<p>${okText()}</p>`, last)
+        : `<button class="boto secundari ${hint >= 3 && !w.has ? 'glow' : ''}" type="button" data-act="jewel">${t('tiJewel')}</button>
+           <div class="botons-taula"><button class="boto lleuger" type="button" data-act="key" aria-expanded="${showKey}">${t('tiKeyBtn', showKey)}</button>
+           ${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}</div>`;
     }
     render();
 
-    const wrong = (chosen) => { stat(w).miss = true; hint = Math.min(3, hint + 1); render(chosen); announce(pistaBox(hintText(), true).speech); };
-    const right = () => { answered = true; diph = false; wordDone(w, repeat); render(); announce(`${t('good')} ${t('tiOk', w.word, w.need)}`); };
+    const right = () => {
+      answered = true;
+      diph = false;
+      audio.chord();
+      render();
+      announce(`${t('good')} ${okText()}`);
+    };
+    const wrong = () => {
+      missed = true;
+      almost = true;
+      hint = Math.min(3, hint + 1);
+      render();
+      announce(pista(Math.max(1, hint), t('tiHintNames'), hintText(), true).speech);
+    };
 
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'word') return speak(w.word);
-      if (a === 'vow' && !answered) {
+      if (a === 'word') speak(w.word);
+      else if (a === 'key') { showKey = !showKey; render(); }
+      else if (a === 'vow' && !answered) {
         const si = +b.dataset.si;
         const ci = +b.dataset.ci;
+        chosen = { si, ci };
         if (isAccentSpot(w, si, ci)) return right();
-        // Sílaba buena pero otra vocal del diptongo: se avisa de la regla en vez de subir la pista.
+        // Sílaba buena pero la otra vocal del diptongo: se recuerda esa norma en vez de subir la pista.
         diph = w.has && si === w.accSyl;
-        if (diph) { stat(w).miss = true; render({ si, ci }); announce(pistaBox(t('tiDiph'), true).speech); return undefined; }
-        wrong({ si, ci });
+        if (diph) { missed = true; almost = true; render(); announce(pista(Math.max(1, hint), t('tiHintNames'), hintText(), true).speech); return undefined; }
+        wrong();
       } else if (a === 'jewel' && !answered) {
+        chosen = null;
         diph = false;
-        if (!w.has) right(); else wrong(null);
-      } else if (a === 'next') { advance(); }
+        if (!w.has) right(); else wrong();
+      } else if (a === 'hint' && !answered) {
+        almost = false;
+        diph = false;
+        hint = Math.min(3, hint + 1);
+        render();
+        announce(pista(hint, t('tiHintNames'), hintText(), false).speech);
+      } else if (a === 'next') onDone(missed, hint);
       return undefined;
     };
   }
 
-  /* ---------- final ---------- */
-  function finish() {
-    if (state.dead) return;
-    if (mode === 'compas' || mode === 'learn') store.set('learnDoneAc', true);
-    const asked = stats.size;
-    const first = [...stats.values()].filter((s) => !s.miss).length;
-    app.innerHTML = screen({
-      back: backRound(t('ceBackAria')),
-      inner: `
-        <div class="escenari pla"><div class="elenc">${['var(--c3)', 'var(--c9)', 'var(--c5)'].map((c) => `<figure>${dancerSvg(c)}</figure>`).join('')}</div></div>
-        <h1>${t('endTitle')}</h1>
-        ${asked ? `<p class="text">${t('accEnd', first, asked)}</p>` : ''}
-        <p class="nota">${t('endNote')}</p>
+  /* =================== portada =================== */
+  function dueList(max = 99) {
+    const leitner = store.get('leitner', {});
+    return Object.values(leitner)
+      .filter((x) => x.lang === lang && x.box <= 2 && typeof x.w === 'string' && list.words.includes(x.w))
+      .sort((a, b) => a.box - b.box || a.last - b.last)
+      .slice(0, max);
+  }
+
+  const stageCast = () => `<div class="escenari pla" role="img" aria-label="${t('xStageAria')}">
+    <div class="elenc">${['var(--c3)', 'var(--c2)', 'var(--c9)'].map((c) => `<figure>${dancerSvg(c)}</figure>`).join('')}</div></div>`;
+
+  function portada() {
+    const learned = store.get(LEARNED, false);
+    const due = dueList().length;
+    paint(screen({
+      back: backPill(t('ceHome')),
+      inner: `${stageCast()}
+        <p class="etapa">${t('xKicker')}</p>
+        <h1>${t('accGame')}</h1>
+        <p class="text">${t('xIntro')}</p>
+        <div class="parts">
+          <button class="part ${learned ? '' : 'ara'}" type="button" data-act="learn"><span class="n ${learned ? 'feta' : ''}">1</span><b>${t('ceLearn')}</b><small>${t('ceScenes', SCENES)}</small></button>
+          <button class="part ${learned ? 'ara' : ''}" type="button" data-act="pick"><span class="n">2</span><b>${t('cePractice')}</b><small>${t('xGames')}</small></button>
+          <button class="part" type="button" data-act="review"><span class="n">3</span><b>${t('ceReview')}</b><small>${t('cePending', due)}</small></button>
+        </div>
         <span class="empenta"></span>
-        ${tune.length ? `<button class="boto secundari" type="button" data-act="melody">${t('melodyBtn')}</button>` : ''}
-        <div class="fila">
-          <button class="boto secundari" type="button" data-act="again">${t('againBtn')}</button>
-          <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
-        </div>`,
-    });
-    window.scrollTo(0, 0);
-    spoken = plain(`${t('endTitle')} ${asked ? t('accEnd', first, asked) : ''}`);
-    if (settings.read) speak(spoken);
+        <button class="boto principal" type="button" data-act="${learned ? 'pick' : 'learn'}">${learned ? t('ceGoPractice') : t('ceStart')}</button>`,
+    }), `${t('accGame')}. ${t('xIntro')}`);
+    state.back = () => env.home();
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'melody') audio.melody(tune);
-      else if (a === 'again') env.restart();
-      else if (a === 'theme') env.home();
+      if (a === 'learn') learn(0);
+      else if (a === 'pick') pick();
+      else if (a === 'review') reviewList();
     };
   }
 
-  show();
+  /** Practica: elegir uno de los tres juegos. */
+  function pick() {
+    const games = [['pf', 'pasFort', 'pasFortDesc', 'var(--c3)'], ['ll', 'llums', 'llumsDesc', 'var(--c2)'], ['ti', 'tiara', 'tiaraDesc', 'var(--c9)']];
+    paint(screen({
+      back: backPill(t('accGame')),
+      inner: `<p class="etapa">${t('cePractice')}</p><h1>${t('xPickTitle')}</h1>
+        <div class="llista-gran">${games.map(([id, name, desc, c]) => `<button class="joc" type="button" data-act="play" data-g="${id}" style="--c:${c}">
+          <span class="punt" aria-hidden="true"></span><span class="nom"><b>${t(name)}</b><small>${t(desc)}</small></span>
+          <span class="fletxa" aria-hidden="true">›</span></button>`).join('')}</div>`,
+    }), t('xPickTitle'));
+    state.back = () => portada();
+    state.onClick = (b) => { if (b.dataset.act === 'play') practice(b.dataset.g); };
+  }
+
+  /* =================== Aprèn =================== */
+  function learn(i) {
+    const [w1, w2] = LEARN_WORDS[lang].map((h) => parseWord(h, lang));
+    const frame = (inner) => screen({
+      back: backRound(t('ceBackAria')),
+      lights: lightsRow(SCENES, i, t('ceSceneAria', i + 1, SCENES)),
+      inner: `<p class="etapa">${t('ceSceneLabel', i + 1)}</p>${inner}`,
+    });
+    const next = () => learn(i + 1);
+    if (i === 0) pasFortItem({ w: w1, frame, learn: true, onDone: next });
+    else if (i === 1) countScene(w1, frame, next);
+    else if (i === 2) keyScene(frame, next);
+    else tiaraItem({ w: w2, frame, title: t('x4Title'), last: true, onDone: () => { store.set(LEARNED, true); pick(); } });
+    state.back = () => (i > 0 ? learn(i - 1) : portada());
+  }
+
+  /** Escena 2: tocar las bailarinas desde la última (1, 2, 3...) y llevar la fuerte a su marca. */
+  function countScene(w, frame, next) {
+    const counted = [];
+    let hint = 0;
+    let answered = false;
+    let note = '';
+    const root = paint(frame(`<h1>${t('x2Title')}</h1><p class="text">${t('x2Instr')}</p>
+      <div id="stage"></div><div id="note" aria-live="polite"></div><div id="marks"></div>
+      <span class="empenta"></span><div id="ctrl"></div>`), `${t('x2Title')} ${t('x2Instr')}`);
+    const $ = (q) => root.querySelector(q);
+    const all = () => counted.length === w.n;
+    function render() {
+      $('#stage').innerHTML = dancers(w, { lit: w.t, counts: w.syl.map((_, i) => (counted.includes(i) ? w.n - i : '')), act: 'count', disabled: all() });
+      $('#note').innerHTML = answered ? '' : note ? `<p class="text destaca">${note}</p>` : '';
+      $('#marks').innerHTML = all() ? marks({ on: answered ? w.p : -1, glow: hint >= 2 && !answered ? w.p : -1, disabled: answered }) : '';
+      $('#ctrl').innerHTML = answered ? resultBox(`<p>${t('x2Ok', w.n - w.t, esc(w.word), clsNames()[w.p])}</p>`) : '';
+    }
+    render();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'count' && !all()) {
+        const k = +b.dataset.i;
+        if (counted.includes(k)) return;
+        if (k !== w.n - 1 - counted.length) { note = t('x2Order'); render(); announce(note); return; }
+        counted.push(k);
+        audio.note(counted.length * 2);
+        note = all() ? t('x2Then') : '';
+        render();
+        if (all()) announce(note);
+      } else if (a === 'mark' && !answered) {
+        if (+b.dataset.p === w.p) {
+          answered = true;
+          audio.chord();
+          render();
+          announce(`${t('good')} ${t('x2Ok', w.n - w.t, esc(w.word), clsNames()[w.p])}`);
+        } else {
+          hint += 1;
+          note = hint >= 2 ? t('llH3') : t('llH2');
+          render();
+          announce(note);
+        }
+      } else if (a === 'next') next();
+    };
+  }
+
+  /** Escena 3: la clave. Se abren las tres normas tocándolas. */
+  function keyScene(frame, next) {
+    const open = new Set();
+    const root = paint(frame(`<h1>${t('x3Title')} ${TIARA}</h1><p class="text">${t('x3Instr')}</p>
+      <div id="key"></div><div id="fi" aria-live="polite"></div><span class="empenta"></span>
+      <button class="boto principal" type="button" data-act="next" id="next" disabled>${t('next')}</button>`), `${t('x3Title')}. ${t('x3Instr')}`);
+    const $ = (q) => root.querySelector(q);
+    function render() {
+      $('#key').innerHTML = keyCard(open);
+      $('#fi').innerHTML = open.size === 3 ? `<p class="destaca">${t('x3Done')}</p>` : '';
+      $('#next').disabled = open.size < 3;
+    }
+    render();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'rule') {
+        const p = +b.dataset.p;
+        open.add(p);
+        audio.note(p * 2 + 2);
+        render();
+        announce(`${clsNames()[p]}: ${t('xRules')[p]} ${open.size === 3 ? t('x3Done') : ''}`);
+      } else if (a === 'next') next();
+    };
+  }
+
+  /* =================== Practica (y el repaso) =================== */
+  function wordsFor(kind, due) {
+    if (kind === 'ti') {
+      const acc = (h) => ACCENTED.test(h);
+      const withT = pickWords({ lang, words: list.words.filter(acc) }, PER_GAME / 2, { due: due.filter(acc) });
+      const without = pickWords({ lang, words: list.words.filter((h) => !acc(h)) }, PER_GAME / 2, { due: due.filter((h) => !acc(h)) });
+      return shuffle([...withT, ...without]);
+    }
+    // En El pas fort, palabras cortas y de menos a más: con 2 o 3 bailarinas se oye mejor la diferencia.
+    const ws = pickByClass(list, PER_GAME / 3, { due, maxSyl: kind === 'pf' ? 3 : 4 });
+    return kind === 'pf' ? ws.sort((a, b) => a.n - b.n) : ws;
+  }
+
+  function practice(kind, { review = false, words = null } = {}) {
+    const due = dueList(2).map((x) => x.w);
+    const ws = words || wordsFor(kind, due);
+    const item = { pf: pasFortItem, ll: llumsItem, ti: tiaraItem }[kind];
+    const name = { pf: t('pasFort'), ll: t('llums'), ti: t('tiara') }[kind];
+    let idx = 0;
+    let first = 0;
+    const tune = [];
+    let note = 4;
+    const done = new Set();
+
+    function show() {
+      const w = ws[idx];
+      const frame = (inner) => screen({
+        back: backRound(t('ceBackAria')),
+        lights: lightsRow(ws.length, idx, t('xWordAria', idx + 1, ws.length)),
+        inner: `<p class="etapa">${review ? t('ceReview') : name}</p>${inner}`,
+      });
+      item({
+        w,
+        frame,
+        last: idx + 1 === ws.length,
+        onDone: (missed, hint) => {
+          if (!done.has(idx)) {
+            done.add(idx);
+            const firstTry = !missed && hint === 0;
+            if (firstTry) first += 1;
+            recordResult(`a:${lang}:${w.hyph}`, t('acLabel', w.word), { lang, w: w.hyph }, { missed, firstTry });
+            note = Math.max(0, Math.min(8, note + [-2, -1, 1, 2][Math.floor(Math.random() * 4)]));
+            tune.push(note);
+            audio.note(note);
+          }
+          idx += 1;
+          if (idx < ws.length) show(); else end();
+        },
+      });
+      state.back = () => portada();
+    }
+
+    function end() {
+      const dueN = dueList().length;
+      paint(screen({
+        back: backPill(t('accGame')),
+        inner: `${stageCast()}
+          <h1>${t('endTitle')}</h1>
+          <p class="text">${t('accEnd', first, ws.length)}</p>
+          <p class="nota">${t('endNote')}</p>
+          <span class="empenta"></span>
+          ${tune.length ? `<button class="boto secundari" type="button" data-act="melody">${t('melodyBtn')}</button>` : ''}
+          <div class="fila">
+            ${!review && dueN ? `<button class="boto secundari" type="button" data-act="review">${t('ceToReview', dueN)}</button>` : ''}
+            ${!review ? `<button class="boto secundari" type="button" data-act="again">${t('againBtn')}</button>` : ''}
+            <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
+          </div>`,
+      }), `${t('endTitle')} ${t('accEnd', first, ws.length)}`);
+      state.back = () => portada();
+      state.onClick = (b) => {
+        const a = b.dataset.act;
+        if (a === 'melody') audio.melody(tune);
+        else if (a === 'review') reviewList();
+        else if (a === 'again') practice(kind);
+        else if (a === 'theme') portada();
+      };
+    }
+
+    show();
+  }
+
+  /* =================== Repassa =================== */
+  function reviewList() {
+    const due = dueList(PER_GAME);
+    const ws = due.map((x) => parseWord(x.w, lang));
+    const body = due.length ? `
+      <p class="text">${t('xReviewIntro', due.length)}</p>
+      <div class="llista">${due.map((x, j) => {
+        const on = Math.max(0, Math.min(2, x.box - 1));
+        return `<div class="carta"><span class="num paraula-rep">${ws[j].syl.map(esc).join('·')}</span>
+          <div class="info"><span>${t('ceBoxText', x.box)}</span><div class="domini" role="img" aria-label="${t('ceLightsAria', on, 2)}">${[0, 1].map((k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div></div></div>`;
+      }).join('')}</div>
+      <p class="nota">${t('ceReviewNote')}</p>
+      <span class="empenta"></span>
+      <button class="boto principal" type="button" data-act="start">${t('ceReviewStart')}</button>`
+      : `<p class="text">${t('ceReviewNone')}</p><span class="empenta"></span>
+         <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>`;
+    paint(screen({ back: backPill(t('accGame')), inner: `<p class="etapa">${t('ceReview')}</p><h1>${t('ceReviewTitle')}</h1>${body}` }),
+      `${t('ceReviewTitle')}. ${due.length ? t('xReviewIntro', due.length) : t('ceReviewNone')}`);
+    state.back = () => portada();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'start') practice('ti', { review: true, words: ws });
+      else if (a === 'theme') portada();
+    };
+  }
+
+  portada();
 
   return {
     onClick: (b) => {
-      if (b.dataset.act === 'read') return speak(spoken);
-      if (b.dataset.act === 'back') return (steps[i] ? back() : env.home());
+      const a = b.dataset.act;
+      if (a === 'read') return speak(spoken);
+      if (a === 'back') return state.back();
       return state.onClick(b);
     },
     dispose() {

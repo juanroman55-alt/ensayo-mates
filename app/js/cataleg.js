@@ -26,9 +26,7 @@ export const SUBJECTS = [
       {
         id: 'accents', name: 'topicAccents',
         games: [
-          { id: 'compas-ca', name: 'compas', desc: 'compasDesc', kind: 'acentos', arg: 'compas', color: 'var(--c3)' },
-          { id: 'cajones-ca', name: 'cajones', desc: 'cajonesDesc', kind: 'acentos', arg: 'cajones', color: 'var(--c5)' },
-          { id: 'tiara-ca', name: 'tiara', desc: 'tiaraDesc', kind: 'acentos', arg: 'tiara', color: 'var(--c9)' },
+          { id: 'accents-ca', name: 'accGame', desc: 'accGameDesc', kind: 'acentos', color: 'var(--c3)' },
         ],
       },
     ],
@@ -39,9 +37,7 @@ export const SUBJECTS = [
       {
         id: 'acentos', name: 'topicAccents',
         games: [
-          { id: 'compas-es', name: 'compas', desc: 'compasDesc', kind: 'acentos', arg: 'compas', color: 'var(--c3)' },
-          { id: 'cajones-es', name: 'cajones', desc: 'cajonesDesc', kind: 'acentos', arg: 'cajones', color: 'var(--c5)' },
-          { id: 'tiara-es', name: 'tiara', desc: 'tiaraDesc', kind: 'acentos', arg: 'tiara', color: 'var(--c9)' },
+          { id: 'accents-es', name: 'accGame', desc: 'accGameDesc', kind: 'acentos', color: 'var(--c5)' },
         ],
       },
     ],
