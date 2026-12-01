@@ -404,3 +404,44 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .llista-div .xips-v button{color:var(--c)}
 .llista-div .xips-v button.sel{color:#22142f}
 .llista-div .xips-v button.posat{opacity:.35;border-style:dashed}
+
+/* ---------- El compàs compartit (mcm) ---------- */
+.pistatemps{display:grid;grid-template-columns:auto repeat(12,minmax(0,1fr));gap:3px 2px;align-items:center;padding:10px 6px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--vora)}
+.pistatemps .qui{width:28px;height:44px}
+.pistatemps .qui svg{width:26px;height:44px}
+.pistatemps .t{height:40px;display:grid;place-items:center;border-radius:10px}
+.pistatemps .t i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14);transition:transform .15s}
+.pistatemps .t.cop i{width:18px;height:18px;background:var(--c);box-shadow:0 0 10px var(--c)}
+.pistatemps .t.ara{background:rgba(255,255,255,.08)}
+.pistatemps .t.bota i{transform:scale(1.35) translateY(-4px)}
+.pistatemps .t.junts{background:rgba(242,181,68,.18);box-shadow:0 0 0 2px var(--or) inset}
+.pistatemps .n{height:34px;border-radius:9px;font-size:.72em;font-weight:800;color:var(--suau);background:var(--panell);border:1px solid var(--vora);padding:0}
+.pistatemps .n.ara{color:var(--text);border-color:var(--text)}
+.pistatemps .n.junts{background:var(--or);color:#22142f;border-color:var(--or)}
+.col-fact{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--vora)}
+.divs{display:grid;grid-template-columns:auto 4px auto;font-size:1.7em;font-weight:700;font-variant-numeric:tabular-nums;row-gap:4px;min-width:150px}
+.divs .q{text-align:right;padding-right:14px}
+.divs .bar{background:var(--text);border-radius:2px}
+.divs .p{padding-left:14px;color:var(--focus);min-width:1.6em}
+.divs .q.ara{color:var(--c2);text-decoration:underline;text-underline-offset:6px}
+.divs .p.buit{color:var(--apagat)}
+.divs .q.escriu{color:var(--focus);background:rgba(242,181,68,.14);border-radius:10px;box-shadow:0 0 0 2px var(--or) inset;padding-left:10px}
+.col-fact .res{font-weight:700;font-size:1.1em;text-align:center}
+.res sup,.formula sup,.potencies sup{font-size:.6em}
+.primers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.primers button{height:58px;border-radius:16px;font-weight:800;font-size:1.45em;background:var(--panell);border:1px solid var(--vora);color:var(--focus)}
+.primers button.glow{border-color:var(--or);animation:resplendeix 1.2s ease-in-out infinite alternate}
+.teclat-num{grid-template-columns:repeat(5,minmax(0,1fr))}
+.teclat-num button{min-height:54px}
+.teclat-num .del{font-size:1.2em}
+.teclat-num .ok{grid-column:span 4;background:var(--or);border-color:var(--or);color:#22142f;font-size:1.05em}
+.teclat-num .ok[disabled]{opacity:.45}
+.potencies{display:flex;flex-direction:column;gap:8px}
+.potencies .fila-p{display:grid;grid-template-columns:52px 1fr 1fr;gap:8px;align-items:center}
+.potencies .fila-p>span{font-weight:800;color:var(--suau);font-size:.85em}
+.potencies button{height:54px;border-radius:14px;font-weight:800;font-size:1.35em;background:var(--panell);border:1px solid var(--vora)}
+.potencies button.buit{font-size:.8em;font-weight:600;color:var(--apagat)!important;border-style:dashed}
+.potencies button.tria{background:var(--or);border-color:var(--or);color:#22142f!important;opacity:1}
+.potencies .fila-p.feta button:not(.tria){opacity:.4}
+.formula{text-align:center;font-size:1.25em;font-weight:800;line-height:1.5}
+.formula .escriu{display:inline-block;min-width:1.8em;padding:0 8px;border-radius:10px;color:var(--focus);background:rgba(242,181,68,.14);box-shadow:0 0 0 2px var(--or) inset}
