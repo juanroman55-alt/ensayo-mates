@@ -74,5 +74,23 @@ export function buildItems(k, { rng = Math.random, due = [] } = {}) {
   return { discover, jump, apply: [...keep, ...reviews] };
 }
 
+/**
+ * Práctica del tema (rediseño): 3 números para bailar cifra a cifra ("Saltos") y 5 para aplicar la regla
+ * sin bailar ("Aplicar"), mezclando divisibles y no divisibles. Los repasos van aparte (Repassa).
+ */
+export function buildPractice(k, { rng = Math.random } = {}) {
+  const used = new Set();
+  // Un número nuevo de ese tipo (sin repetir ninguno de la sesión).
+  const mk = (type, divisible, opts) => {
+    let n;
+    do { n = makeNumber({ k, divisible, rng, ...opts }); } while (used.has(n));
+    used.add(n);
+    return { type, k, divisible, n };
+  };
+  const jump = shuffle([true, false, rng() < 0.5], rng).map((d) => mk('jump', d, { len: k === 3 ? 2 : 3, min: 1, max: 9 }));
+  const apply = shuffle([true, false, true, false, rng() < 0.5], rng).map((d) => mk('apply', d, { len: 3, min: 0, max: 9 }));
+  return [...jump, ...apply];
+}
+
 /** Números para la pantalla del atajo: suma de cifras pequeña y divisible. */
 export const SHORTCUT_NUMBERS = { 3: [147, 246, 345, 156, 129], 9: [135, 117, 126, 144, 225] };

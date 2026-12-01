@@ -1,0 +1,149 @@
+/* Sistema visual "L'escenari de nit" (rediseño, dic. 2026).
+   Un escenario, no una web: fondo de noche, un foco cálido que marca lo único que importa,
+   el telón arriba y las marcas de cinta numeradas en el suelo, como en los ensayos de verdad.
+   Se aplica a las pantallas con la clase .pantalla; mientras se usa, <body> lleva .escena.
+   Los tamaños van en em sobre --fs, así funcionan los botones A− / A+ de los ajustes. */
+
+:root{
+  --nit:#120c1c; --nit2:#1d1431;
+  --vellut:#8e1534; --vellut2:#55091d;
+  --focus:#ffd27a; --or:#f2b544; --or-suau:rgba(242,181,68,.14);
+  --text:#f8f1fb; --suau:#cdbfdc; --apagat:#9a8cae;
+  --c2:#4fd8ff; --c3:#ff5fa8; --c5:#ffb054; --c9:#a68bff; --c10:#5fe0b0;
+  --be:#5fe0b0; --be-suau:rgba(95,224,176,.14);
+  --panell:rgba(255,255,255,.06); --vora:rgba(255,255,255,.13);
+  --pell:#f3e6f7;
+}
+
+/* Mientras dura el tema, la pantalla es el escenario entero: sin la cabecera de la app. */
+body.escena{background:var(--nit);color-scheme:dark}
+body.escena > header{display:none}
+body.escena main#app{max-width:none;padding:0;margin:0}
+
+.pantalla{min-height:100vh;min-height:100dvh;width:100%;position:relative;overflow:hidden;display:flex;flex-direction:column;
+  font-size:var(--fs);color:var(--text);
+  background:radial-gradient(110% 55% at 50% 0%,#2b1b47 0%,var(--nit) 62%),var(--nit)}
+.pantalla *{box-sizing:border-box}
+/* Los botones de la app tienen su propio estilo: aquí se parte de cero. */
+:where(.pantalla) button,:where(.pantalla) a.boto{font:inherit;color:inherit;background:none;border:0;box-shadow:none;min-height:0;padding:0;border-radius:0;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-decoration:none}
+.pantalla :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+/* ---------- el telón ---------- */
+.bambolina{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 30px);z-index:3;
+  background:repeating-linear-gradient(90deg,var(--vellut) 0 13px,var(--vellut2) 13px 26px)}
+.bambolina::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;
+  background:radial-gradient(circle at 13px 0,var(--vellut2) 12px,transparent 13px) 0 0/26px 14px repeat-x}
+.costat{position:absolute;top:0;bottom:0;width:12px;z-index:2;
+  background:repeating-linear-gradient(90deg,var(--vellut) 0 4px,var(--vellut2) 4px 8px,var(--vellut) 8px 12px)}
+.costat.esq{left:0}.costat.dre{right:0}
+
+/* ---------- barra de arriba ---------- */
+.barra{display:flex;align-items:center;gap:10px;width:100%;max-width:600px;margin:0 auto;position:relative;z-index:4;
+  padding:calc(env(safe-area-inset-top,0px) + 48px) max(24px,env(safe-area-inset-right,0px)) 6px max(24px,env(safe-area-inset-left,0px))}
+.rodo{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--vora);background:var(--panell);
+  display:grid;place-items:center}
+.rodo svg{width:22px;height:22px}
+.enrere{height:46px;border-radius:23px;border:1px solid var(--vora);background:var(--panell);color:var(--suau);
+  font-size:.9em;padding:0 16px 0 12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.enrere svg{width:18px;height:18px}
+.llums{flex:1;display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+.llum{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.16)}
+.llum.feta{background:var(--or);box-shadow:0 0 10px rgba(242,181,68,.7)}
+.llum.ara{background:var(--text);box-shadow:0 0 0 4px rgba(255,255,255,.18),0 0 14px rgba(255,255,255,.6)}
+.empenta{flex:1}
+
+/* ---------- contenido ---------- */
+.contingut{flex:1;display:flex;flex-direction:column;gap:14px;width:100%;max-width:600px;margin:0 auto;position:relative;z-index:1;
+  padding:6px max(26px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(26px,env(safe-area-inset-left,0px))}
+.etapa{font-size:.78em;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--focus);margin:0}
+.pantalla h1{font-size:1.5em;line-height:1.18;font-weight:700;margin:0;text-wrap:balance}
+.text{font-size:.95em;line-height:1.6;color:var(--suau);margin:0}
+.text b,.pista b,.regla b,.resultat b{color:var(--text);font-weight:600}
+.destaca{font-size:1.05em;font-weight:700;color:var(--be);margin:0}
+
+/* ---------- el escenario (un SVG que escala con el ancho) ---------- */
+.escenari{position:relative;width:100%;max-width:440px;margin:0 auto}
+.escenari svg.terra{display:block;width:100%;height:auto;overflow:visible}
+.pas{transition:transform .38s cubic-bezier(.3,.7,.3,1)}
+.rastre{fill:none;stroke:var(--focus);stroke-width:3.5;stroke-linecap:round}
+.compte{text-align:center;font-size:1.3em;font-weight:700;color:var(--focus);min-height:1.4em;margin:-6px 0 0}
+.compte.frase{font-size:1em;font-weight:600}
+
+/* ---------- botones ---------- */
+.fila{display:flex;gap:12px}
+.fila>*{flex:1;min-width:0}
+.boto{min-height:62px;border-radius:18px;font-size:1.05em;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;text-align:center}
+.fila .boto{padding:0 10px;font-size:.95em}
+.principal{background:var(--or);color:#22142f;box-shadow:0 8px 24px rgba(242,181,68,.28)}
+.secundari{background:var(--panell);color:var(--text);border:1px solid var(--vora)}
+.lleuger{color:var(--suau);min-height:50px;font-size:.95em;font-weight:500}
+.boto[disabled]{opacity:.45}
+.resposta{font-size:1.2em}
+
+/* ---------- números ---------- */
+.numero{display:flex;justify-content:center;gap:6px;font-size:4.4em;font-weight:700;line-height:1;margin:2px 0;font-variant-numeric:tabular-nums}
+.numero span{min-width:.9em;text-align:center;border-radius:16px;padding:4px 2px;transition:background .3s,opacity .3s}
+.numero span:nth-child(odd){color:var(--c3)}.numero span:nth-child(even){color:var(--c2)}
+.numero span.ara{background:rgba(242,181,68,.16);box-shadow:0 0 0 3px var(--or);color:var(--focus)}
+.numero span.feta{opacity:.35}
+.suma{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;font-size:1.5em;font-weight:700}
+.suma .op{color:var(--apagat);font-weight:400}
+.suma .res{color:var(--focus);background:var(--or-suau);border-radius:14px;padding:2px 14px}
+
+/* ---------- paneles ---------- */
+.etiqueta{display:inline-block;font-size:.75em;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:#22142f;background:var(--or);border-radius:999px;padding:4px 12px;margin-bottom:8px}
+.pista,.regla{background:var(--or-suau);border:1px solid rgba(242,181,68,.5);border-radius:22px;padding:16px 18px}
+.pista p,.regla p,.resultat p{margin:0;font-size:.95em;line-height:1.55}
+.resultat{background:var(--be-suau);border:1px solid rgba(95,224,176,.5);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.resultat .titol{font-size:1.15em;font-weight:700;color:var(--be)}
+.taula{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.taula span{font-size:.95em;font-weight:600;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--suau);font-variant-numeric:tabular-nums}
+.taula span.hl{background:var(--or);color:#22142f}
+
+/* ---------- las tres partes del tema ---------- */
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.part{background:var(--panell);border:1px solid var(--vora);border-radius:20px;padding:14px 12px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+.part .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85em;background:rgba(255,255,255,.1)}
+.part b{font-size:.95em}
+.part small{font-size:.8em;color:var(--apagat);line-height:1.3}
+.part.ara{border-color:var(--or);background:var(--or-suau)}
+.part.ara .n{background:var(--or);color:#22142f}
+.part .n.feta{background:var(--be);color:#22142f}
+
+/* ---------- filas de bailarinas ---------- */
+.files{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:120px}
+.fila-b{display:flex;justify-content:center;gap:var(--gap,18px);padding:0 12px 4px;border-bottom:4px solid rgba(79,216,255,.7);border-radius:2px}
+.fila-b .lloc{width:var(--bw,48px);height:var(--bh,80px);border-radius:12px;border:2px dashed rgba(255,255,255,.18)}
+.fila-b svg,.ala svg,.sola svg{width:var(--bw,48px);height:var(--bh,80px);display:block}
+.ala{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:84px}
+.ala button{border-radius:14px;padding:2px;background:var(--panell);border:1px solid var(--vora)}
+.sola{display:flex;justify-content:center;gap:14px;padding-top:8px}
+.sola button,.fila-b button{border-radius:14px;padding:2px}
+.sola .focus-sol{background:radial-gradient(closest-side,rgba(255,210,122,.35),transparent)}
+.toca{outline:3px solid var(--be);outline-offset:2px}
+
+/* ---------- saltos de cifra ---------- */
+.salts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.salt{border-radius:18px;border:1px solid var(--vora);background:var(--panell);
+  display:flex;flex-direction:column;align-items:center;padding:8px 4px;min-height:74px}
+.salt b{font-size:1.5em;line-height:1.1}
+.salt small{font-size:.8em;color:var(--apagat)}
+.salt.ara{border-color:var(--or);background:var(--or-suau)}
+.salt[disabled]{opacity:.4}
+
+/* ---------- repaso ---------- */
+.llista{display:flex;flex-direction:column;gap:10px}
+.carta{display:flex;align-items:center;gap:16px;background:var(--panell);border:1px solid var(--vora);border-radius:20px;padding:12px 16px}
+.carta .num{font-size:1.8em;font-weight:700;min-width:3.2em;font-variant-numeric:tabular-nums}
+.carta .info{flex:1;display:flex;flex-direction:column;gap:6px}
+.carta .info span{font-size:.85em;color:var(--suau)}
+.domini{display:flex;gap:6px}
+.domini i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.16)}
+.domini i.on{background:var(--or);box-shadow:0 0 8px rgba(242,181,68,.6)}
+.nota{font-size:.85em;line-height:1.5;color:var(--apagat);margin:0}
+
+@media (prefers-reduced-motion:reduce){.pantalla *{transition:none!important;animation:none!important}}

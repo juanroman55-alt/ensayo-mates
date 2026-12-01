@@ -1,7 +1,7 @@
 import * as audio from './audio.js';
 import { say, stop, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
-import { runCirculo } from './circulo.js';
+import { runCercle } from './cercle.js';
 import { runUltima } from './ultima.js';
 import { runMapa } from './mapa.js';
 import { runCoreo } from './coreo.js';
@@ -47,8 +47,6 @@ function home() {
   if (pendingReload) { location.reload(); return; }
   leave();
   homeBtn.hidden = true;
-  const bridgeDone = store.get('bridgeDone', false);
-  const bridgeDone9 = store.get('bridgeDone9', false);
   const introDoneU = store.get('introDoneU', false);
   const learnDoneAc = store.get('learnDoneAc', false);
   const other = LANGS.find((l) => l !== getLang());
@@ -61,8 +59,6 @@ function home() {
       <button class="lvl" data-mapa><b>${t('mapa')}</b><span>${t('mapaDesc')}</span></button>
       <button class="lvl" data-coreo><b>${t('coreo')}</b><span>${t('coreoDesc')}</span></button>
     </div>
-    ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
-    ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
     ${introDoneU ? `<div class="row"><button class="soft" data-ultima-intro>${t('bridgeAgainU')}</button></div>` : ''}
     <h2>${t('hLang')}</h2>
     <div class="grid">
@@ -135,10 +131,10 @@ function startUltima(opts) {
   active = runUltima({ app, settings, restart: () => startUltima() }, opts);
 }
 
-function startCirculo(k, opts) {
+function startCercle(k) {
   leave();
-  homeBtn.hidden = false;
-  active = runCirculo(k, { app, settings, restart: () => startCirculo(k) }, opts);
+  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
+  active = runCercle(k, { app, settings, home });
 }
 
 app.addEventListener('click', (e) => {
@@ -147,13 +143,12 @@ app.addEventListener('click', (e) => {
   if (firstTap) { firstTap = false; holdSpeech(800); } // el primer toque activa el audio: que la voz espere
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
-  if (d.start) return startCirculo(+d.start);
+  if (d.start) return startCercle(+d.start);
   if (d.acentos) return startAcentos(d.acentos);
   if (d.coreo !== undefined) return startCoreo();
   if (d.mapa !== undefined) return startMapa();
   if (d.ultima !== undefined) return startUltima();
   if (d.ultimaIntro !== undefined) return startUltima({ introOnly: true });
-  if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });
   if (d.adult !== undefined) return adultPanel();
   if (d.lang) {
     settings.lang = d.lang;

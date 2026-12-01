@@ -232,3 +232,36 @@ test('coreografía: los grupos de cada número y la elección correcta', async (
   assert.equal(withDue.filter((x) => x.review).length, 2);
   assert.ok(withDue.length <= 6 && withDue.length >= 5);
 });
+
+
+test('práctica del rediseño: 3 de bailar y 5 de aplicar, sin repetir y con divisibles y no divisibles', async () => {
+  const { buildPractice } = await import('../app/js/circulo-logic.js');
+  for (const k of [3, 9]) {
+    for (let i = 0; i < 300; i++) {
+      const items = buildPractice(k);
+      assert.equal(items.length, 8);
+      assert.deepEqual(items.map((x) => x.type), ['jump', 'jump', 'jump', 'apply', 'apply', 'apply', 'apply', 'apply']);
+      assert.equal(new Set(items.map((x) => x.n)).size, 8, 'números repetidos');
+      for (const it of items) assert.equal(it.divisible, it.n % k === 0);
+      const ap = items.filter((x) => x.type === 'apply');
+      assert.ok(ap.some((x) => x.divisible) && ap.some((x) => !x.divisible));
+      for (const it of items.filter((x) => x.type === 'jump')) assert.equal(String(it.n).length, k === 3 ? 2 : 3);
+    }
+  }
+});
+
+test('repaso (Leitner): lo acertado a la primera no vuelve; lo fallado o con pistas, sí', async () => {
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (key) => (mem.has(key) ? mem.get(key) : null), setItem: (key, v) => mem.set(key, String(v)) };
+  const { recordResult, dueDetail } = await import('../app/js/store.js');
+  recordResult('c3:12', '12 ÷ 3', { n: 12, k: 3 }, { missed: false, firstTry: true });
+  recordResult('c3:14', '14 ÷ 3', { n: 14, k: 3 }, { missed: true, firstTry: false });
+  recordResult('c3:21', '21 ÷ 3', { n: 21, k: 3 }, { missed: false, firstTry: false }); // con pistas
+  const due = dueDetail(3, 9);
+  assert.deepEqual(due.map((d) => d.n).sort(), [14, 21]);
+  assert.equal(due.find((d) => d.n === 14).box, 1);
+  assert.equal(due.find((d) => d.n === 21).box, 2);
+  recordResult('c3:21', '21 ÷ 3', { n: 21, k: 3 }, { missed: false, firstTry: true }); // repasado bien
+  assert.deepEqual(dueDetail(3, 9).map((d) => d.n), [14]);
+  delete globalThis.localStorage;
+});
