@@ -184,3 +184,8 @@ h2:first-child{margin-top:0}
 .vow{min-height:0;min-width:1.1em;padding:0 2px;font:inherit;color:inherit;border-radius:10px;background:var(--goldsoft);box-shadow:0 0 0 2px var(--gold) inset;margin:0 1px}
 .vow.tried{background:var(--hintsoft);box-shadow:0 0 0 3px var(--hint) inset}
 .vow.right{background:var(--oksoft);box-shadow:0 0 0 3px var(--ok) inset;color:var(--ok)}
+
+.syl button.lit.strong{transform:scale(1.22);transition:transform .15s}
+.varrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 2px}
+.varrow button{display:inline-flex;align-items:center;gap:6px}
+.varrow svg{width:18px;height:18px}

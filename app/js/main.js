@@ -50,6 +50,7 @@ function home() {
   const bridgeDone = store.get('bridgeDone', false);
   const bridgeDone9 = store.get('bridgeDone9', false);
   const introDoneU = store.get('introDoneU', false);
+  const learnDoneAc = store.get('learnDoneAc', false);
   const other = LANGS.find((l) => l !== getLang());
   app.innerHTML = `
     <h2>${t('hMath')}</h2>
@@ -69,6 +70,7 @@ function home() {
       <button class="lvl" data-acentos="cajones"><b>${t('cajones')}</b><span>${t('cajonesDesc')}</span></button>
       <button class="lvl" data-acentos="tiara"><b>${t('tiara')}</b><span>${t('tiaraDesc')}</span></button>
     </div>
+    ${learnDoneAc ? `<div class="row"><button class="soft" data-acentos="learn">${t('acLearnAgain')}</button></div>` : ''}
     <div class="settings">
       <button data-set="sound" aria-pressed="${settings.sound}">${t('setMusic', settings.sound)}</button>
       <button data-set="read" aria-pressed="${settings.read}">${t('setRead', settings.read)}</button>

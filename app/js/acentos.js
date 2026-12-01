@@ -5,8 +5,8 @@
 // Solo se usan palabras del idioma activo: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
 import * as audio from './audio.js';
 import { say, stop, plain } from './voice.js';
-import { pickWords, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
-import { recordResult, dueWords } from './store.js';
+import { pickWords, pickLearn, stressVariant, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { store, recordResult, dueWords } from './store.js';
 import { t, getLang } from './i18n.js';
 
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
@@ -28,8 +28,8 @@ export async function loadWords() {
 const markWord = (w) => esc(w.word).replace(new RegExp(`(${ACCENTED.source})`), '<em>$1</em>');
 
 /** Sílabas como botones de colores alternos. opts: on (índice resaltado), counts, dim (índices), glow, disabled. */
-function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, action = 'syl' } = {}) {
-  return `<div class="syl" role="group">${w.syl.map((s, i) => `<button class="${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''}"
+function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, action = 'syl' } = {}) {
+  return `<div class="syl" role="group">${w.syl.map((s, i) => `<button class="${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''} ${i === lit && i === big ? 'strong' : ''}"
     data-act="${action}" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small></button>`).join('')}</div>`;
 }
 
@@ -48,7 +48,13 @@ export function runAcentos(mode, env, list) {
   /* ---------- pasos de la sesión ---------- */
   let steps;
   if (mode === 'compas') {
-    steps = pickWords(list, 4, { due }).flatMap((w) => [{ kind: 'strong', w }, { kind: 'cls', w }, { kind: 'tilde', w }]);
+    // Primero lo fácil: palabras de hasta 4 sílabas, de menos a más. La primera vez, antes se enseña cómo suena el golpe.
+    const easy = { lang, words: list.words.filter((h) => h.split('-').length <= 4) };
+    const learn = store.get('learnDoneAc', false) ? [] : pickLearn(list).map((w) => ({ kind: 'learn', w }));
+    const picked = pickWords(easy, 4, { due }).sort((a, b) => a.n - b.n);
+    steps = [...learn, ...picked.flatMap((w) => [{ kind: 'strong', w }, { kind: 'cls', w }, { kind: 'tilde', w }])];
+  } else if (mode === 'learn') {
+    steps = pickLearn(list).map((w) => ({ kind: 'learn', w }));
   } else if (mode === 'cajones') {
     const ws = pickWords(list, 10, { due });
     steps = [{ kind: 'drawers', ws: ws.slice(0, 5) }, { kind: 'drawers', ws: ws.slice(5) }];
@@ -61,6 +67,7 @@ export function runAcentos(mode, env, list) {
   const seen = new Set();
   const state = { onClick: () => {}, dead: false };
   const speak = (text) => say(text, lang);
+  const speakSlow = (text) => say(text, lang, 0.45);
 
   const stat = (w) => { if (!stats.has(w.hyph)) stats.set(w.hyph, { miss: false, done: false }); return stats.get(w.hyph); };
   /** Una palabra terminada por primera vez: se apunta para el repaso y suma una nota a la melodía. */
@@ -87,7 +94,7 @@ export function runAcentos(mode, env, list) {
     if (state.dead) return;
     const st = steps[i];
     if (!st) return finish();
-    ({ strong: strongScreen, cls: classScreen, tilde: tildeScreen, drawers: drawersScreen, tiara: tiaraScreen })[st.kind](st);
+    ({ learn: learnScreen, strong: strongScreen, cls: classScreen, tilde: tildeScreen, drawers: drawersScreen, tiara: tiaraScreen })[st.kind](st);
     // Lectura automática en el mismo toque que abre la pantalla: Safari no deja arrancar la voz un rato después.
     if (settings.read && spoken) speak(spoken);
   }
@@ -95,7 +102,45 @@ export function runAcentos(mode, env, list) {
   function advance() { i += 1; show(); }
   function back() { if (i <= 0) return; stop(); i -= 1; show(); }
 
-  const hearRow = (w, withPulse) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button>${withPulse ? `<button class="soft" data-act="pulse">${t('acPulseBtn')}</button>` : ''}</div>`;
+  const hearRow = (w, withPulse) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button>${withPulse ? `<button class="soft" data-act="pulse">${t('acPulseBtn')}</button>` : ''}</div>`;
+
+  /* ---------- Aprender cómo suena el golpe fuerte (de lo concreto a la regla) ---------- */
+  function learnScreen(st) {
+    const { w } = st;
+    let heard = false;
+    let busy = false;
+    const where = t('acLearnWhere')[w.p];
+    const card = frame(`<p class="q" id="instr">${t('acLearnQ')}</p><div id="sylbox"></div>
+      <div class="row"><button class="primary" data-act="demo">${SPK} ${t('acLearnBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button></div><div id="fb"></div>`, t('acLearnQ'));
+    const $ = (sel) => card.querySelector(sel);
+    function render(lit = -1) {
+      $('#sylbox').innerHTML = sylRow(w, { on: heard ? w.t : -1, lit, big: w.t, disabled: true });
+      $('#fb').innerHTML = heard ? `<div class="fb ok">${t('acLearnSays', esc(w.syl[w.t]), where)}<div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>` : '';
+    }
+    render();
+
+    state.onClick = async (b) => {
+      const a = b.dataset.act;
+      if (a === 'slow') return speakSlow(w.word);
+      if (a === 'demo') {
+        if (busy) return undefined;
+        busy = true;
+        speak(w.word); // dentro del toque, para que Safari la deje hablar
+        await sleep(reduced() ? 0 : 1600);
+        if (state.dead) return undefined;
+        const gap = 0.8;
+        audio.beats(w.n, { strong: w.t, gap }); // aquí el fuerte sí suena distinto, y se agranda
+        for (let k = 0; k < w.n; k++) { render(k); await sleep(reduced() ? 0 : gap * 1000); if (state.dead) return undefined; }
+        heard = true;
+        render();
+        spoken = plain($('#fb').textContent);
+        busy = false;
+      } else if (a === 'next') {
+        advance();
+      }
+      return undefined;
+    };
+  }
 
   /* ---------- El compás · 1. ¿qué sílaba suena más fuerte? ---------- */
   function strongScreen(st) {
@@ -103,7 +148,7 @@ export function runAcentos(mode, env, list) {
     let hint = 0;
     let answered = false;
     let busy = false;
-    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p>${hearRow(w, true)}<p class="mini" id="pulseinfo"></p><div id="sylbox"></div><div id="fb"></div>`, t('cpStrongQ'));
+    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p>${hearRow(w, true)}<p class="mini" id="pulseinfo"></p><div id="sylbox"></div><div id="varbox"></div><div id="fb"></div>`, t('cpStrongQ'));
     const $ = (s) => card.querySelector(s);
     // Con 2 sílabas descartar una sería regalar la respuesta: se salta ese peldaño.
     const level = () => (hint === 3 && w.n === 2 ? 4 : hint);
@@ -113,7 +158,10 @@ export function runAcentos(mode, env, list) {
       const lv = level();
       $('#pulseinfo').textContent = lv >= 2 ? t('cpPulse1') : t('cpPulse0');
       const dim = lv === 3 ? [wrongOnes()[0]] : [];
-      $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, dim, glow: lv >= 4 && !answered ? w.t : -1, lit, disabled: answered });
+      $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, dim, glow: lv >= 4 && !answered ? w.t : -1, lit, big: lv >= 2 ? w.t : -1, disabled: answered });
+      // Desde el primer fallo: oír la palabra con el golpe movido a cada sílaba; solo una suena como la de verdad.
+      $('#varbox').innerHTML = hint >= 1 && !answered
+        ? `<p class="mini">${t('acVarHead')}</p><div class="varrow">${w.syl.map((sy, k) => `<button class="soft" data-act="var" data-i="${k}">${SPK} ${t('acVarBtn', esc(sy))}</button>`).join('')}</div>` : '';
       const syl = w.syl[w.t];
       const h = [null, t('cpHint1'), t('cpHint2'), t('cpHint3', w.syl[wrongOnes()[0]]), t('cpHint4', syl)][lv];
       $('#fb').innerHTML = answered
@@ -125,6 +173,8 @@ export function runAcentos(mode, env, list) {
     state.onClick = async (b) => {
       const a = b.dataset.act;
       if (a === 'word') return speak(w.word);
+      if (a === 'slow') return speakSlow(w.word);
+      if (a === 'var') return speak(stressVariant(w, +b.dataset.i));
       if (a === 'pulse') {
         if (busy) return undefined;
         busy = true;
@@ -350,6 +400,7 @@ export function runAcentos(mode, env, list) {
   function finish() {
     if (state.dead) return;
     spoken = '';
+    if (mode === 'compas' || mode === 'learn') store.set('learnDoneAc', true);
     const asked = stats.size;
     const first = [...stats.values()].filter((s) => !s.miss).length;
     app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
