@@ -1,10 +1,10 @@
 // Service worker: la app funciona sin conexión. Sube VERSION (y APP_VERSION en js/version.js) cada vez que cambies un archivo.
-const VERSION = 'ensayo-v34';
+const VERSION = 'ensayo-v36';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './js/main.js', './js/circulo.js', './js/circulo-logic.js', './js/ultima.js', './js/mapa.js', './js/tabla.js', './js/coreo.js', './js/coreo-logic.js', './js/mapa-logic.js', './js/ultima-logic.js', './js/circle.js',
+  './js/main.js', './js/circulo.js', './js/circulo-logic.js', './js/ultima.js', './js/mapa.js', './js/tabla.js', './js/coreo.js', './js/acentos.js', './js/acentos-logic.js', './js/coreo-logic.js', './js/mapa-logic.js', './js/ultima-logic.js', './js/circle.js',
   './js/audio.js', './js/voice.js', './js/store.js', './js/version.js', './js/i18n.js',
-  './fonts/lexend-latin-wght-normal.woff2',
+  './data/palabras.json', './fonts/lexend-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

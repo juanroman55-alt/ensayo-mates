@@ -52,6 +52,16 @@ export function dueItems(k, max = 2) {
     .map(({ n, k: kk }) => ({ n, k: kk }));
 }
 
+/** Palabras (acentos) que conviene repasar en ese idioma: caja 1 o 2, las más flojas y antiguas primero. */
+export function dueWords(lang, max = 2) {
+  const leitner = store.get('leitner', {});
+  return Object.values(leitner)
+    .filter((x) => x.lang === lang && x.box <= 2 && typeof x.w === 'string')
+    .sort((a, b) => a.box - b.box || a.last - b.last)
+    .slice(0, max)
+    .map((x) => x.w);
+}
+
 export function failureList() {
   const fallos = store.get('fallos', {});
   return Object.values(fallos).sort((a, b) => b.count - a.count || b.last - a.last);

@@ -1,0 +1,23 @@
+{
+  "_nota": "Palabras con las sílabas separadas por guiones y la tilde correcta. La sílaba tónica y si lleva tilde se calculan y se validan con un test (tests/acentos.test.js). Sin monosílabos, hiatos ni tilde diacrítica hasta confirmarlo con la profesora. Para añadir palabras: basta con escribirlas aquí.",
+  "es": [
+    "mú-si-ca", "ba-lle-ri-na", "com-pás", "can-ción", "rit-mo", "te-lón", "sal-tar", "pa-pel",
+    "ár-bol", "lá-piz", "fá-cil", "mó-vil", "cés-ped", "a-zú-car", "ca-mión", "ca-fé",
+    "so-fá", "tu-tú", "ja-más", "pá-ja-ro", "nú-me-ro", "ma-te-má-ti-cas", "mé-di-co", "e-xa-men",
+    "jo-ven", "or-den", "mar-tes", "es-tre-no", "pi-rue-ta", "es-ce-na-rio", "ciu-dad", "re-loj",
+    "can-tan-te", "vio-lín", "sa-lón", "gui-ta-rra", "ca-rác-ter", "fút-bol", "a-de-más", "rá-pi-do",
+    "a-ni-mal", "jar-dín", "ár-bi-tro", "ba-lón", "co-ra-zón", "pa-red", "ver-dad", "fe-liz",
+    "lu-gar", "ac-tor", "bai-lar", "ca-sa", "li-bro", "me-sa", "a-mi-go", "pe-lo-ta",
+    "cua-der-no", "o-ri-gen", "tra-ba-jan", "i-gual", "tí-mi-do", "pá-gi-na", "sá-ba-do", "plá-ta-no",
+    "lám-pa-ra", "mur-cié-la-go", "ál-bum", "dé-bil", "ú-til", "al-cá-zar", "dó-cil", "a-gen-da"
+  ],
+  "ca": [
+    "mú-si-ca", "com-pàs", "can-çó", "ca-fè", "ma-tí", "fà-cil", "di-fí-cil", "nú-me-ro",
+    "ma-te-mà-ti-ques", "in-te-rès", "fran-cès", "ca-pi-tà", "re-llot-ge", "can-tar", "pa-ret", "a-ni-mal",
+    "ca-sa", "lli-bre", "rit-me", "or-ques-tra", "es-ce-na-ri", "lla-pis", "dar-rer", "ca-ràc-ter",
+    "rà-pid", "jar-dí", "ar-bre", "ta-ron-ja", "fe-liç", "mò-bil", "pà-gi-na", "per-què",
+    "a-quí", "ma-dur", "cos-tum", "es-tre-na", "e-xa-men", "o-ri-gen", "ba-ló", "sa-ló",
+    "ca-ma-rer", "bar-ber", "ca-mi-sa", "pa-rau-la", "à-gil", "dè-bil", "ú-til", "cà-me-ra",
+    "tèc-ni-ca", "lò-gi-ca", "mà-gi-ca", "tau-la", "ca-lai-xó", "tre-ba-llar", "es-co-la", "mar-ga-ri-da"
+  ]
+}

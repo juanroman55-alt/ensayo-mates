@@ -5,6 +5,7 @@ import { runCirculo } from './circulo.js';
 import { runUltima } from './ultima.js';
 import { runMapa } from './mapa.js';
 import { runCoreo } from './coreo.js';
+import { runAcentos, loadWords } from './acentos.js';
 import { APP_VERSION } from './version.js';
 import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
 
@@ -15,6 +16,7 @@ const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LA
 let active = null;
 let pendingReload = false;
 let firstTap = true;
+let token = 0; // para ignorar una carga de palabras que llega cuando ya se ha salido
 
 function applyChrome() {
   document.title = t('appName');
@@ -35,6 +37,7 @@ function applySettings() {
 }
 
 function leave() {
+  token += 1;
   if (active && active.dispose) active.dispose();
   active = null;
   stop();
@@ -61,7 +64,11 @@ function home() {
     ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
     ${introDoneU ? `<div class="row"><button class="soft" data-ultima-intro>${t('bridgeAgainU')}</button></div>` : ''}
     <h2>${t('hLang')}</h2>
-    <div class="grid"><button class="lvl locked" disabled><b>${t('compas')}</b><span>${t('soon')}</span></button></div>
+    <div class="grid">
+      <button class="lvl" data-acentos="compas"><b>${t('compas')}</b><span>${t('compasDesc')}</span></button>
+      <button class="lvl" data-acentos="cajones"><b>${t('cajones')}</b><span>${t('cajonesDesc')}</span></button>
+      <button class="lvl" data-acentos="tiara"><b>${t('tiara')}</b><span>${t('tiaraDesc')}</span></button>
+    </div>
     <div class="settings">
       <button data-set="sound" aria-pressed="${settings.sound}">${t('setMusic', settings.sound)}</button>
       <button data-set="read" aria-pressed="${settings.read}">${t('setRead', settings.read)}</button>
@@ -90,6 +97,22 @@ function adultPanel() {
         : `<p><b>${t('adultNone')}</b></p>`}
       <div class="row"><button data-clear ${list.length ? '' : 'disabled'}>${t('clearBtn')}</button></div>
     </div>`;
+}
+
+async function startAcentos(mode) {
+  leave();
+  const mine = token;
+  homeBtn.hidden = false;
+  app.innerHTML = '<div class="card"><p class="q">…</p></div>';
+  try {
+    const words = await loadWords();
+    if (mine !== token) return;
+    const lang = getLang();
+    active = runAcentos(mode, { app, settings, restart: () => startAcentos(mode) }, { lang, words: words[lang] });
+  } catch {
+    if (mine !== token) return;
+    app.innerHTML = `<div class="card"><p class="q">${t('acLoadFail')}</p></div>`;
+  }
 }
 
 function startCoreo() {
@@ -123,6 +146,7 @@ app.addEventListener('click', (e) => {
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
+  if (d.acentos) return startAcentos(d.acentos);
   if (d.coreo !== undefined) return startCoreo();
   if (d.mapa !== undefined) return startMapa();
   if (d.ultima !== undefined) return startUltima();

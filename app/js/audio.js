@@ -76,3 +76,18 @@ export function chord() {
   const t = ac.currentTime + 0.02;
   [0, 2, 4].forEach((i) => tone(PENTA[i], t, 0.9, { vol: 0.14 }));
 }
+
+/**
+ * Pulsos de un compás, uno por sílaba, a un ritmo lento. `strong` (índice) suena más grave y más fuerte;
+ * sin `strong`, todos suenan igual. Devuelve lo que dura (en segundos) para poder sincronizar luces.
+ */
+export function beats(count, { strong = -1, gap = 0.75 } = {}) {
+  if (!enabled || !unlock()) return count * gap;
+  let t = ac.currentTime + 0.05;
+  for (let i = 0; i < count; i++) {
+    if (i === strong) tone(196, t, 0.5, { type: 'triangle', vol: 0.34 });
+    else tone(392, t, 0.16, { type: 'triangle', vol: 0.12 });
+    t += gap;
+  }
+  return count * gap;
+}
