@@ -181,3 +181,24 @@ test('última cifra: los repasos de Leitner sustituyen ejercicios sin cambiar la
     for (const it of items) assert.equal(it.divisible, it.n % it.k === 0);
   }
 });
+
+test('mapa 1-100: los patrones de columnas y diagonales que se ven son los esperados', async () => {
+  const { multiples, columnOf, rowOf, litBy, background, DIVISORS } = await import('../app/js/mapa-logic.js');
+  const cols = (k) => [...new Set(multiples(k).map(columnOf))].sort((a, b) => a - b);
+  assert.deepEqual(cols(10), [9]); // una sola columna
+  assert.deepEqual(cols(5), [4, 9]); // dos columnas
+  assert.deepEqual(cols(2), [1, 3, 5, 7, 9]); // una sí y una no
+  // el 9 baja en diagonal: cada fila una casilla a la izquierda (hasta el 81)
+  const m9 = multiples(9).filter((n) => n <= 81);
+  m9.forEach((n, j) => { assert.equal(rowOf(n), j); assert.equal(columnOf(n), 8 - j); });
+  // todo múltiplo de 3 o 9 suma sus cifras en la tabla del 3 o del 9
+  const sum = (n) => String(n).split('').reduce((a, b) => a + +b, 0);
+  for (const k of [3, 9]) for (const n of multiples(k)) assert.equal(sum(n) % k, 0, `${n}`);
+  assert.deepEqual(multiples(10), [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+  assert.equal(multiples(2).length, 50);
+  // casillas con varios colores: múltiplos de todos los encendidos
+  assert.deepEqual(litBy(30, new Set([2, 3, 5])), [2, 3, 5]);
+  assert.deepEqual(litBy(7, new Set(DIVISORS)), []);
+  assert.equal(background([]), '');
+  assert.match(background([2, 5]), /^linear-gradient/);
+});

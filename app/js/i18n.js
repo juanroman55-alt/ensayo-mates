@@ -156,6 +156,27 @@ const DICT = {
       ? `La darrera xifra és ${d}: no en sobra cap. <b>${n}</b> sí que és divisible per ${k}.`
       : `La darrera xifra és ${d}: ${yn(r > 1, 'sobren', 'sobra')} ${r}. <b>${n}</b> no és divisible per ${k}.`),
 
+    // mapa del 1 al 100
+    mapa: 'El mapa del 1 al 100',
+    mapaDesc: 'Encén un número i descobreix on cauen els seus múltiples',
+    mapaTitle: 'El mapa del 1 al 100',
+    mapaIntro: 'Toca un o més números de dalt per encendre els seus múltiples. Després toca qualsevol número del mapa. Quins patrons hi veus?',
+    mapaLight: 'Encén els múltiples de…',
+    mapaDivAria: (k) => `Múltiples del ${k}`,
+    mapaMult: (n, k, q) => `${n} = ${k} × ${q}`,
+    mapaNot: (n, k) => `${n} no surt a la taula del ${k}.`,
+    mapaPickOn: 'Encén un número de dalt per veure si aquest és un múltiple.',
+    mapaFindBtn: 'Què hi veus?',
+    mapaMany: 'Els números amb diversos colors són múltiples de tots els números encesos. Quins són?',
+    mapaClear: 'Apagar-ho tot',
+    mapaFact: (k) => ({
+      2: "Només s'il·luminen els números que acaben en 0, 2, 4, 6 o 8: surten columnes, una sí i una no.",
+      3: 'Fa un zig-zag, sense columnes! Mira el 12 (1 + 2 = 3) i el 21 (2 + 1 = 3): les xifres sumen un número de la taula del 3.',
+      5: 'Només dues columnes: les dels números que acaben en 0 o en 5.',
+      9: "Fa una diagonal: a cada fila es mou una casella cap a l'esquerra. Mira el 18 (1 + 8 = 9) i el 63 (6 + 3 = 9): les xifres sumen un número de la taula del 9.",
+      10: 'Una sola columna: la dels números que acaben en 0.',
+    }[k] || ''),
+
     // final
     endTitle: 'Assaig acabat!',
     endText: (first, asked) => `${first} de ${asked} a la primera. Cada encert ha afegit una nota a la teva melodia.`,
@@ -290,6 +311,27 @@ const DICT = {
     explU: (n, d, k, r) => (r === 0
       ? `La última cifra es ${d}: no sobra ninguna. <b>${n}</b> sí es divisible entre ${k}.`
       : `La última cifra es ${d}: ${yn(r > 1, 'sobran', 'sobra')} ${r}. <b>${n}</b> no es divisible entre ${k}.`),
+
+    // mapa del 1 al 100
+    mapa: 'El mapa del 1 al 100',
+    mapaDesc: 'Enciende un número y descubre dónde caen sus múltiplos',
+    mapaTitle: 'El mapa del 1 al 100',
+    mapaIntro: 'Toca uno o más números de arriba para encender sus múltiplos. Después toca cualquier número del mapa. ¿Qué patrones ves?',
+    mapaLight: 'Enciende los múltiplos de…',
+    mapaDivAria: (k) => `Múltiplos del ${k}`,
+    mapaMult: (n, k, q) => `${n} = ${k} × ${q}`,
+    mapaNot: (n, k) => `${n} no está en la tabla del ${k}.`,
+    mapaPickOn: 'Enciende un número de arriba para ver si este es un múltiplo.',
+    mapaFindBtn: '¿Qué ves?',
+    mapaMany: 'Los números con varios colores son múltiplos de todos los números encendidos. ¿Cuáles son?',
+    mapaClear: 'Apagarlo todo',
+    mapaFact: (k) => ({
+      2: 'Solo se iluminan los números que terminan en 0, 2, 4, 6 u 8: salen columnas, una sí y una no.',
+      3: '¡Hace un zigzag, sin columnas! Mira el 12 (1 + 2 = 3) y el 21 (2 + 1 = 3): las cifras suman un número de la tabla del 3.',
+      5: 'Solo dos columnas: las de los números que terminan en 0 o en 5.',
+      9: 'Hace una diagonal: en cada fila se mueve una casilla hacia la izquierda. Mira el 18 (1 + 8 = 9) y el 63 (6 + 3 = 9): las cifras suman un número de la tabla del 9.',
+      10: 'Una sola columna: la de los números que terminan en 0.',
+    }[k] || ''),
 
     endTitle: '¡Ensayo terminado!',
     endText: (first, asked) => `${first} de ${asked} a la primera. Cada acierto ha añadido una nota a tu melodía.`,

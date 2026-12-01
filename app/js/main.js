@@ -3,6 +3,7 @@ import { say, stop, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js'
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { runUltima } from './ultima.js';
+import { runMapa } from './mapa.js';
 import { APP_VERSION } from './version.js';
 import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
 
@@ -52,6 +53,7 @@ function home() {
       <button class="lvl" data-start="3"><b>${t('circle3')}</b><span>${t('circle3Desc')}</span></button>
       <button class="lvl" data-start="9"><b>${t('circle9')}</b><span>${t('circle9Desc')}</span></button>
       <button class="lvl" data-ultima><b>${t('lastDigit')}</b><span>${t('lastDigitDesc')}</span></button>
+      <button class="lvl" data-mapa><b>${t('mapa')}</b><span>${t('mapaDesc')}</span></button>
     </div>
     ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
     ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
@@ -88,6 +90,12 @@ function adultPanel() {
     </div>`;
 }
 
+function startMapa() {
+  leave();
+  homeBtn.hidden = false;
+  active = runMapa({ app, settings });
+}
+
 function startUltima(opts) {
   leave();
   homeBtn.hidden = false;
@@ -107,6 +115,7 @@ app.addEventListener('click', (e) => {
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
+  if (d.mapa !== undefined) return startMapa();
   if (d.ultima !== undefined) return startUltima();
   if (d.ultimaIntro !== undefined) return startUltima({ introOnly: true });
   if (d.bridge) return startCirculo(+d.bridge, { bridgeOnly: true });
