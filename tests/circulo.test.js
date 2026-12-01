@@ -202,3 +202,33 @@ test('mapa 1-100: los patrones de columnas y diagonales que se ven son los esper
   assert.equal(background([]), '');
   assert.match(background([2, 5]), /^linear-gradient/);
 });
+
+test('coreografía: los grupos de cada número y la elección correcta', async () => {
+  const { GROUPS, groupsFor, wrongGroup, barFor, buildItems: build, digitSum } = await import('../app/js/coreo-logic.js');
+  assert.deepEqual(groupsFor(90), [2, 3, 5, 9, 10]);
+  assert.deepEqual(groupsFor(12), [2, 3]);
+  assert.deepEqual(groupsFor(39), [3]); // suma 12: en la tabla del 3, no del 9
+  assert.deepEqual(groupsFor(77), []);
+  assert.equal(wrongGroup(12, new Set([2, 3])), null);
+  assert.equal(wrongGroup(12, new Set([2])), 3); // falta el 3
+  assert.equal(wrongGroup(12, new Set([2, 3, 9])), 9); // sobra el 9
+  assert.equal(wrongGroup(77, new Set()), null); // dejar todos apagados también es correcto
+  assert.deepEqual(barFor(77), [1]);
+  assert.deepEqual(barFor(12), [0, 2]);
+  for (let n = 10; n <= 199; n++) {
+    for (const k of GROUPS) {
+      if (k === 3 || k === 9) assert.equal(digitSum(n) % k === 0, n % k === 0, `${n} ÷ ${k}`);
+    }
+  }
+  for (let i = 0; i < 200; i++) {
+    const items = build();
+    assert.equal(items.length, 6);
+    assert.equal(new Set(items.map((x) => x.n)).size, 6);
+    assert.ok(items.some((x) => groupsFor(x.n).length === 0), 'falta uno que no baile ningún grupo');
+    assert.ok(items.some((x) => x.n % 9 === 0 && x.n % 10 !== 0));
+    assert.ok(items.some((x) => x.n % 10 === 0));
+  }
+  const withDue = build({ due: [{ n: 63 }, { n: 40 }, { n: 55 }] });
+  assert.equal(withDue.filter((x) => x.review).length, 2);
+  assert.ok(withDue.length <= 6 && withDue.length >= 5);
+});

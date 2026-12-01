@@ -4,6 +4,7 @@ import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { runUltima } from './ultima.js';
 import { runMapa } from './mapa.js';
+import { runCoreo } from './coreo.js';
 import { APP_VERSION } from './version.js';
 import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
 
@@ -54,6 +55,7 @@ function home() {
       <button class="lvl" data-start="9"><b>${t('circle9')}</b><span>${t('circle9Desc')}</span></button>
       <button class="lvl" data-ultima><b>${t('lastDigit')}</b><span>${t('lastDigitDesc')}</span></button>
       <button class="lvl" data-mapa><b>${t('mapa')}</b><span>${t('mapaDesc')}</span></button>
+      <button class="lvl" data-coreo><b>${t('coreo')}</b><span>${t('coreoDesc')}</span></button>
     </div>
     ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
     ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
@@ -90,6 +92,12 @@ function adultPanel() {
     </div>`;
 }
 
+function startCoreo() {
+  leave();
+  homeBtn.hidden = false;
+  active = runCoreo({ app, settings, restart: () => startCoreo() });
+}
+
 function startMapa() {
   leave();
   homeBtn.hidden = false;
@@ -115,6 +123,7 @@ app.addEventListener('click', (e) => {
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
+  if (d.coreo !== undefined) return startCoreo();
   if (d.mapa !== undefined) return startMapa();
   if (d.ultima !== undefined) return startUltima();
   if (d.ultimaIntro !== undefined) return startUltima({ introOnly: true });

@@ -177,6 +177,23 @@ const DICT = {
       10: 'Una sola columna: la dels números que acaben en 0.',
     }[k] || ''),
 
+    // la coreografia final
+    coreo: 'La coreografia final',
+    coreoDesc: 'Quins grups poden ballar un número? Cada encert afegeix un compàs a la música',
+    coreoLabel: (n) => `Coreografia: ${n}`,
+    coreoAsk: (n) => `Quins grups poden ballar el <b>${n}</b>? Un grup el balla si les ballarines poden fer files d'aquella mida <b>sense que en sobri cap</b>. En pots triar més d'un, o cap.`,
+    coreoGroup: (k) => `grup de ${k}`,
+    coreoDance: 'Ballar!',
+    coreoBar: (count) => (count ? 'Compàs afegit a la música: sona amb les notes dels grups que ballen.' : 'Cap grup pot ballar-lo: el compàs és tranquil, d\'una sola nota.'),
+    coreoMelodyBtn: 'Escoltar la coreografia',
+    coreoEnd: (first, asked) => `${first} de ${asked} a la primera. Cada encert ha afegit un compàs a la teva coreografia.`,
+    coreoHint1: '<strong>Pista 1 · recorda</strong> Per al <b>2, 5 i 10</b> mira la darrera xifra. Per al <b>3 i 9</b> suma les xifres i mira la taula del 3 o del 9.',
+    coreoHint2: (d, sumLine) => `<strong>Pista 2 · mira</strong> La darrera xifra és <b>${d}</b>. Les xifres sumen ${sumLine}.`,
+    coreoHint3: (k, d, sum) => `<strong>Pista 3 · torna-hi</strong> Revisa el grup del <b>${k}</b>: ${k === 3 || k === 9 ? `les xifres sumen ${sum}. Surt a la taula del ${k}?` : `amb ${d} ballarines soltes en grups de ${k}, en sobra alguna?`}`,
+    coreoHint3Ok: '<strong>Pista 3 · gairebé</strong> Torna a mirar els cinc grups un per un. Quan estiguis segura, balla!',
+    coreoWhyDigits: (k, d, sum, ok, sumLine) => (ok ? `${sumLine}: surt a la taula del ${k}.` : `${sumLine}: no surt a la taula del ${k}.`),
+    coreoWhyLast: (k, d, sum, ok) => (ok ? `Acaba en ${d}: no en sobra cap.` : `Acaba en ${d}: ${yn(d % k > 1, 'sobren', 'sobra')} ${d % k}.`),
+
     // final
     endTitle: 'Assaig acabat!',
     endText: (first, asked) => `${first} de ${asked} a la primera. Cada encert ha afegit una nota a la teva melodia.`,
@@ -332,6 +349,23 @@ const DICT = {
       9: 'Hace una diagonal: en cada fila se mueve una casilla hacia la izquierda. Mira el 18 (1 + 8 = 9) y el 63 (6 + 3 = 9): las cifras suman un número de la tabla del 9.',
       10: 'Una sola columna: la de los números que terminan en 0.',
     }[k] || ''),
+
+    // la coreografía final
+    coreo: 'La coreografía final',
+    coreoDesc: '¿Qué grupos pueden bailar un número? Cada acierto añade un compás a la música',
+    coreoLabel: (n) => `Coreografía: ${n}`,
+    coreoAsk: (n) => `¿Qué grupos pueden bailar el <b>${n}</b>? Un grupo lo baila si las bailarinas pueden hacer filas de ese tamaño <b>sin que sobre ninguna</b>. Puedes elegir más de uno, o ninguno.`,
+    coreoGroup: (k) => `grupo de ${k}`,
+    coreoDance: '¡Bailar!',
+    coreoBar: (count) => (count ? 'Compás añadido a la música: suena con las notas de los grupos que bailan.' : 'Ningún grupo puede bailarlo: el compás es tranquilo, de una sola nota.'),
+    coreoMelodyBtn: 'Escuchar la coreografía',
+    coreoEnd: (first, asked) => `${first} de ${asked} a la primera. Cada acierto ha añadido un compás a tu coreografía.`,
+    coreoHint1: '<strong>Pista 1 · recuerda</strong> Para el <b>2, 5 y 10</b> mira la última cifra. Para el <b>3 y 9</b> suma las cifras y mira la tabla del 3 o del 9.',
+    coreoHint2: (d, sumLine) => `<strong>Pista 2 · mira</strong> La última cifra es <b>${d}</b>. Las cifras suman ${sumLine}.`,
+    coreoHint3: (k, d, sum) => `<strong>Pista 3 · vuelve a mirar</strong> Revisa el grupo del <b>${k}</b>: ${k === 3 || k === 9 ? `las cifras suman ${sum}. ¿Está en la tabla del ${k}?` : `con ${d} bailarinas sueltas en grupos de ${k}, ¿sobra alguna?`}`,
+    coreoHint3Ok: '<strong>Pista 3 · casi</strong> Vuelve a mirar los cinco grupos uno por uno. Cuando estés segura, ¡baila!',
+    coreoWhyDigits: (k, d, sum, ok, sumLine) => (ok ? `${sumLine}: está en la tabla del ${k}.` : `${sumLine}: no está en la tabla del ${k}.`),
+    coreoWhyLast: (k, d, sum, ok) => (ok ? `Termina en ${d}: no sobra ninguna.` : `Termina en ${d}: ${yn(d % k > 1, 'sobran', 'sobra')} ${d % k}.`),
 
     endTitle: '¡Ensayo terminado!',
     endText: (first, asked) => `${first} de ${asked} a la primera. Cada acierto ha añadido una nota a tu melodía.`,
