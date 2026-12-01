@@ -216,7 +216,9 @@ const DICT = {
     // el compàs
     cpStrongQ: 'Quina síl·laba sona més forta? Toca-la.',
     cpHint1: "<strong>Pista 1 · recorda</strong> La síl·laba forta és la que sona com el cop del compàs. Escolta la paraula una altra vegada.",
-    cpHint2: "<strong>Pista 2 · ritme</strong> Toca «Marcar el compàs»: les síl·labes s'il·luminen una a una. Digues la paraula amb elles i nota on el cop és més fort.",
+    cpHint2: "<strong>Pista 2 · ritme</strong> Ara el compàs marca el cop fort amb un so <b>més greu i més fort</b>. Toca «Marcar el compàs» i escolta quin pols sona diferent.",
+    cpPulse0: "Els pulsos són iguals: serveixen per comptar les síl·labes. Digues la paraula amb ells i nota on fas més força.",
+    cpPulse1: 'El pols fort sona més greu.',
     cpHint3: (syl) => `<strong>Pista 3 · descarta</strong> La síl·laba forta no és <b>${syl}</b>.`,
     cpHint4: (syl) => `<strong>Pista 4 · mira</strong> El cop cau aquí: <b>${syl}</b>. Toca-la tu.`,
     cpClassQ: 'Compta les síl·labes des del final: on cau el cop?',
@@ -443,7 +445,9 @@ const DICT = {
     // el compás
     cpStrongQ: '¿Qué sílaba suena más fuerte? Tócala.',
     cpHint1: '<strong>Pista 1 · recuerda</strong> La sílaba fuerte es la que suena como el golpe del compás. Escucha la palabra otra vez.',
-    cpHint2: '<strong>Pista 2 · ritmo</strong> Toca «Marcar el compás»: las sílabas se iluminan una a una. Di la palabra con ellas y fíjate dónde el golpe es más fuerte.',
+    cpHint2: '<strong>Pista 2 · ritmo</strong> Ahora el compás marca el golpe fuerte con un sonido <b>más grave y más fuerte</b>. Toca «Marcar el compás» y escucha qué pulso suena distinto.',
+    cpPulse0: 'Los pulsos son iguales: sirven para contar las sílabas. Di la palabra con ellos y fíjate dónde haces más fuerza.',
+    cpPulse1: 'El pulso fuerte suena más grave.',
     cpHint3: (syl) => `<strong>Pista 3 · descarta</strong> La sílaba fuerte no es <b>${syl}</b>.`,
     cpHint4: (syl) => `<strong>Pista 4 · mira</strong> El golpe cae aquí: <b>${syl}</b>. Tócala tú.`,
     cpClassQ: 'Cuenta las sílabas desde el final: ¿dónde cae el golpe?',

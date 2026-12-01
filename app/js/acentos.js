@@ -103,7 +103,7 @@ export function runAcentos(mode, env, list) {
     let hint = 0;
     let answered = false;
     let busy = false;
-    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p>${hearRow(w, true)}<div id="sylbox"></div><div id="fb"></div>`, t('cpStrongQ'));
+    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p>${hearRow(w, true)}<p class="mini" id="pulseinfo"></p><div id="sylbox"></div><div id="fb"></div>`, t('cpStrongQ'));
     const $ = (s) => card.querySelector(s);
     // Con 2 sílabas descartar una sería regalar la respuesta: se salta ese peldaño.
     const level = () => (hint === 3 && w.n === 2 ? 4 : hint);
@@ -111,6 +111,7 @@ export function runAcentos(mode, env, list) {
 
     function render(lit = -1) {
       const lv = level();
+      $('#pulseinfo').textContent = lv >= 2 ? t('cpPulse1') : t('cpPulse0');
       const dim = lv === 3 ? [wrongOnes()[0]] : [];
       $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, dim, glow: lv >= 4 && !answered ? w.t : -1, lit, disabled: answered });
       const syl = w.syl[w.t];
@@ -128,7 +129,8 @@ export function runAcentos(mode, env, list) {
         if (busy) return undefined;
         busy = true;
         const gap = 0.75;
-        audio.beats(w.n, { gap });
+        // Hasta la pista 2 todos los pulsos son iguales (marcar el fuerte sería dar la respuesta).
+        audio.beats(w.n, { gap, strong: level() >= 2 ? w.t : -1 });
         for (let k = 0; k < w.n; k++) { render(k); await sleep(reduced() ? 0 : gap * 1000); if (state.dead) return undefined; }
         render();
         busy = false;
