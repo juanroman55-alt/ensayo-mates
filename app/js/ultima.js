@@ -133,12 +133,18 @@ export function runUltima(env, opts = {}) {
       });
       // El número formado, con la última cifra en dorado.
       card.querySelector('#seq').innerHTML = seq.length
-        ? `<div class="big digits" role="img" aria-label="${seq.join('')}">${seq.map((d, j) => `<span class="${j === seq.length - 1 ? 'cur' : ''}">${d}</span>`).join('')}</div>` : '';
+        ? `<div class="big digits" role="img" aria-label="${seq.join('')}">${seq.map((d, j) => `<span class="${j === seq.length - 1 ? 'cur' : ''}">${d}</span>`).join('')}</div>
+           <div class="row"><button class="soft" data-act="clear">${t('otherNumber')}</button></div>` : '';
     }
 
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'dig') {
+      if (a === 'clear') {
+        seq = [];
+        paint();
+        fb.innerHTML = rule();
+        spoken = intro;
+      } else if (a === 'dig') {
         const d = +b.dataset.d;
         // Tocar una cifra que ya está marcada reinicia el número: queda vacío, listo para empezar otro.
         if (seq.includes(d)) {
