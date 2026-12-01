@@ -125,3 +125,17 @@ test('pickLearn da una palabra corta de cada clase', () => {
     }
   }
 });
+
+test('la palabra alargada para la voz: solo crece la vocal fuerte y sigue siendo la misma palabra', async () => {
+  const { parseWord, stretched, strip } = await import('../app/js/acentos-logic.js');
+  const words = JSON.parse(fs.readFileSync(new URL('../app/data/palabras.json', import.meta.url), 'utf8'));
+  for (const lang of ['es', 'ca']) {
+    for (const h of words[lang]) {
+      const w = parseWord(h, lang);
+      const s = stretched(w, lang);
+      assert.equal(strip(s).replace(/([aeiou])\1{4}/, '$1'), w.bare, `${h} → ${s}`);
+      assert.equal([...s].length, [...w.word].length + 4, `${h} → ${s}`);
+    }
+  }
+  assert.equal(stretched(parseWord('ca-mión', 'es'), 'es'), 'camióóóóón');
+});

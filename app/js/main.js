@@ -2,7 +2,7 @@
 // Las asignaturas de lengua fijan su idioma mientras se está dentro (catalán y castellano no se mezclan);
 // al volver al menú se recupera el idioma de los ajustes. El catálogo está en cataleg.js.
 import * as audio from './audio.js';
-import { say, stop, plain, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
+import { say, stop, plain, hasTTS, voiceStatus, voiceLog, logVoice, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCercle } from './cercle.js';
 import { runUltima } from './ultima.js';
@@ -20,7 +20,6 @@ const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LA
 let active = null; // la pantalla o el juego actual: { onClick(b), dispose() }
 let inGame = false;
 let pendingReload = false;
-let firstTap = true;
 let token = 0; // para ignorar una carga de palabras que llega cuando ya se ha salido
 
 function applyChrome() {
@@ -142,7 +141,9 @@ async function startAcentos(mode, subject, back) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
-  if (firstTap) { firstTap = false; holdSpeech(800); } // el primer toque activa el audio: que la voz espere
+  // Si este toque despierta el audio (el primero, o tras una pausa de iOS), la voz espera un poco: el cambio de
+  // sesión de audio cortaba la frase que empezaba a la vez, y eso pasaba "a veces y en sitios distintos".
+  if (audio.wakes()) { logVoice("desperta l'àudio"); holdSpeech(800); }
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.nav === 'menu') return goMenu();
@@ -169,6 +170,11 @@ app.addEventListener('click', (e) => {
       const el = document.getElementById('voice-status');
       if (el) el.textContent = voiceStatus();
     }, 3200);
+    return undefined;
+  }
+  if (d.log !== undefined) {
+    const el = document.getElementById('voice-log');
+    if (el) { el.hidden = false; el.textContent = voiceLog() || t('voiceLogEmpty'); }
     return undefined;
   }
   if (d.clear !== undefined) {

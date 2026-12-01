@@ -108,3 +108,26 @@ export function pickLearn(list, { rng = Math.random } = {}) {
     return shuffle(short.length ? short : parsed.filter((w) => w.p === p), rng)[0];
   }).filter(Boolean);
 }
+
+const ACUTE = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' };
+const GRAVE_CA = { a: 'à', e: 'é', i: 'í', o: 'ó', u: 'ú' };
+/**
+ * La palabra con la vocal fuerte muy alargada y con tilde, para que la voz del sistema la exagere: "casa" → "cáááása".
+ * Va en una sola frase (las frases encadenadas se cortaban en el iPhone). En un diptongo se alarga la vocal abierta.
+ */
+export function stretched(w, lang, times = 5) {
+  return w.accented.map((s, i) => {
+    if (i !== w.t) return w.syl[i];
+    const chars = [...s];
+    let k = chars.findIndex((c) => ACCENTED.test(c));
+    if (k < 0) {
+      const vs = chars.map((c, j) => (/[aeiou]/i.test(c) ? j : -1)).filter((j) => j >= 0);
+      const open = vs.filter((j) => /[aeo]/i.test(chars[j]));
+      k = open.length ? open[open.length - 1] : vs[vs.length - 1];
+    }
+    if (k === undefined || k < 0) return s;
+    const base = strip(chars[k]).toLowerCase();
+    const mark = ACCENTED.test(chars[k]) ? chars[k] : (lang === 'ca' ? GRAVE_CA : ACUTE)[base] || chars[k];
+    return chars.slice(0, k).join('') + mark.repeat(times) + chars.slice(k + 1).join('');
+  }).join('');
+}

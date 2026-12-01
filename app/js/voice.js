@@ -10,7 +10,22 @@ export const setRate = (r) => { defaultRate = r; };
 // Hasta esta hora no se empieza a hablar: el primer toque de la app activa el audio y iOS cambia
 // de sesión de audio, lo que se lleva por delante una frase que arranque a la vez.
 let notBefore = 0;
-export const holdSpeech = (ms) => { notBefore = Date.now() + ms; };
+export const holdSpeech = (ms) => { notBefore = Math.max(notBefore, Date.now() + ms); };
+// Cuándo cancelamos por última vez: en Safari, speak() menos de ~0,9 s después de cancel() se pierde.
+let lastCancel = 0;
+const AFTER_CANCEL = 900;
+
+/* Registro de la voz (Ajustos → «Registre de la veu»): las últimas frases y qué pasó con cada una.
+   Sirve para ver dónde y por qué se corta en el iPhone. Solo vive en memoria, no se guarda. */
+const log = [];
+const t0 = Date.now();
+function note(ev, text = '') {
+  const s = ((Date.now() - t0) / 1000).toFixed(1);
+  log.push(`${s}s ${ev}${text ? ` «${text.slice(0, 40)}»` : ''}`);
+  if (log.length > 40) log.shift();
+}
+export const voiceLog = () => log.slice().reverse().join(String.fromCharCode(10));
+export const logVoice = note;
 
 const load = () => { try { voices = speechSynthesis.getVoices(); } catch { /* nada */ } };
 if (hasTTS) {
@@ -42,6 +57,8 @@ export function voiceStatus(lang = getLang()) {
 /** Cancela lo que suena dejando claro que lo hemos cortado nosotros (no es un fallo). */
 function cancelOurs() {
   if (current) current.ours = true;
+  lastCancel = Date.now();
+  note('cancel·la');
   try { speechSynthesis.cancel(); } catch { /* nada */ }
 }
 
@@ -64,6 +81,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
     lastError = '';
 
     const retry = (opts) => {
+      note(`reintent ${attempt + 1}`, text);
       u.ours = true;
       setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1, next }); }, 250);
     };
@@ -72,9 +90,10 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       if (u.done) return;
       u.done = true;
       trace.ended = true;
+      note('fi', text);
       if (next) setTimeout(() => { if (current === u) next(); }, 120); // si ya hay otra frase, este hilo queda anulado
     };
-    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
+    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); note('comença', text); } };
     u.onend = () => {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
@@ -83,10 +102,12 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
     };
     u.onerror = (e) => {
       if (current !== u || u.ours) return;
+      note(`error ${e.error}`, text);
       if (attempt < 2 && (e.error === 'interrupted' || e.error === 'canceled')) return retry({ useVoice });
       lastError = e.error || 'desconocido';
     };
     current = u;
+    note(`parla${attempt ? ` (intent ${attempt + 1})` : ''}${v ? '' : ' sense veu triada'}`, text);
     speechSynthesis.resume(); // a veces se queda en pausa
     speechSynthesis.speak(u);
 
@@ -99,6 +120,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       if (!u.t0) {
         // No ha empezado: se reintenta una vez dejando que el sistema elija la voz.
         if (Date.now() - t1 > 1800 && attempt < 1 && !lastError) {
+          note('no arrenca', text);
           clearInterval(timer);
           cancelOurs();
           setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1, next }), 400);
@@ -108,6 +130,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       if (!talking) {
         // Empezó y ya no suena: ¿terminó de verdad o la cortaron?
         clearInterval(timer);
+        if (Date.now() - u.t0 < minDur) note('tallada', text);
         if (attempt < 2 && Date.now() - u.t0 < minDur) retry({ useVoice });
         else finish();
       }
@@ -152,8 +175,11 @@ function launch(fn) {
     // Solo hay algo que cancelar si una frase nuestra sigue sonando. El indicador `speaking` de Safari a veces
     // queda en true con la frase ya terminada, y cancelar en vano estropea la siguiente.
     const busy = (speechSynthesis.speaking || speechSynthesis.pending) && !!current && !current.done && !current.ours;
-    const wait = notBefore - Date.now();
+    // Hay que esperar si el audio se acaba de despertar o si se canceló hace menos de 0,9 s (por ejemplo, al cambiar
+    // de pantalla con una frase sonando: stop() cancela y la pantalla nueva habla enseguida; antes esa frase se perdía).
+    const wait = Math.max(notBefore, lastCancel + AFTER_CANCEL) - Date.now();
     if (wait > 0) {
+      note(`espera ${wait} ms`);
       if (current) current.ours = true; // lo anterior queda anulado; aún no suena nada que cancelar
       const mine = current = { ours: false };
       setTimeout(() => { if (current === mine) fn(); }, wait);
@@ -176,14 +202,16 @@ export function say(text, lang = getLang(), rate = defaultRate) {
 }
 
 /** Dice un texto y, cuando termina de verdad, llama a `onDone` (para encadenarle un sonido o lo siguiente). */
-export function sayThen(text, lang = getLang(), onDone = null) {
+export function sayThen(text, lang = getLang(), onDone = null, rate = defaultRate) {
   if (!hasTTS || !text) { if (onDone) onDone(); return; }
-  launch(() => speak(text, lang, defaultRate, { next: onDone }));
+  launch(() => speak(text, lang, rate, { next: onDone }));
 }
 
 export function stop() {
   // Sin frase nuestra, no hay nada que cortar (cancelar el desbloqueo estropea la primera lectura).
   if (!current) return;
+  // Una frase ya terminada no se cancela: cancelar en vano obliga a esperar y a veces estropea la siguiente.
+  if (current.done && !(speechSynthesis.speaking || speechSynthesis.pending)) { current = null; return; }
   cancelOurs();
   current = null;
 }

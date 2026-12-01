@@ -5,7 +5,7 @@
 // Solo se usan palabras del idioma de la asignatura: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
 import * as audio from './audio.js';
 import { say, sayThen, hasTTS, stop, plain } from './voice.js';
-import { pickWords, pickLearn, accentPattern, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { pickWords, pickLearn, accentPattern, isAccentSpot, ACCENTED, stretched } from './acentos-logic.js';
 import { store, recordResult, dueWords } from './store.js';
 import { shuffle } from './circulo-logic.js';
 import { t } from './i18n.js';
@@ -148,7 +148,8 @@ export function runAcentos(mode, env, list) {
       pattern.forEach((p, k) => setTimeout(() => { if (!state.dead) onPart(k); }, p.at * 1000));
       setTimeout(() => { if (state.dead) return; onPart(-1); onDone(); }, total * 1000);
     };
-    if (hasTTS) { sayThen(w.word, lang, run); setTimeout(run, 6000); /* si la voz se atasca, el compás suena igual */ } else run();
+    // La voz dice la palabra con la vocal fuerte muy alargada («cááááása») y después normal, en una sola frase.
+    if (hasTTS) { sayThen(`${stretched(w, lang)}... ${w.word}`, lang, run, 0.5); setTimeout(run, 8000); /* si la voz se atasca, el compás suena igual */ } else run();
   }
 
   /* ---------- Aprender cómo suena el golpe fuerte (de lo concreto a la regla) ---------- */

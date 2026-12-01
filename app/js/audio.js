@@ -23,6 +23,19 @@ function playbackSession() {
   } catch { /* nada */ }
 }
 
+/**
+ * ¿Este toque despierta el audio? (primer toque, o iOS había pausado el sonido mudo o el contexto de audio,
+ * por ejemplo al bloquear la pantalla o tras una llamada). Al despertar, iOS cambia de sesión de audio y se lleva
+ * por delante una frase que empiece en ese mismo momento: quien llama debe hacer esperar a la voz.
+ */
+export function wakes() {
+  try {
+    if (!ac) return true;
+    if (ac.state !== 'running') return true;
+    return isApple && (!keep || keep.paused);
+  } catch { return false; }
+}
+
 export function unlock() {
   try {
     playbackSession();
