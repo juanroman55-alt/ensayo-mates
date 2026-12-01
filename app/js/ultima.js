@@ -16,6 +16,14 @@ const digitsHtml = (n, cur = -1) =>
   `<div class="big digits" role="img" aria-label="${n}">${String(n).split('')
     .map((d, i) => `<span class="${i === cur ? 'cur' : ''}">${d}</span>`).join('')}</div>`;
 
+// Dibujo de la pista 2: las d bailarinas sueltas en grupos de k; las que no completan grupo, con borde discontinuo.
+const groupsHtml = (d, k) => {
+  const full = Math.floor(d / k);
+  const r = d % k;
+  const grp = (n, cls = '') => `<span class="grp ${cls}">${dancerIcon().repeat(n)}</span>`;
+  return d === 0 ? '' : `<div class="hintgroups" role="img" aria-label="${t('groupsAria', full, k, r)}">${grp(k).repeat(full)}${r ? grp(r, 'left') : ''}</div>`;
+};
+
 /**
  * env: { app, settings, restart() }
  * opts: { introOnly }
@@ -185,13 +193,13 @@ export function runUltima(env, opts = {}) {
     );
     const $ = (s) => card.querySelector(s);
 
-    const hintHtml = (level) => (level === 1 ? t('hintU1', k) : level === 2 ? t('hintU2', d, k) : t('hintU3', d, k, r));
+    const hintHtml = (level) => (level === 1 ? t('hintU1', k) : level === 2 ? t('hintU2', d, k) + groupsHtml(d, k) : t('hintU3', d, k, r) + groupsHtml(d, k));
 
     function render() {
       $('#instr').innerHTML = answered ? t('result', n, divisible, k) : t('instrAsk', n, k, true);
       // El número se lee como número ("cent trenta-set"), no cifra a cifra.
       spoken = plain($('#instr').innerHTML) + ($('#instr').innerHTML.includes(`>${n}<`) ? '' : t('numberIs', n));
-      $('#digits').innerHTML = digitsHtml(n, hint >= 2 ? String(n).length - 1 : -1);
+      $('#digits').innerHTML = digitsHtml(n, hint >= 1 ? String(n).length - 1 : -1);
       $('#controls').innerHTML = answered ? '' : `<div class="row"><button data-act="ans" data-v="1">${t('yes')}</button><button data-act="ans" data-v="0">${t('no')}</button></div>`
         + (hint < 3 ? `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>` : '');
     }

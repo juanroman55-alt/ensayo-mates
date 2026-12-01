@@ -141,9 +141,10 @@ const DICT = {
     digitOk: (d, k) => `Acaba en <b>${d}</b>: no en sobra cap. <b>Sí</b> és divisible per ${k}.`,
     digitNo: (d, k, r) => `Acaba en <b>${d}</b>: ${yn(r > 1, 'sobren', 'sobra')} <b>${r}</b>. <b>No</b> és divisible per ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>darrera xifra</b>. Si és <b>${LAST.ca[k] || LAST.ca[2]}</b>, el número és divisible per ${k}.`,
-    hintU1: (k) => `<strong>Pista 1 · recorda</strong> Per al ${k} només importa la <b>darrera xifra</b>: les files de 10 sempre es reparteixen bé.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La darrera xifra és <b>${d}</b>. Fes grups de ${k} amb ${d} ballarines: en sobra alguna?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · gairebé</strong> Amb ${d} ballarines en grups de ${k}: ${r === 0 ? 'no en sobra cap' : `en ${yn(r > 1, 'sobren', 'sobra')} ${r}`}. Ara decideix tu.`,
+    groupsAria: (full, k, r) => `${full} grups de ${k} i ${r} fora dels grups`,
+    hintU1: (k) => `<strong>Pista 1 · recorda</strong> Només importa la <b>darrera xifra</b> (la daurada). Les files de 10 sempre es reparteixen en grups de ${k}: només les ballarines soltes poden sobrar.`,
+    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La darrera xifra és <b>${d}</b>: ${d === 0 ? 'no hi ha cap ballarina solta' : `són ${d} ballarines soltes`}. Aquí les tens en grups de ${k}. Quantes queden fora d'un grup?`,
+    hintU3: (d, k, r) => `<strong>Pista 3 · gairebé</strong> Amb ${d} ballarines en grups de ${k}: ${r === 0 ? 'no en sobra cap' : `${yn(r > 1, 'en sobren', 'en sobra')} <b>${r}</b>`}. <b>Si no en sobra cap, sí que és divisible. Si en sobra alguna, no.</b> Ara decideix tu.`,
     explU: (n, d, k, r) => (r === 0
       ? `La darrera xifra és ${d}: no en sobra cap. <b>${n}</b> sí que és divisible per ${k}.`
       : `La darrera xifra és ${d}: ${yn(r > 1, 'sobren', 'sobra')} ${r}. <b>${n}</b> no és divisible per ${k}.`),
@@ -275,9 +276,10 @@ const DICT = {
     digitOk: (d, k) => `Termina en <b>${d}</b>: no sobra ninguna. <b>Sí</b> es divisible entre ${k}.`,
     digitNo: (d, k, r) => `Termina en <b>${d}</b>: ${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>. <b>No</b> es divisible entre ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>última cifra</b>. Si es <b>${LAST.es[k] || LAST.es[2]}</b>, el número es divisible entre ${k}.`,
-    hintU1: (k) => `<strong>Pista 1 · recuerda</strong> Para el ${k} solo importa la <b>última cifra</b>: las filas de 10 siempre se reparten bien.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La última cifra es <b>${d}</b>. Haz grupos de ${k} con ${d} bailarinas: ¿sobra alguna?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · casi</strong> Con ${d} bailarinas en grupos de ${k}: ${r === 0 ? 'no sobra ninguna' : `${yn(r > 1, 'sobran', 'sobra')} ${r}`}. Ahora decide tú.`,
+    groupsAria: (full, k, r) => `${full} grupos de ${k} y ${r} fuera de los grupos`,
+    hintU1: (k) => `<strong>Pista 1 · recuerda</strong> Solo importa la <b>última cifra</b> (la dorada). Las filas de 10 siempre se reparten en grupos de ${k}: solo las bailarinas sueltas pueden sobrar.`,
+    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La última cifra es <b>${d}</b>: ${d === 0 ? 'no hay ninguna bailarina suelta' : `son ${d} bailarinas sueltas`}. Aquí las tienes en grupos de ${k}. ¿Cuántas quedan fuera de un grupo?`,
+    hintU3: (d, k, r) => `<strong>Pista 3 · casi</strong> Con ${d} bailarinas en grupos de ${k}: ${r === 0 ? 'no sobra ninguna' : `${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>`}. <b>Si no sobra ninguna, sí es divisible. Si sobra alguna, no.</b> Ahora decide tú.`,
     explU: (n, d, k, r) => (r === 0
       ? `La última cifra es ${d}: no sobra ninguna. <b>${n}</b> sí es divisible entre ${k}.`
       : `La última cifra es ${d}: ${yn(r > 1, 'sobran', 'sobra')} ${r}. <b>${n}</b> no es divisible entre ${k}.`),

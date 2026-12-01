@@ -118,3 +118,6 @@ h2:first-child{margin-top:0}
 .digitpad .last{background:var(--gold);color:#241a1e;box-shadow:0 0 0 4px var(--ink)}
 .seq .digits{font-size:clamp(40px,12vw,64px);margin:12px 0 4px}
 .seq .digits span:not(.cur){color:var(--ok)}
+.hintgroups{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 4px}
+.hintgroups .grp{background:var(--goldsoft)}
+.hintgroups .grp.left{background:none;box-shadow:0 0 0 2px var(--hint);outline:2px dashed var(--ink);outline-offset:1px}
