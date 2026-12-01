@@ -110,7 +110,9 @@ export function runUltima(env, opts = {}) {
   /* ---------- la regla: tocar cada última cifra del 0 al 9 ---------- */
   function ruleScreen(st) {
     const { k } = st;
-    const tapped = new Set();
+    const marked = new Set(); // cifras que se ven marcadas ahora
+    const tapped = new Set(); // cifras distintas probadas en total (con 4 aparece la regla)
+    let last = null; // la última tocada: lleva un color especial
     const intro = t('ruleUIntro', k);
     const card = frame(
       `<p class="q" id="instr">${intro}</p>
@@ -119,21 +121,41 @@ export function runUltima(env, opts = {}) {
       plain(intro),
     );
     const fb = card.querySelector('#fb');
+    const rule = () => (tapped.size >= 4
+      ? `<div class="rule">${t('ruleUBox', k)}</div><div class="row"><button class="primary" data-act="next">${t('understood')}</button></div>` : '');
+
+    function paint() {
+      card.querySelectorAll('[data-act="dig"]').forEach((el) => {
+        const d = +el.dataset.d;
+        el.classList.toggle('good', marked.has(d) && leftover(d, k) === 0);
+        el.classList.toggle('no', marked.has(d) && leftover(d, k) !== 0);
+        el.classList.toggle('last', d === last);
+        el.setAttribute('aria-pressed', d === last);
+      });
+    }
 
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'dig') {
         const d = +b.dataset.d;
+        if (d === last) {
+          // Tocar otra vez la última la deja sin resalte, para probar otra cifra.
+          marked.delete(d);
+          last = null;
+          paint();
+          fb.innerHTML = rule();
+          spoken = intro;
+          return;
+        }
         const r = leftover(d, k);
+        last = d;
+        marked.add(d);
         tapped.add(d);
-        b.classList.add(r === 0 ? 'good' : 'no');
+        paint();
         if (r === 0) audio.chord(); else audio.note(d);
         const msg = r === 0 ? t('digitOk', d, k) : t('digitNo', d, k, r);
-        // Con unas cuantas cifras probadas ya se ve el patrón: aparece la regla y se puede seguir.
-        const more = tapped.size >= 4
-          ? `<div class="rule">${t('ruleUBox', k)}</div><div class="row"><button class="primary" data-act="next">${t('understood')}</button></div>` : '';
-        fb.innerHTML = `<div class="fb ${r === 0 ? 'ok' : 'hint'}">${msg}${more}</div>`;
-        spoken = plain(msg) + (more ? ` ${plain(t('ruleUBox', k))}` : '');
+        fb.innerHTML = `<div class="fb ${r === 0 ? 'ok' : 'hint'}">${msg}${rule()}</div>`;
+        spoken = plain(msg) + (tapped.size >= 4 ? ` ${plain(t('ruleUBox', k))}` : '');
       } else if (a === 'next') {
         advance();
       }

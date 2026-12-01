@@ -115,4 +115,5 @@ h2:first-child{margin-top:0}
 .digitpad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 .digitpad button{font-size:1.6em;font-weight:700;min-height:64px;padding:0}
 .digitpad .good{background:var(--oksoft);box-shadow:0 0 0 3px var(--ok) inset;color:var(--ok)}
-.digitpad .no{opacity:.6}
+.digitpad .no{opacity:.65}
+.digitpad .last{opacity:1;background:var(--gold);color:#241a1e;box-shadow:0 0 0 4px var(--ink)}
