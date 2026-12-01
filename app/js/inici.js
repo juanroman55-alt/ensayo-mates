@@ -98,8 +98,10 @@ export function settingsHtml(settings, rateName, hasTTS) {
         ${row(t('setReadLabel'), `<button class="interruptor" type="button" data-set="read" aria-pressed="${settings.read}">${settings.read ? t('yes') : t('no')}</button>`)}
         ${row(t('setSize'), `<button class="petit" type="button" data-set="smaller" aria-label="${t('smaller')}">A−</button><button class="petit" type="button" data-set="bigger" aria-label="${t('bigger')}">A+</button>`)}
         ${row(`${t('setVoiceSpeed')}: <b>${rateName}</b>`, `<button class="petit" type="button" data-set="slower" aria-label="${t('slower')}">−</button><button class="petit" type="button" data-set="faster" aria-label="${t('faster')}">+</button>`)}
+        ${row(t('setStretch'), [0, 1, 2].map((k) => `<button class="petit" type="button" data-stretch="${k}" aria-pressed="${(settings.stretch || 0) === k}">${'ABC'[k]}</button>`).join(''))}
         ${row(t('setLanguage'), LANGS.map((l) => `<button class="petit ample" type="button" data-lang="${l}" aria-pressed="${l === getLang()}">${DICTIONARIES[l].langName}</button>`).join(''))}
       </div>
+      <p class="nota">${t('stretchTip')}</p>
       <button class="boto secundari" type="button" data-test>${t('testBtn')}</button>
       <p class="nota" id="voice-status" aria-live="polite"></p>
       <button class="boto lleuger" type="button" data-log>${t('voiceLogBtn')}</button>

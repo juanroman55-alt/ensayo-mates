@@ -144,7 +144,7 @@ export function runAcentos(env, list) {
       if (a === 'word') speak(w.word);
       else if (a === 'syl' && !answered) {
         tried = +b.dataset.i;
-        speak(stretchedAt(w, lang, tried), 0.5);
+        speak(stretchedAt(w, lang, tried, settings.stretch || 0), 0.5);
         render();
       } else if (a === 'this' && !answered && tried >= 0) {
         if (tried === w.t) {

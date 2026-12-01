@@ -115,16 +115,22 @@ const GRAVE_CA = { a: 'à', e: 'é', i: 'í', o: 'ó', u: 'ú' };
  * La palabra con la vocal fuerte muy alargada y con tilde, para que la voz del sistema la exagere: "casa" → "cáááása".
  * Va en una sola frase (las frases encadenadas se cortaban en el iPhone). En un diptongo se alarga la vocal abierta.
  */
-export function stretched(w, lang, times = 5) {
-  return stretchedAt(w, lang, w.t, times);
+export function stretched(w, lang) {
+  return stretchedAt(w, lang, w.t, 0);
 }
+
+/** Las maneras de alargar, para elegir de oído en Ajustos (cada voz del sistema las lee distinto). */
+export const STRETCH_STYLES = 3;
 
 /**
  * La palabra alargando la sílaba `k` (sea o no la fuerte): «ééééscena» suena rara y «escéééééna» suena bien.
- * Comparar las dos versiones es como se encuentra la sílaba fuerte en El pas fort.
+ * Comparar las dos versiones es como se encuentra la sílaba fuerte en El pas fort. `style`:
+ *   0  la vocal repetida con tilde:            escéééééna
+ *   1  la tilde una vez y la vocal repetida:  escéeeeena
+ *   2  sílabas separadas, la elegida larga:    es, cééé, na
  */
-export function stretchedAt(w, lang, k, times = 5) {
-  return w.accented.map((s0, i) => {
+export function stretchedAt(w, lang, k, style = 0) {
+  const parts = w.accented.map((s0, i) => {
     if (i !== k) return w.syl[i];
     const s = k === w.t ? s0 : w.syl[i];
     const chars = [...s];
@@ -137,8 +143,10 @@ export function stretchedAt(w, lang, k, times = 5) {
     if (v === undefined || v < 0) return s;
     const base = strip(chars[v]).toLowerCase();
     const mark = ACCENTED.test(chars[v]) ? chars[v] : (lang === 'ca' ? GRAVE_CA : ACUTE)[base] || chars[v];
-    return chars.slice(0, v).join('') + mark.repeat(times) + chars.slice(v + 1).join('');
-  }).join('');
+    const long = style === 0 ? mark.repeat(5) : style === 1 ? mark + base.repeat(4) : mark.repeat(3);
+    return chars.slice(0, v).join('') + long + chars.slice(v + 1).join('');
+  });
+  return style === 2 ? parts.join(', ') : parts.join('');
 }
 
 /**

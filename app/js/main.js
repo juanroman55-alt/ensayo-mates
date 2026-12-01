@@ -11,12 +11,13 @@ import { runCoreo } from './coreo.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { subjectById, gameById } from './cataleg.js';
 import { coverHtml, menuHtml, subjectHtml, settingsHtml, adultHtml } from './inici.js';
-import { t, setLang, DEFAULT_LANG } from './i18n.js';
+import { t, setLang, getLang, DEFAULT_LANG } from './i18n.js';
+import { parseWord, stretchedAt } from './acentos-logic.js';
 
 const app = document.getElementById('app');
 const homeBtn = document.getElementById('home');
 const RATES = [0.5, 0.6, 0.7, 0.85, 1];
-const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LANG, ...store.get('settings', {}) };
+const settings = { sound: true, read: false, size: 1, voice: 2, stretch: 0, lang: DEFAULT_LANG, ...store.get('settings', {}) };
 let active = null; // la pantalla o el juego actual: { onClick(b), dispose() }
 let inGame = false;
 let pendingReload = false;
@@ -164,6 +165,15 @@ app.addEventListener('click', (e) => {
       const el = document.getElementById('voice-status');
       if (el) el.textContent = voiceStatus();
     }, 3200);
+    return undefined;
+  }
+  if (d.stretch !== undefined) {
+    // Elegir de oído cómo alarga la voz la sílaba fuerte: suena el ejemplo con la manera elegida.
+    settings.stretch = +d.stretch;
+    applySettings();
+    goSettings();
+    const lang = getLang();
+    say(stretchedAt(parseWord('es-ce-na', lang), lang, 1, settings.stretch), lang, 0.5);
     return undefined;
   }
   if (d.log !== undefined) {
