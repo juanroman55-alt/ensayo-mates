@@ -86,7 +86,7 @@ export function runMcd(env) {
     const root = paint(frame(`<h1>${t('md2Title', n)}</h1><p class="text">${t('md2Instr', n)}</p>
       <div id="grid"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), `${t('md2Title', n)}. ${t('md2Instr', n)}`);
     const $ = (q) => root.querySelector(q);
-    const pairText = () => pairs(n).map(([x, y]) => (chosen.has(x) || chosen.has(y) || hint >= 3 ? `${x} × ${y}` : `${x} × ?`)).join(' · ');
+    const pairText = () => pairs(n).map(([x, y]) => (chosen.has(x) || chosen.has(y) || hint >= 3 ? `${x} × ${y}` : `${x} × ?`)).join('; ');
     const hintText = () => [t('mdMissH1'), t('mdMissH2', n, pairText()), t('mdMissH3')][hint - 1];
     function render() {
       $('#grid').innerHTML = `<div class="graella ${n > 24 ? 'petita' : ''}">${Array.from({ length: n }, (_, i) => i + 1).map((k) => {

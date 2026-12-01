@@ -183,13 +183,13 @@ export const calm = (text) => text.replace(/(?<!\p{L})\p{Lu}{2,}(?!\p{L})/gu, (m
 
 export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
-  start(chunks(calm(text)), lang, rate, null);
+  start(chunks(speakable(calm(text), lang)), lang, rate, null);
 }
 
 /** Dice un texto y, cuando termina, llama a `onDone`. */
 export function sayThen(text, lang = getLang(), onDone = null, rate = defaultRate) {
   if (!hasTTS || !text) { if (onDone) onDone(); return; }
-  start(chunks(calm(text)), lang, rate, onDone);
+  start(chunks(speakable(calm(text), lang)), lang, rate, onDone);
 }
 
 export function stop() {
@@ -197,4 +197,41 @@ export function stop() {
 }
 
 /** Texto plano de un fragmento HTML, para poder leerlo en voz alta. */
-export const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+/** Palabras para leer las matemáticas en voz alta, en cada idioma. */
+const MATH_WORDS = {
+  ca: { pow: 'elevat a', times: 'per', div: 'entre', eq: 'és igual a', ask: 'quant fa?', and: 'i',
+    mcm: 'mínim comú múltiple', mcd: 'màxim comú divisor', the: 'el', of: 'de' },
+  es: { pow: 'elevado a', times: 'por', div: 'entre', eq: 'es igual a', ask: '¿cuánto da?', and: 'y',
+    mcm: 'mínimo común múltiplo', mcd: 'máximo común divisor', the: 'el', of: 'de' },
+};
+
+/**
+ * Texto plano de un fragmento HTML, para leerlo en voz alta. Las potencias se leen enteras:
+ * 2<sup>2</sup> → «2 elevat a 2» (si no, la voz diría «2 2»).
+ */
+export const plain = (html) => {
+  const w = MATH_WORDS[getLang()] || MATH_WORDS.ca;
+  return html.replace(/<sup>\s*(\d+)\s*<\/sup>/g, ` ${w.pow} $1 `)
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+};
+
+/**
+ * Las matemáticas dichas con palabras: «mcm(12, 18) = 36» → «el mínim comú múltiple de 12 i 18 és igual a 36»;
+ * «12 : 2 = ?» → «12 entre 2, quant fa?»; «2 · 3» y «2 × 3» → «2 per 3»; 2² → «2 elevat a 2».
+ * Solo se tocan los signos entre números: el punto volat de «síl·laba» o de «Pista 1 · recorda» no cambia.
+ */
+export function speakable(text, lang = getLang()) {
+  const w = MATH_WORDS[lang] || MATH_WORDS.ca;
+  const sup = { '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
+  return text
+    .replace(/(\d)([²³⁴⁵])/g, (m, d, e) => `${d} ${w.pow} ${sup[e]}`)
+    .replace(/\b(mcm|mcd)\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/gi, (m, k, a, b) => `${w.the} ${w[k.toLowerCase()]} ${w.of} ${a} ${w.and} ${b}`)
+    .replace(/\bmcm\b/gi, w.mcm)
+    .replace(/\bmcd\b/gi, w.mcd)
+    .replace(/(\d)\s*[·×x]\s*(?=\d|\?)/g, `$1 ${w.times} `)
+    .replace(/(\d)\s+:\s+(?=\d)/g, `$1 ${w.div} `) // «12 : 2» (con espacios, como en clase); «fan 12: 1 × 12» no es una división
+    .replace(/\s*=\s*\?/g, `, ${w.ask}`)
+    .replace(/\s*=\s*/g, ` ${w.eq} `)
+    .replace(/\s+/g, ' ')
+    .trim();
+}

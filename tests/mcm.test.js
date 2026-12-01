@@ -45,3 +45,21 @@ test('una ronda: 2 parejas distintas, sin la de Aprèn, primero las de repaso', 
   }
   assert.ok(buildRound(2, { due: [[14, 21]] }).some((p) => p.join('-') === '14-21'));
 });
+
+test('la voz lee las matemáticas con palabras (potencias, mcm y mcd, signos)', async () => {
+  globalThis.window = globalThis.window || {};
+  const { speakable, plain } = await import('../app/js/voice.js');
+  const { setLang } = await import('../app/js/i18n.js');
+  setLang('ca');
+  assert.equal(plain('12 = 2<sup>2</sup> · 3'), '12 = 2 elevat a 2 · 3');
+  assert.equal(speakable(plain('12 = 2<sup>2</sup> · 3'), 'ca'), '12 és igual a 2 elevat a 2 per 3');
+  assert.equal(speakable('mcm(12, 18) = 36', 'ca'), 'el mínim comú múltiple de 12 i 18 és igual a 36');
+  assert.equal(speakable('mcd(12, 18) = 6', 'es'), 'el máximo común divisor de 12 y 18 es igual a 6');
+  assert.equal(speakable('12 : 2 = ? Escriu-ho amb el teclat.', 'ca'), '12 entre 2, quant fa? Escriu-ho amb el teclat.');
+  assert.equal(speakable('2 × 6 = 12', 'es'), '2 por 6 es igual a 12');
+  assert.equal(speakable("mcm: tots els factors, amb l'exponent més gran", 'ca'), "mínim comú múltiple: tots els factors, amb l'exponent més gran");
+  // lo que no son matemáticas no se toca
+  assert.equal(speakable('Pista 1 · recorda. La síl·laba forta.', 'ca'), 'Pista 1 · recorda. La síl·laba forta.');
+  assert.equal(speakable('Toca els números', 'ca'), 'Toca els números');
+  assert.equal(speakable('Parelles que fan 12: 1 × 12; 2 × 6', 'ca'), 'Parelles que fan 12: 1 per 12; 2 per 6');
+});
