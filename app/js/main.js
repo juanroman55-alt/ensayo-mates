@@ -1,22 +1,28 @@
+// Arranque y navegación: portada → asignaturas → asignatura (temas y juegos) → juego.
+// Las asignaturas de lengua fijan su idioma mientras se está dentro (catalán y castellano no se mezclan);
+// al volver al menú se recupera el idioma de los ajustes. El catálogo está en cataleg.js.
 import * as audio from './audio.js';
-import { say, stop, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
+import { say, stop, plain, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCercle } from './cercle.js';
 import { runUltima } from './ultima.js';
 import { runMapa } from './mapa.js';
 import { runCoreo } from './coreo.js';
 import { runAcentos, loadWords } from './acentos.js';
-import { APP_VERSION } from './version.js';
-import { t, setLang, getLang, LANGS, DEFAULT_LANG, DICTIONARIES } from './i18n.js';
+import { subjectById, gameById } from './cataleg.js';
+import { coverHtml, menuHtml, subjectHtml, settingsHtml, adultHtml } from './inici.js';
+import { t, setLang, DEFAULT_LANG } from './i18n.js';
 
 const app = document.getElementById('app');
 const homeBtn = document.getElementById('home');
 const RATES = [0.5, 0.6, 0.7, 0.85, 1];
 const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LANG, ...store.get('settings', {}) };
-let active = null;
+let active = null; // la pantalla o el juego actual: { onClick(b), dispose() }
+let inGame = false;
 let pendingReload = false;
 let firstTap = true;
 let token = 0; // para ignorar una carga de palabras que llega cuando ya se ha salido
+let headerBack = () => goMenu(); // botón "Inici" de la cabecera (solo lo usan los juegos con el estilo antiguo)
 
 function applyChrome() {
   document.title = t('appName');
@@ -27,132 +33,134 @@ function applyChrome() {
   homeBtn.textContent = t('homeBtn');
 }
 
+/** Idioma de la pantalla: el de la asignatura (si tiene) o el de los ajustes. */
+function useLang(lang) {
+  setLang(lang || settings.lang);
+  applyChrome();
+}
+
 function applySettings() {
-  setLang(settings.lang);
   document.documentElement.dataset.size = settings.size;
   audio.setEnabled(settings.sound);
   setRate(RATES[settings.voice] ?? 0.7);
   store.set('settings', settings);
-  applyChrome();
+  useLang(null);
 }
 
 function leave() {
   token += 1;
   if (active && active.dispose) active.dispose();
   active = null;
+  inGame = false;
   stop();
 }
 
-function home() {
+/** Pinta una pantalla de menú con el estilo del escenario. `onBack` es lo que hace su botón de volver. */
+function showScreen(html, { onBack = null, speech = '' } = {}) {
   if (pendingReload) { location.reload(); return; }
   leave();
+  document.body.classList.add('escena');
   homeBtn.hidden = true;
-  const learnDoneAc = store.get('learnDoneAc', false);
-  const other = LANGS.find((l) => l !== getLang());
-  app.innerHTML = `
-    <h2>${t('hMath')}</h2>
-    <div class="grid">
-      <button class="lvl" data-start="3"><b>${t('circle3')}</b><span>${t('circle3Desc')}</span></button>
-      <button class="lvl" data-start="9"><b>${t('circle9')}</b><span>${t('circle9Desc')}</span></button>
-      <button class="lvl" data-ultima><b>${t('lastDigit')}</b><span>${t('lastDigitDesc')}</span></button>
-      <button class="lvl" data-mapa><b>${t('mapa')}</b><span>${t('mapaDesc')}</span></button>
-      <button class="lvl" data-coreo><b>${t('coreo')}</b><span>${t('coreoDesc')}</span></button>
-    </div>
-    <h2>${t('hLang')}</h2>
-    <div class="grid">
-      <button class="lvl" data-acentos="compas"><b>${t('compas')}</b><span>${t('compasDesc')}</span></button>
-      <button class="lvl" data-acentos="cajones"><b>${t('cajones')}</b><span>${t('cajonesDesc')}</span></button>
-      <button class="lvl" data-acentos="tiara"><b>${t('tiara')}</b><span>${t('tiaraDesc')}</span></button>
-    </div>
-    ${learnDoneAc ? `<div class="row"><button class="soft" data-acentos="learn">${t('acLearnAgain')}</button></div>` : ''}
-    <div class="settings">
-      <button data-set="sound" aria-pressed="${settings.sound}">${t('setMusic', settings.sound)}</button>
-      <button data-set="read" aria-pressed="${settings.read}">${t('setRead', settings.read)}</button>
-      <button data-set="smaller" aria-label="${t('smaller')}">A−</button>
-      <button data-set="bigger" aria-label="${t('bigger')}">A+</button>
-      <button data-set="slower">${t('slower')}</button>
-      <button data-set="faster">${t('faster')}</button>
-      <button data-lang="${other}">${t('langBtn', DICTIONARIES[other].langName)}</button>
-      <button data-test>${t('testBtn')}</button>
-      <button data-adult>${t('adultBtn')}</button>
-    </div>
-    <p class="note" id="voice-status" aria-live="polite"></p>
-    <p class="note">${t('voiceTip')}</p>
-    <p class="note">${t('footer', APP_VERSION)}${hasTTS ? '' : t('noTTS')}</p>`;
+  app.innerHTML = html;
+  window.scrollTo(0, 0);
+  const spoken = plain(speech);
+  active = {
+    onClick: (b) => {
+      if (b.dataset.act === 'read') say(spoken);
+      else if (b.dataset.act === 'back' && onBack) onBack();
+    },
+    dispose() {},
+  };
+  if (settings.read && spoken) say(spoken);
 }
 
-function adultPanel() {
-  leave();
-  homeBtn.hidden = false;
-  const list = failureList();
-  app.innerHTML = `<h2>${t('adultTitle')}</h2>
-    <div class="card">
-      <p>${t('adultIntro')}</p>
-      ${list.length
-        ? `<table class="fails"><thead><tr><th>${t('thExercise')}</th><th>${t('thTimes')}</th></tr></thead><tbody>${list.map((f) => `<tr><td>${f.label}</td><td>${f.count}</td></tr>`).join('')}</tbody></table>`
-        : `<p><b>${t('adultNone')}</b></p>`}
-      <div class="row"><button data-clear ${list.length ? '' : 'disabled'}>${t('clearBtn')}</button></div>
-    </div>`;
+/* ---------------- pantallas ---------------- */
+function goCover() {
+  useLang(null);
+  showScreen(coverHtml(), { speech: `${t('appName')}. ${t('coverTag')}` });
 }
 
-async function startAcentos(mode) {
+function goMenu() {
+  useLang(null);
+  showScreen(menuHtml(), { onBack: goCover, speech: t('menuTitle') });
+}
+
+function goSubject(id) {
+  const s = subjectById(id);
+  if (!s) return goMenu();
+  useLang(s.lang);
+  return showScreen(subjectHtml(s, { learnAgain: store.get('learnDoneAc', false) }), { onBack: goMenu, speech: t(s.name) });
+}
+
+function goSettings(status = '') {
+  useLang(null);
+  showScreen(settingsHtml(settings, t('rateNames')[settings.voice], hasTTS), { onBack: goMenu, speech: t('settingsTitle') });
+  if (status) document.getElementById('voice-status').textContent = status;
+}
+
+function goAdult() {
+  useLang(null);
+  showScreen(adultHtml(failureList()), { onBack: () => goSettings() });
+}
+
+/* ---------------- juegos ---------------- */
+function startGame(id) {
+  const found = gameById(id);
+  if (!found) return;
+  const { subject, game } = found;
+  useLang(subject.lang);
   leave();
+  inGame = true;
+  const back = () => goSubject(subject.id);
+  homeBtn.hidden = true; // los juegos nuevos traen su propia barra con el botón de volver
+  if (game.kind === 'cercle') active = runCercle(game.arg, { app, settings, home: back });
+  else if (game.kind === 'ultima') active = runUltima({ app, settings, home: back });
+  else if (game.kind === 'mapa') active = runMapa({ app, settings, home: back });
+  else if (game.kind === 'coreo') active = runCoreo({ app, settings, home: back });
+  else if (game.kind === 'acentos') startAcentos(game.arg, subject, back);
+}
+
+/** Los juegos de acentos todavía tienen el estilo antiguo: usan la cabecera de la app para volver. */
+async function startAcentos(mode, subject, back) {
   const mine = token;
+  inGame = true;
+  document.body.classList.remove('escena');
+  headerBack = back;
   homeBtn.hidden = false;
   app.innerHTML = '<div class="card"><p class="q">…</p></div>';
   try {
     const words = await loadWords();
     if (mine !== token) return;
-    const lang = getLang();
-    active = runAcentos(mode, { app, settings, restart: () => startAcentos(mode) }, { lang, words: words[lang] });
+    const lang = subject.lang;
+    active = runAcentos(mode, { app, settings, restart: () => { leave(); useLang(lang); startAcentos(mode, subject, back); } }, { lang, words: words[lang] });
   } catch {
     if (mine !== token) return;
     app.innerHTML = `<div class="card"><p class="q">${t('acLoadFail')}</p></div>`;
   }
 }
 
-function startCoreo() {
-  leave();
-  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
-  active = runCoreo({ app, settings, home });
-}
-
-function startMapa() {
-  leave();
-  homeBtn.hidden = true; // el mapa trae su propia barra con el botón de volver
-  active = runMapa({ app, settings, home });
-}
-
-function startUltima() {
-  leave();
-  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
-  active = runUltima({ app, settings, home });
-}
-
-function startCercle(k) {
-  leave();
-  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
-  active = runCercle(k, { app, settings, home });
-}
-
+/* ---------------- toques ---------------- */
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (firstTap) { firstTap = false; holdSpeech(800); } // el primer toque activa el audio: que la voz espere
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
-  if (d.start) return startCercle(+d.start);
-  if (d.acentos) return startAcentos(d.acentos);
-  if (d.coreo !== undefined) return startCoreo();
-  if (d.mapa !== undefined) return startMapa();
-  if (d.ultima !== undefined) return startUltima();
-  if (d.adult !== undefined) return adultPanel();
+  if (d.nav === 'menu') return goMenu();
+  if (d.nav === 'settings') return goSettings();
+  if (d.nav === 'adult') return goAdult();
+  if (d.subject) return goSubject(d.subject);
+  if (d.game) return startGame(d.game);
+  if (d.learn) {
+    const s = subjectById(d.learn);
+    useLang(s.lang);
+    leave();
+    return startAcentos('learn', s, () => goSubject(s.id));
+  }
   if (d.lang) {
     settings.lang = d.lang;
     applySettings();
-    home();
-    document.getElementById('voice-status').textContent = '';
-    return;
+    return goSettings();
   }
   if (d.test !== undefined) {
     audio.melody([0, 2, 4, 5], 0.3);
@@ -162,11 +170,11 @@ app.addEventListener('click', (e) => {
       const el = document.getElementById('voice-status');
       if (el) el.textContent = voiceStatus();
     }, 3200);
-    return;
+    return undefined;
   }
   if (d.clear !== undefined) {
-    if (confirm(t('clearConfirm'))) { clearFailures(); adultPanel(); }
-    return;
+    if (confirm(t('clearConfirm'))) { clearFailures(); goAdult(); }
+    return undefined;
   }
   if (d.set) {
     if (d.set === 'sound' || d.set === 'read') settings[d.set] = !settings[d.set];
@@ -176,28 +184,26 @@ app.addEventListener('click', (e) => {
     if (d.set === 'faster') settings.voice = Math.min(RATES.length - 1, settings.voice + 1);
     const rateChanged = d.set === 'slower' || d.set === 'faster';
     applySettings();
-    home();
-    if (rateChanged) {
-      const name = t('rateNames')[settings.voice];
-      say(t('rateSay', name));
-      document.getElementById('voice-status').textContent = t('rateStatus', name);
-    }
-    return;
+    const name = t('rateNames')[settings.voice];
+    goSettings(rateChanged ? t('rateStatus', name) : '');
+    if (rateChanged) say(t('rateSay', name));
+    return undefined;
   }
   if (active) active.onClick(b);
+  return undefined;
 });
 
-homeBtn.addEventListener('click', home);
+homeBtn.addEventListener('click', () => headerBack());
 
 applySettings();
-home();
+goCover();
 
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
-  // Cuando llega una versión nueva, recarga: ya mismo si está en el inicio, o al volver a él.
+  // Cuando llega una versión nueva, recarga: ya mismo si no se está jugando, o al salir del juego.
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    if (active) pendingReload = true; else location.reload();
+    if (inGame) pendingReload = true; else location.reload();
   });
   navigator.serviceWorker.register('./sw.js').catch(() => { /* sin sw: funciona igual, solo sin offline */ });
 }

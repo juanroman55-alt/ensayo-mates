@@ -219,3 +219,48 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .linia{display:inline-block;align-self:flex-start;padding:4px 12px;border-radius:12px;font-weight:700;background:var(--c);color:#22142f;font-variant-numeric:tabular-nums}
 .linia.no{background:none;color:var(--apagat);font-weight:500;padding-left:0}
 @keyframes encen{from{transform:scale(.85);opacity:.3}to{transform:none;opacity:1}}
+
+/* ---------- portada ---------- */
+.portada .contingut{align-items:center;text-align:center;gap:10px}
+.costat.ample{width:30px}
+.escena-portada{display:block;width:100%;max-width:440px;height:auto;overflow:visible;margin-top:-6px}
+.pantalla .logo{font-size:3.6em;font-weight:800;letter-spacing:.05em;line-height:1;margin:0;color:var(--text);
+  text-shadow:0 0 22px rgba(255,95,168,.6),0 0 44px rgba(79,216,255,.4)}
+.lema{font-size:1.05em;font-weight:600;color:var(--focus);margin:0}
+.portada .boto{max-width:420px}
+.llum-n{animation:titil 3.2s ease-in-out infinite}
+@keyframes titil{0%,100%{opacity:.45}50%{opacity:1}}
+.ballant{transform-origin:195px 386px;animation:balanceig 4.5s ease-in-out infinite}
+@keyframes balanceig{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+
+/* ---------- menú de asignaturas y pantalla de cada asignatura ---------- */
+.llista-gran{display:flex;flex-direction:column;gap:12px}
+.assignatura,.joc{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:16px 18px;text-align:left;
+  border-radius:22px;border:1px solid var(--vora);background:var(--panell)}
+.assignatura .signe{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:18px;
+  background:var(--c);color:#22142f;font-size:1.7em;font-weight:800;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.nom{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nom b{font-size:1.1em}
+.nom small{font-size:.8em;line-height:1.35;color:var(--suau)}
+.fletxa{font-size:1.8em;line-height:1;color:var(--apagat)}
+.joc .punt{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.tema{display:flex;flex-direction:column;gap:12px}
+.tema h2{margin:8px 0 0;font-size:.85em;letter-spacing:.12em;text-transform:uppercase;color:var(--focus)}
+.signe-titol{display:inline-grid;place-items:center;width:1.4em;height:1.4em;margin-right:12px;vertical-align:middle;
+  border-radius:12px;background:var(--c);color:#22142f;font-size:.9em}
+
+/* ---------- ajustes y panel del adulto ---------- */
+.ajustos{display:flex;flex-direction:column;padding:4px 16px;border-radius:22px;border:1px solid var(--vora);background:var(--panell)}
+.ajust{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 0;border-top:1px solid var(--vora)}
+.ajust:first-child{border-top:0}
+.ajust .etiq{flex:1 1 140px;font-size:.95em;line-height:1.35}
+.ajust-c{display:flex;flex-wrap:wrap;gap:8px}
+.interruptor{min-width:74px;height:46px;border-radius:999px;border:1px solid var(--vora);background:rgba(255,255,255,.08);font-weight:700}
+.interruptor[aria-pressed="true"]{background:var(--be);border-color:var(--be);color:#22142f}
+.petit{min-width:50px;height:46px;border-radius:14px;border:1px solid var(--vora);background:var(--panell);font-weight:700}
+.petit.ample{padding:0 14px}
+.petit[aria-pressed="true"]{background:var(--or);border-color:var(--or);color:#22142f}
+.taula-adult{width:100%;border-collapse:collapse;font-size:.9em}
+.taula-adult th,.taula-adult td{padding:10px 6px;text-align:left;border-bottom:1px solid var(--vora)}
+.taula-adult th{font-weight:600;color:var(--apagat)}
+.taula-adult th:last-child,.taula-adult td:last-child{text-align:right}

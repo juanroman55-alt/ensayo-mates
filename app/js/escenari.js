@@ -13,7 +13,7 @@ export const CAST = ['var(--c3)', 'var(--c9)', 'var(--c5)', 'var(--c2)', 'var(--
 
 // La bailarina se dibuja una vez por pantalla y se reutiliza con <use href="#ballarina">.
 // Sus pies están al 96 % de la altura: así se la puede "apoyar" en un punto del suelo.
-const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+export const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="ballarina" viewBox="0 0 60 100">
 <path d="M25 27 Q13 14 24.5 3.5 M35 27 Q47 14 35.5 3.5" stroke="var(--pell)" stroke-width="3" fill="none" stroke-linecap="round"/>
 <circle cx="35.5" cy="7.5" r="3.6" fill="var(--pell)"/>

@@ -265,3 +265,30 @@ test('repaso (Leitner): lo acertado a la primera no vuelve; lo fallado o con pis
   assert.deepEqual(dueDetail(3, 9).map((d) => d.n), [14]);
   delete globalThis.localStorage;
 });
+
+test('catálogo: cada asignatura, tema y juego tiene sus textos en los dos idiomas y un tipo de juego conocido', async () => {
+  const { SUBJECTS, KINDS, gameById, subjectById } = await import('../app/js/cataleg.js');
+  const { DICTIONARIES } = await import('../app/js/i18n.js');
+  const ids = new Set();
+  for (const s of SUBJECTS) {
+    assert.ok([null, 'ca', 'es'].includes(s.lang), `${s.id}: idioma raro`);
+    assert.equal(subjectById(s.id), s);
+    for (const key of [s.name, ...s.topics.map((tp) => tp.name)]) {
+      for (const l of ['ca', 'es']) assert.ok(key in DICTIONARIES[l], `${l}: falta "${key}"`);
+    }
+    assert.ok(s.topics.length > 0, `${s.id}: sin temas`);
+    for (const tp of s.topics) {
+      assert.ok(tp.games.length > 0, `${tp.id}: sin juegos`);
+      for (const g of tp.games) {
+        assert.ok(!ids.has(g.id), `juego repetido: ${g.id}`);
+        ids.add(g.id);
+        assert.ok(KINDS.includes(g.kind), `${g.id}: tipo desconocido ${g.kind}`);
+        for (const l of ['ca', 'es']) for (const key of [g.name, g.desc]) assert.ok(key in DICTIONARIES[l], `${l}: falta "${key}"`);
+        assert.equal(gameById(g.id).game, g);
+      }
+    }
+  }
+  // las asignaturas de lengua van en su idioma: así catalán y castellano no se mezclan
+  assert.equal(subjectById('cat').lang, 'ca');
+  assert.equal(subjectById('cas').lang, 'es');
+});
