@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Guía de Oli</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700;800&display=swap">
+<style>
+/* Guía para la familia. Colores de la app (escenario de noche, oro de foco, colores de las bailarinas) sobre fondo claro
+   para leer e imprimir bien. Para añadir un tema nuevo: copia un <article class="tema-card"> en «Lo que hay ahora»
+   (la lista para probar lo recoge sola) y, si es una asignatura nueva, un bloque <section class="asig">. */
+:root{
+  --bg:#fbf7f2;--ink:#221a26;--soft:#665a6b;--card:#ffffff;--line:#e8dde3;
+  --nit:#120c1c;--vellut:#2a1a3c;--telo:#8a1b2d;--or:#e8a33a;--orsoft:#fdf1da;
+  --be:#1d7a52;--besoft:#e2f5ec;--pista:#9a560c;--pistasoft:#fdeedd;
+  --c2:#1f9bd1;--c3:#e2448c;--c5:#e08a1e;--c9:#7b5ce0;--c10:#1fa77a;
+  --onnit:#f6effa;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17111d;--ink:#f4ecf6;--soft:#c3b6c9;--card:#231a2c;--line:#3e3049;
+  --orsoft:#3f3019;--be:#6fd8a8;--besoft:#183329;--pista:#f3b46a;--pistasoft:#3b2a18;
+  --c2:#4fd8ff;--c3:#ff5fa8;--c5:#ffb054;--c9:#a68bff;--c10:#5fe0b0;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17111d;--ink:#f4ecf6;--soft:#c3b6c9;--card:#231a2c;--line:#3e3049;
+  --orsoft:#3f3019;--be:#6fd8a8;--besoft:#183329;--pista:#f3b46a;--pistasoft:#3b2a18;
+  --c2:#4fd8ff;--c3:#ff5fa8;--c5:#ffb054;--c9:#a68bff;--c10:#5fe0b0;color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 Lexend,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;overflow-x:clip}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+p{margin:0 0 .8em}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;padding:10px 16px;min-height:48px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---------- cabecera: el escenario ---------- */
+.hero{position:relative;overflow:hidden;color:var(--onnit);background:radial-gradient(90% 70% at 50% 0,#3a2556,var(--nit) 70%);
+  margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 30px);padding-bottom:40px}
+.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:16px;background:radial-gradient(circle at 12px 0,var(--telo) 11px,transparent 12px) 0 0/24px 16px repeat-x}
+.hero-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.hero .kicker{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#ffd27a;margin-bottom:6px;font-weight:600}
+.hero h1{font-size:clamp(46px,11vw,78px);font-weight:800;letter-spacing:.01em}
+.hero h1 .i{position:relative}
+.hero p.lead{font-size:clamp(18px,3.4vw,22px);max-width:30em;margin:12px 0 22px;opacity:.95}
+.hero-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.hero a.open{display:inline-block;background:var(--or);color:#22142f;font-weight:700;text-decoration:none;border-radius:16px;padding:14px 22px}
+.url{font-size:15px;opacity:.85;word-break:break-all}
+.copy{background:transparent;color:var(--onnit);box-shadow:0 0 0 2px #ffffff55 inset;min-height:44px;padding:6px 14px;font-size:15px}
+.hero-art{width:150px}
+@media (max-width:620px){.hero-in{grid-template-columns:minmax(0,1fr)}.hero-art{display:none}}
+
+/* ---------- pestañas ---------- */
+.tabs{display:flex;gap:8px;padding-top:28px;flex-wrap:wrap}
+.tab{font-weight:600;padding:10px 18px}
+.tab[aria-selected="true"]{background:var(--nit);color:#fff;box-shadow:0 0 0 2px var(--or) inset}
+.view{padding-top:6px;padding-bottom:70px}
+.view[hidden]{display:none}
+section.blk{margin-top:48px}
+section.blk>h2{font-size:clamp(25px,5vw,33px);margin-bottom:6px}
+section.blk>.sub{color:var(--soft);margin-bottom:20px;max-width:38em}
+.num-sec{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--nit);color:#ffd27a;font-size:18px;font-weight:700;margin-right:10px;vertical-align:4px}
+.note{background:var(--orsoft);border-radius:16px;padding:14px 16px;margin-top:16px;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 0 0 2px var(--line) inset}
+
+/* ---------- instalación ---------- */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;counter-reset:s;padding:0;margin:0;list-style:none}
+.steps li{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 0 0 2px var(--line) inset;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--nit);color:#ffd27a;font-weight:700;margin-bottom:10px}
+.steps b{display:block;margin-bottom:4px}
+.steps svg{width:100%;max-width:230px;height:auto;display:block;margin:12px 0 0}
+
+/* ---------- mapa de la app ---------- */
+.mapa-app{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+.nivell{background:var(--card);border-radius:20px;padding:16px 14px;box-shadow:0 0 0 2px var(--line) inset;position:relative}
+.nivell .n{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--pista);font-weight:700}
+.nivell h3{font-size:20px;margin:4px 0 8px}
+.nivell ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.nivell li{border-radius:12px;padding:6px 10px;background:var(--bg);box-shadow:0 0 0 1.5px var(--line) inset;display:flex;gap:8px;align-items:center}
+.nivell li.futur{box-shadow:0 0 0 1.5px var(--soft) inset;border:0;background:none;color:var(--soft);outline:2px dashed var(--line);outline-offset:-2px;font-style:italic}
+.nivell li i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+.nivell:not(:last-child)::after{content:"›";position:absolute;right:-11px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--or);color:#22142f;display:grid;place-items:center;font-weight:800;line-height:1;z-index:1}
+@media (max-width:760px){.mapa-app{grid-template-columns:minmax(0,1fr)}.nivell:not(:last-child)::after{right:50%;top:auto;bottom:-15px;transform:translateX(50%) rotate(90deg)}}
+
+/* ---------- las tres partes de cada tema ---------- */
+.tres{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:28px;align-items:center}
+@media (max-width:720px){.tres{grid-template-columns:minmax(0,1fr)}}
+.part-ex{display:grid;gap:12px}
+.part-ex .pe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 0 0 2px var(--line) inset}
+.part-ex .pe .bola{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--nit);color:#ffd27a}
+.part-ex .pe b{display:block;font-size:19px}
+.part-ex .pe span{color:var(--soft);font-size:16px}
+
+/* ---------- pantalla de móvil dibujada (estilo de la app: escenario de noche) ---------- */
+.phone{width:min(100%,280px);margin:0 auto;background:radial-gradient(80% 50% at 50% 0,#2d1d44,var(--nit) 75%);color:var(--onnit);
+  border:9px solid #2b2230;border-radius:36px;padding:16px 14px 18px;box-shadow:0 16px 34px #00000038;font-size:13px;line-height:1.35;position:relative}
+.phone::before{content:"";position:absolute;inset:-1px 0 auto 0;height:9px;border-radius:26px 26px 0 0;background:radial-gradient(circle at 6px 0,#8a1b2d 5px,transparent 6px) 0 0/12px 9px repeat-x}
+.m-top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.m-round{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:12px}
+.m-dots{display:flex;gap:4px}.m-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.2)}.m-dots i.on{background:#ffd27a}.m-dots i.ara{background:#fff;box-shadow:0 0 6px #fff}
+.m-kick{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#ffd27a;font-weight:700}
+.m-h{font-size:17px;font-weight:700;margin:2px 0 6px;line-height:1.2}
+.m-t{font-size:11px;color:#cdbfd8;margin:0 0 8px}
+.m-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.m-parts div{border-radius:12px;padding:8px 6px;background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;font-size:11px;font-weight:700}
+.m-parts div small{display:block;font-weight:400;color:#bfb2ca;font-size:9px}
+.m-parts div.ara{box-shadow:0 0 0 1.5px #f2b544 inset;background:rgba(242,181,68,.14)}
+.m-parts span{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.12);font-size:9px;margin-bottom:4px}
+.m-parts .ara span{background:#f2b544;color:#22142f}
+.m-btn{margin-top:10px;text-align:center;border-radius:12px;padding:8px;background:#f2b544;color:#22142f;font-weight:700;font-size:12px}
+.m-btn.sec{background:rgba(255,255,255,.07);color:var(--onnit);box-shadow:0 0 0 1px rgba(255,255,255,.15) inset;font-weight:600}
+.m-cast{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
+.m-cast svg{width:30px;height:50px}
+.m-sils{display:flex;justify-content:center;gap:6px;align-items:flex-end;margin:6px 0}
+.m-sil{display:flex;flex-direction:column;align-items:center;gap:3px}
+.m-sil svg{width:30px;height:50px}
+.m-sil b{font-size:15px;padding:1px 7px;border-radius:8px;background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+.m-sil.fort svg{transform:translateY(-7px) scale(1.12);filter:drop-shadow(0 0 7px rgba(255,210,122,.8))}
+.m-sil.fort b{box-shadow:0 0 0 1.5px #f2b544 inset}
+.m-bub{border-radius:12px;padding:7px 9px;background:rgba(79,216,255,.1);box-shadow:0 0 0 1px rgba(79,216,255,.45) inset;text-align:center;font-size:11px}
+.m-bub b{color:#ffd27a;font-size:14px}
+.m-pista{margin-top:8px;border-radius:12px;padding:8px 10px;background:rgba(242,181,68,.13);box-shadow:0 0 0 1px rgba(242,181,68,.45) inset;font-size:11px}
+.m-pista em{display:inline-block;font-style:normal;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;background:#f2b544;color:#22142f;border-radius:99px;padding:1px 8px;margin-bottom:4px}
+.m-ok{margin-top:8px;border-radius:12px;padding:8px 10px;background:rgba(95,224,176,.12);box-shadow:0 0 0 1px rgba(95,224,176,.45) inset;font-size:11px}
+.m-ok b{color:#5fe0b0}
+.cap{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
+
+/* ---------- catálogo: asignaturas, temas y juegos ---------- */
+.asig{margin-top:26px}
+.asig-h{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.signe{width:52px;height:52px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;background:var(--c)}
+.asig-h h3{font-size:clamp(22px,4.6vw,28px)}
+.asig-h small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.tema-card{background:var(--card);border-radius:24px;padding:22px;box-shadow:0 0 0 2px var(--line) inset;margin-top:14px}
+.tema-card .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pista);background:var(--pistasoft);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.tema-card h4{font-size:clamp(20px,4.2vw,24px);margin:0 0 6px}
+.tema-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,270px);gap:24px;align-items:start}
+@media (max-width:720px){.tema-in{grid-template-columns:minmax(0,1fr)}}
+.jocs{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.jocs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border-radius:14px;padding:10px 12px;background:var(--bg)}
+.jocs li i{width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--c)}
+.jocs b{display:block}
+.jocs span{color:var(--soft);font-size:16px}
+.try{margin-top:12px;font-size:16px;background:var(--orsoft);border-radius:14px;padding:10px 14px}
+.proxim{margin-top:22px;border-radius:24px;padding:20px 22px;border:2px dashed var(--line);color:var(--soft)}
+.proxim b{color:var(--ink)}
+
+/* ---------- principios ---------- */
+.pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.pill{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 0 0 2px var(--line) inset}
+.pill b{display:block;font-size:17px}
+.pill span{font-size:16px;color:var(--soft)}
+
+/* ---------- escalera de pistas ---------- */
+.ladder{display:grid;gap:12px}
+.rung{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 0 0 2px var(--line) inset}
+.rung .lv{display:flex;gap:4px;align-items:flex-end;height:46px}
+.rung .lv i{width:12px;border-radius:3px;background:var(--line)}
+.rung .lv i.on{background:var(--or)}
+.rung b{display:block}
+.rung span{color:var(--soft);font-size:16px}
+.rung em{display:block;margin-top:6px;font-style:normal;font-size:15px;background:var(--pistasoft);border-radius:10px;padding:6px 10px}
+
+/* ---------- sí / mejor evitar ---------- */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.do,.dont{border-radius:20px;padding:18px 20px}
+.do{background:var(--besoft)}.dont{background:var(--pistasoft)}
+.do h3{color:var(--be)}.dont h3{color:var(--pista)}
+.do ul,.dont ul{list-style:none;padding:0;margin:10px 0 0}
+.do li,.dont li{padding-left:1.7em;position:relative;margin:8px 0}
+.do li::before{content:"✓";position:absolute;left:0;color:var(--be);font-weight:700}
+.dont li::before{content:"✕";position:absolute;left:0;color:var(--pista);font-weight:700}
+.say-this{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.say-this q{display:block;background:var(--card);border-radius:16px;padding:12px 16px;box-shadow:0 0 0 2px var(--line) inset;font-size:17px;quotes:"«" "»"}
+
+/* ---------- ajustes ---------- */
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
+.setgrid>div{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 0 0 2px var(--line) inset;font-size:16px}
+.setgrid b{display:block;margin-bottom:2px;font-size:17px}
+.setgrid i{display:block;font-style:normal;font-size:13px;color:var(--pista);font-weight:600;margin-bottom:4px}
+
+/* ---------- ayuda ---------- */
+details{background:var(--card);border-radius:18px;box-shadow:0 0 0 2px var(--line) inset;margin-top:10px}
+summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.3em;line-height:1;color:var(--pista)}
+details[open] summary::after{content:"–"}
+details .in{padding:0 18px 16px;font-size:17px}
+
+/* ---------- lista para probar ---------- */
+.chk-intro{background:var(--orsoft);border-radius:20px;padding:18px 20px;margin-top:22px}
+.cl{background:var(--card);border-radius:22px;padding:20px 22px;margin-top:18px;box-shadow:0 0 0 2px var(--line) inset}
+.cl h2{font-size:clamp(21px,4.5vw,26px);margin-bottom:4px}
+.cl .sub{color:var(--soft);font-size:16px;margin-bottom:10px}
+.ck{display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.ck:first-of-type{border-top:0}
+.ck input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--telo);flex:none}
+.ck span{flex:1}
+.ck small{display:block;color:var(--soft);font-size:15px;line-height:1.4;margin-top:2px}
+.temes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.temes button[aria-pressed="true"]{background:var(--nit);color:#fff;box-shadow:0 0 0 2px var(--or) inset}
+.q{margin-top:18px}
+.q label{display:block;font-weight:600;margin-bottom:6px}
+.q small{display:block;color:var(--soft);font-weight:400;font-size:15px}
+textarea{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;line-height:1.5;min-height:84px;resize:vertical}
+.mood{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.mood button[aria-pressed="true"]{background:var(--or);color:#22142f;box-shadow:0 0 0 3px var(--ink);font-weight:700}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.primary{background:var(--nit);color:#fff;box-shadow:0 0 0 2px var(--or) inset;font-weight:600}
+#summary{font-size:15px;line-height:1.55;min-height:160px;white-space:pre-wrap;margin-top:12px}
+.msg{color:var(--be);font-weight:600;min-height:1.6em;margin-top:8px}
+.progress-line{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--soft);font-size:16px}
+.progress-line .bar{flex:1;height:10px;border-radius:8px;background:var(--line);overflow:hidden}
+.progress-line .bar i{display:block;height:100%;background:var(--or);transition:width .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@media print{
+  @page{size:A4;margin:12mm}
+  :root{color-scheme:light}
+  body{font-size:15px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tabs,.copy,.actions,.msg,#summary,#c-resumen{display:none!important}
+  .view[hidden]{display:block!important}
+  #v-prueba{break-before:page}
+  .tema-card,.rung,.steps li,.pill,.cl,.do,.dont,details,.setgrid>div,.say-this q,.nivell,.part-ex .pe,.tres{break-inside:avoid}
+  section.blk{margin-top:28px}
+  .view{padding-bottom:10px}
+  summary::after{display:none}
+  details .in{display:block!important}
+  textarea{min-height:60px;border:1.5px solid #bbb;background:#fff}
+}
+</style>
+</head>
+<body>
+<noscript><p style="margin:0;padding:10px 16px;background:#fdf1da;color:#221a26;font:16px/1.5 system-ui,sans-serif">Este archivo se ve mejor abierto en un navegador (Safari, Chrome…). En la vista previa de WhatsApp o del correo faltan las partes interactivas.</p></noscript>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- la bailarina de la app: el tutú toma el color de `color` -->
+    <symbol id="ballarina" viewBox="0 0 60 100">
+      <path d="M25 27 Q13 14 24.5 3.5 M35 27 Q47 14 35.5 3.5" stroke="#f3e6f7" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="35.5" cy="7.5" r="3.6" fill="#f3e6f7"/>
+      <circle cx="30" cy="14.5" r="7" fill="#f3e6f7"/>
+      <path d="M27 51 L25.8 80 L26.6 96 M33 51 L34.2 80 L33.4 96" stroke="#f3e6f7" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M24.5 25 Q30 21.5 35.5 25 L33.6 46 L26.4 46 Z" fill="currentColor"/>
+      <path d="M5 48 Q17 40 30 41.5 Q43 40 55 48 Q49 53.5 42.5 51 Q36.5 55.5 30 52.5 Q23.5 55.5 17.5 51 Q11 53.5 5 48 Z" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <div class="kicker">Guía para la familia</div>
+      <h1>Oli</h1>
+      <p class="lead">Juegos cortos para practicar en casa lo que está dando en clase, con música y ballet. Empieza con matemáticas y lengua, y <b>irá creciendo</b> con nuevas asignaturas y temas. Sin reloj, sin vidas y sin que nadie la juzgue.</p>
+      <div class="hero-row">
+        <a class="open" href="https://juanroman55-alt.github.io/ensayo-mates/" target="_blank" rel="noopener">Abrir la app</a>
+        <span class="url">juanroman55-alt.github.io/ensayo-mates</span>
+        <button class="copy" id="copyurl" type="button">Copiar enlace</button>
+      </div>
+    </div>
+    <svg class="hero-art" viewBox="0 0 160 200" aria-hidden="true">
+      <polygon points="60,0 100,0 140,175 20,175" fill="#ffe2a0" opacity=".18"/>
+      <ellipse cx="80" cy="176" rx="62" ry="12" fill="#ffd27a" opacity=".3"/>
+      <use href="#ballarina" x="44" y="40" width="72" height="136" style="color:#ff5fa8"/>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs" role="tablist" aria-label="Contenido">
+    <button class="tab" role="tab" id="t-guia" aria-controls="v-guia" aria-selected="true" type="button">Guía</button>
+    <button class="tab" role="tab" id="t-prueba" aria-controls="v-prueba" aria-selected="false" type="button">Lista para probar con ella</button>
+  </div>
+
+  <!-- ================= GUÍA ================= -->
+  <div class="view" id="v-guia" role="tabpanel" aria-labelledby="t-guia">
+
+    <section class="blk">
+      <h2><span class="num-sec">1</span>Ponerla en el iPhone o el iPad</h2>
+      <p class="sub">Se hace una sola vez, en dos minutos. No se descarga nada de la App Store, no pide cuentas ni datos y funciona sin conexión.</p>
+      <ol class="steps">
+        <li>
+          <b>Abre el enlace en Safari</b>
+          Tiene que ser Safari, no Chrome. Toca «Abrir la app» arriba.
+          <svg viewBox="0 0 230 70" role="img" aria-label="Barra de Safari con la dirección de la app">
+            <rect x="2" y="14" width="226" height="42" rx="21" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>
+            <circle cx="28" cy="35" r="8" fill="none" stroke="var(--soft)" stroke-width="2"/>
+            <text x="46" y="40" font-size="13" fill="var(--ink)" font-family="Lexend,system-ui,sans-serif">juanroman55-alt.github.io</text>
+          </svg>
+        </li>
+        <li>
+          <b>Compartir › «Añadir a pantalla de inicio»</b>
+          Toca el cuadrado con la flecha hacia arriba y baja hasta esa opción.
+          <svg viewBox="0 0 230 70" role="img" aria-label="Icono de compartir de Safari: un cuadrado con una flecha hacia arriba">
+            <rect x="86" y="8" width="58" height="54" rx="14" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/>
+            <path d="M115 44V20M106 28l9-9 9 9" fill="none" stroke="var(--c2)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M103 34h-5a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h34a2 2 0 0 0 2-2V36a2 2 0 0 0-2-2h-5" fill="none" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </li>
+        <li>
+          <b>Ya tiene su icono: «Oli»</b>
+          La bailarina bajo los focos. Ábrela siempre desde ahí, no desde Safari.
+          <svg viewBox="0 0 230 70" role="img" aria-label="Icono de la app: una bailarina bajo tres focos y la palabra Oli">
+            <rect x="85" y="2" width="62" height="62" rx="15" fill="#120c1c"/>
+            <polygon points="88,2 96,2 122,44 108,44" fill="#ff5fa8" opacity=".35"/>
+            <polygon points="136,2 144,2 124,44 110,44" fill="#4fd8ff" opacity=".3"/>
+            <use href="#ballarina" x="106" y="8" width="20" height="36" style="color:#ff5fa8"/>
+            <text x="114" y="59" font-size="14" font-weight="800" text-anchor="middle" fill="#f8f1fb" font-family="Lexend,system-ui,sans-serif">Oli</text>
+            <circle cx="123" cy="47" r="2.6" fill="#ffd27a"/>
+          </svg>
+        </li>
+      </ol>
+      <div class="note"><b>Si ya la teníais instalada con el nombre «Assaig»:</b> mantén pulsado el icono viejo, bórralo y vuelve a añadirla con estos tres pasos. Así sale el icono nuevo. Lo que había practicado no se pierde.</div>
+      <div class="note"><b>Para que hable en catalán.</b> La voz catalana se descarga una vez: <i>Ajustes › Accesibilidad › Contenido leído › Voces › Català</i>. Si no suena nada, quita el modo silencio (el interruptor lateral) y sube el volumen.</div>
+      <div class="note"><b>Se actualiza sola.</b> Cuando hay temas nuevos, basta con abrirla con conexión: la próxima vez que la abra ya estarán. No hay que reinstalar nada.</div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">2</span>Cómo está organizada</h2>
+      <p class="sub">Como un teatro con varias salas. Siempre se baja por los mismos cuatro escalones, y con el botón de volver (arriba a la izquierda) se sube uno.</p>
+      <div class="mapa-app">
+        <div class="nivell"><div class="n">Portada</div><h3>Oli</h3><ul><li>Un botón para entrar</li></ul></div>
+        <div class="nivell"><div class="n">Asignaturas</div><h3>¿Qué ensayamos hoy?</h3>
+          <ul><li style="--c:var(--c2)"><i></i>Matemàtiques</li><li style="--c:var(--c3)"><i></i>Llengua catalana</li><li style="--c:var(--c5)"><i></i>Lengua castellana</li><li class="futur">las que vengan…</li></ul></div>
+        <div class="nivell"><div class="n">Temas</div><h3>Lo que dan en clase</h3>
+          <ul><li style="--c:var(--c9)"><i></i>Divisibilitat</li><li style="--c:var(--c3)"><i></i>Els accents</li><li class="futur">más temas…</li></ul></div>
+        <div class="nivell"><div class="n">Juego</div><h3>Aprende · Practica · Repasa</h3><ul><li>Siempre las mismas tres partes</li></ul></div>
+      </div>
+      <div class="note"><b>Cada asignatura habla en su idioma.</b> Dentro de Llengua catalana todo está en catalán y dentro de Lengua castellana, en castellano, para no mezclar reglas que se parecen pero no son iguales (<i>lápiz</i> lleva tilde; <i>llapis</i>, no). Matemáticas va en catalán, como sus clases; se puede cambiar en Ajustes.</div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">3</span>Cada tema, en tres partes</h2>
+      <p class="sub">Es la misma estructura en todos los temas, también en los que se añadan más adelante. Si sabe usar uno, sabe usarlos todos.</p>
+      <div class="tres">
+        <div>
+          <div class="phone" role="img" aria-label="Pantalla de un tema: tres bailarinas y los botones Aprèn, Practica y Repassa">
+            <div class="m-top"><span class="m-round">‹</span><span class="m-round">🔊</span></div>
+            <div class="m-cast"><svg style="color:#ff5fa8"><use href="#ballarina"/></svg><svg style="color:#4fd8ff"><use href="#ballarina"/></svg><svg style="color:#a68bff"><use href="#ballarina"/></svg></div>
+            <div class="m-kick">Llengua catalana · accents</div>
+            <div class="m-h">Accents a escena</div>
+            <div class="m-parts"><div class="ara"><span>1</span>Aprèn<small>4 escenes</small></div><div><span>2</span>Practica<small>3 jocs</small></div><div><span>3</span>Repassa<small>2 pendents</small></div></div>
+            <div class="m-btn">Comença l'assaig</div>
+          </div>
+          <div class="cap">La parte que toca hacer brilla en dorado</div>
+        </div>
+        <div class="part-ex">
+          <div class="pe"><span class="bola">1</span><div><b>Aprèn · Aprende</b><span>Tres o cuatro escenas muy visuales en las que ella toca, mueve y descubre la regla. Primero lo concreto (bailarinas, pasos, filas) y la regla al final. Se hace la primera vez y se puede repetir cuando quiera.</span></div></div>
+          <div class="pe"><span class="bola">2</span><div><b>Practica</b><span>Rondas cortas de ejercicios de verdad (6 a 8). Cada acierto añade una nota a su melodía, que puede escuchar al final.</span></div></div>
+          <div class="pe"><span class="bola">3</span><div><b>Repassa · Repasa</b><span>Lo que le costó vuelve otro día, con calma, hasta que lo acierta a la primera. El número de «pendientes» indica cuántos le esperan.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">4</span>Cómo es una sesión</h2>
+      <p class="sub">Está pensada para que practique a gusto. Todo lo que se lee se puede escuchar con el altavoz de arriba a la derecha.</p>
+      <div class="pills">
+        <div class="pill"><b>5 a 10 minutos</b><span>Un tema, una ronda. Al final propone una pausa.</span></div>
+        <div class="pill"><b>Sin reloj</b><span>Nada corre: puede pensar todo lo que quiera.</span></div>
+        <div class="pill"><b>Sin vidas ni castigos</b><span>Fallar no quita nada: abre una pista.</span></div>
+        <div class="pill"><b>Una cosa por pantalla</b><span>Un solo objetivo cada vez, con letra grande.</span></div>
+        <div class="pill"><b>Todo se escucha</b><span>Pero nada depende solo de la voz: todo se ve.</span></div>
+        <div class="pill"><b>Todo queda en el móvil</b><span>Sin cuentas, sin anuncios, sin enviar datos.</span></div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">5</span>Las pistas: tres peldaños</h2>
+      <p class="sub">En todos los juegos, cuando se equivoca aparece una pista, y puede pedir otra. Ninguna resuelve el ejercicio por ella: siempre es ella quien da la respuesta.</p>
+      <div class="ladder">
+        <div class="rung"><div class="lv" aria-hidden="true"><i class="on" style="height:33%"></i><i style="height:66%"></i><i style="height:100%"></i></div>
+          <div><b>Pista 1 · recordar</b><span>Le recuerda la regla con pocas palabras.</span><em>«Compta des del final: l'última ballarina és l'1, la del costat el 2…»</em></div></div>
+        <div class="rung"><div class="lv" aria-hidden="true"><i class="on" style="height:33%"></i><i class="on" style="height:66%"></i><i style="height:100%"></i></div>
+          <div><b>Pista 2 · guiar</b><span>Le muestra el camino paso a paso, con algo visual (números debajo, bailarinas en grupos…).</span><em>«Ja tens els números a sota. Quin número té la que és amunt?»</em></div></div>
+        <div class="rung"><div class="lv" aria-hidden="true"><i class="on" style="height:33%"></i><i class="on" style="height:66%"></i><i class="on" style="height:100%"></i></div>
+          <div><b>Pista 3 · casi</b><span>Señala dónde mirar: lo correcto brilla, pero tiene que tocarlo ella.</span><em>«Mira la marca que brilla.»</em></div></div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">6</span>Lo que hay ahora</h2>
+      <p class="sub">Esta lista irá creciendo. Cuando aparezca un tema nuevo, la entrada será igual que estas: qué se aprende, a qué se juega y qué conviene probar.</p>
+
+      <!-- ===== Matemàtiques ===== -->
+      <section class="asig">
+        <div class="asig-h"><span class="signe" style="--c:var(--c2)">÷</span><h3>Matemàtiques<small>En catalán (se puede cambiar en Ajustes)</small></h3></div>
+
+        <article class="tema-card" data-tema="Matemàtiques · Divisibilitat">
+          <span class="tag">Tema · Divisibilitat</span>
+          <div class="tema-in">
+            <div>
+              <h4>Criterios de divisibilidad del 2, 3, 5, 9 y 10</h4>
+              <p>Saber si un número se puede repartir en grupos iguales sin que sobre nada, sin hacer la división. Cinco juegos; todos menos el mapa tienen su Aprèn, Practica y Repassa:</p>
+              <ul class="jocs">
+                <li style="--c:var(--c3)"><i></i><div><b>El cercle del 3 · El cercle del 9</b><span>Una bailarina avanza por un círculo tantos pasos como vale cada cifra. Si vuelve a la salida, es divisible. Así descubre que basta con sumar las cifras. En los ejercicios difíciles hay un botón con la tabla del 3 o del 9.</span></div></li>
+                <li style="--c:var(--c2)"><i></i><div><b>Última xifra: 2, 5 i 10</b><span>Las filas de 10 siempre se reparten justas: solo las bailarinas sueltas (la última cifra) pueden sobrar.</span></div></li>
+                <li style="--c:var(--c5)"><i></i><div><b>El mapa del 1 al 100</b><span>Para descubrir: al encender un divisor se iluminan sus múltiplos y aparecen columnas y diagonales. No hay fallos.</span></div></li>
+                <li style="--c:var(--c10)"><i></i><div><b>La coreografia final</b><span>Todo junto: elegir qué grupos (2, 3, 5, 9, 10) pueden bailar un número. Cada acierto añade un compás.</span></div></li>
+              </ul>
+              <p class="try"><b>Para probar:</b> «El cercle del 3», de principio a fin. En el Aprèn, fíjate en el momento en que descubre el truco de la suma.</p>
+            </div>
+            <div>
+              <div class="phone" role="img" aria-label="Pantalla del círculo del 3: una bailarina en un escenario circular con tres marcas">
+                <div class="m-top"><span class="m-round">‹</span><span class="m-dots"><i class="on"></i><i class="on"></i><i class="ara"></i><i></i><i></i></span><span class="m-round">🔊</span></div>
+                <div class="m-kick">Practica</div>
+                <div class="m-h">Torna a la sortida?</div>
+                <div style="text-align:center;font-size:34px;font-weight:800;letter-spacing:.05em"><span style="color:#ff5fa8">1</span><span style="color:#4fd8ff">2</span></div>
+                <svg viewBox="0 0 220 120" style="width:100%;display:block">
+                  <ellipse cx="110" cy="70" rx="90" ry="38" fill="rgba(255,210,122,.08)" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+                  <circle cx="110" cy="108" r="9" fill="#f2b544"/><circle cx="188" cy="54" r="7" fill="rgba(255,255,255,.3)"/><circle cx="32" cy="54" r="7" fill="rgba(255,255,255,.3)"/>
+                  <text x="110" y="112" font-size="10" font-weight="800" text-anchor="middle" fill="#22142f">0</text>
+                  <use href="#ballarina" x="96" y="44" width="28" height="56" style="color:#ff5fa8"/>
+                </svg>
+                <div class="m-ok"><b>Molt bé!</b> 1 + 2 = 3: torna a la sortida.</div>
+              </div>
+              <div class="cap">12: un paso y dos pasos, vuelve al 0</div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ===== Llengua catalana ===== -->
+      <section class="asig">
+        <div class="asig-h"><span class="signe" style="--c:var(--c3)">À</span><h3>Llengua catalana<small>Siempre en catalán</small></h3></div>
+
+        <article class="tema-card" data-tema="Llengua catalana · Els accents">
+          <span class="tag">Tema · Els accents</span>
+          <div class="tema-in">
+            <div>
+              <h4>Accents a escena: agudes, planes i esdrúixoles</h4>
+              <p>Cada sílaba es una bailarina. La que suena más fuerte (la tónica) hace un <i>relevé</i> bajo el foco. Después cuenta desde el final para saber si la palabra es aguda, plana o esdrúixola y, con «la clau», decide si lleva tilde («la tiara»).</p>
+              <ul class="jocs">
+                <li style="--c:var(--or)"><i></i><div><b>Aprèn (4 escenas)</b><span>El pas fort · Comptem des del final · La clau de la tiara · Tot junt.</span></div></li>
+                <li style="--c:var(--c3)"><i></i><div><b>El pas fort</b><span>Al tocar una bailarina, la voz dice la palabra alargando esa sílaba: «escéééééna» suena bien, «ééééscena» suena rara. La sílaba probada también se ve en grande, para decirla en voz alta.</span></div></li>
+                <li style="--c:var(--c2)"><i></i><div><b>Els llums de l'escenari</b><span>La bailarina fuerte ya está arriba: contar desde el final y tocar su marca (1 aguda, 2 plana, 3 esdrúixola).</span></div></li>
+                <li style="--c:var(--c9)"><i></i><div><b>La tiara</b><span>Con los pasos a la vista, tocar la vocal que lleva la tilde o dejar la tiara en el joyero.</span></div></li>
+              </ul>
+              <p class="try"><b>Para probar:</b> la primera escena del Aprèn. ¿Oye la diferencia entre las versiones alargadas? ¿La dice ella en voz alta? Es la base de todo el tema.</p>
+            </div>
+            <div>
+              <div class="phone" role="img" aria-label="Pantalla de El pas fort: tres bailarinas con las sílabas es, ce, na; la del medio en relevé bajo el foco">
+                <div class="m-top"><span class="m-round">‹</span><span class="m-dots"><i class="ara"></i><i></i><i></i><i></i></span><span class="m-round">🔊</span></div>
+                <div class="m-kick">Aprèn · escena 1</div>
+                <div class="m-h">Quina ballarina fa el pas fort?</div>
+                <div class="m-sils">
+                  <div class="m-sil"><svg style="color:#ff5fa8"><use href="#ballarina"/></svg><b style="color:#ff5fa8">es</b></div>
+                  <div class="m-sil fort"><svg style="color:#4fd8ff"><use href="#ballarina"/></svg><b style="color:#4fd8ff">ce</b></div>
+                  <div class="m-sil"><svg style="color:#ff5fa8"><use href="#ballarina"/></svg><b style="color:#ff5fa8">na</b></div>
+                </div>
+                <div class="m-bub">Has provat: <b>esCEna</b><br>Sona com «escena»?</div>
+                <div class="m-btn">És aquesta!</div>
+              </div>
+              <div class="cap">La bailarina fuerte hace un relevé</div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ===== Lengua castellana ===== -->
+      <section class="asig">
+        <div class="asig-h"><span class="signe" style="--c:var(--c5)">Á</span><h3>Lengua castellana<small>Siempre en castellano</small></h3></div>
+
+        <article class="tema-card" data-tema="Lengua castellana · Los acentos">
+          <span class="tag">Tema · Los acentos</span>
+          <div class="tema-in">
+            <div>
+              <h4>Acentos en escena: agudas, llanas y esdrújulas</h4>
+              <p>Los mismos juegos que en catalán (El paso fuerte, Las luces del escenario, La tiara), con las reglas del castellano: la clave es <b>vocal, n o s</b>.</p>
+              <p class="try"><b>Ojo:</b> mejor no hacer catalán y castellano el mismo día. Las reglas se parecen pero no son iguales, y mezclarlas confunde.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <div class="proxim"><b>Lo que vendrá.</b> Nuevos temas de estas asignaturas y otras asignaturas, según lo que vaya dando en clase. Aparecerán solos en la app y se usarán igual: Aprende, Practica y Repasa.</div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">7</span>Cómo acompañarla</h2>
+      <p class="sub">La app hace de profe paciente. Lo que más ayuda desde fuera es el ambiente.</p>
+      <div class="two">
+        <div class="do"><h3>Sí</h3><ul>
+          <li>Un rato corto y fijo (después de merendar, por ejemplo). Mejor 10 minutos cada día que una hora el domingo.</li>
+          <li>Dejar que ella elija el tema y el juego.</li>
+          <li>Preguntarle qué ha descubierto, no cuántas ha acertado.</li>
+          <li>Pedirle que te enseñe un juego: explicar es la mejor forma de aprender.</li>
+          <li>Respetar la pausa que propone al final.</li>
+        </ul></div>
+        <div class="dont"><h3>Mejor evitar</h3><ul>
+          <li>Darle la respuesta cuando se atasca: para eso están las pistas.</li>
+          <li>Meter prisa o cronometrar. Pensar despacio está bien.</li>
+          <li>Comparar resultados con otros días o con otras personas.</li>
+          <li>Usarla como castigo o como deberes extra.</li>
+        </ul></div>
+      </div>
+      <div class="say-this">
+        <q>¿Me enseñas cómo se hace?</q>
+        <q>¿Qué pista te ha ayudado más?</q>
+        <q>Has encontrado tú el truco.</q>
+        <q>¿Lo dejamos aquí y seguimos mañana?</q>
+      </div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">8</span>Ajustes que conviene conocer</h2>
+      <p class="sub">En el menú de asignaturas, el botón «Ajustos», abajo del todo.</p>
+      <div class="setgrid">
+        <div><i>Llegir les preguntes soles</i><b>Lectura automática</b>Lee cada pantalla al abrirla. Muy útil si leer le cansa.</div>
+        <div><i>Mida de la lletra</i><b>Tamaño de letra</b>A− y A+. Que lea sin acercarse la pantalla.</div>
+        <div><i>Velocitat de la veu</i><b>Velocidad de la voz</b>Más lenta si le cuesta seguirla.</div>
+        <div><i>Música i sons</i><b>Música</b>Se puede quitar si le distrae.</div>
+        <div><i>Idioma</i><b>Idioma de la app</b>Para matemáticas y los menús. Las lenguas van siempre en su idioma.</div>
+        <div><i>Provar so i veu · Registre de la veu</i><b>Si la voz falla</b>El registro anota qué pasó con cada frase. Una captura de pantalla ayuda a arreglarlo.</div>
+      </div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">9</span>Para ti: el panel del adulto</h2>
+      <p class="sub">En Ajustos › «Tauler de l'adult». Muestra qué ejercicios ha fallado y cuántas veces, de todas las asignaturas. No es una nota: sirve para ver qué le cuesta y comentarlo con su tutora.</p>
+      <div class="note"><b>Lo que falla, vuelve.</b> La app usa repaso espaciado: lo que falla, o lo que acierta con pistas, vuelve en «Repassa» otros días hasta que lo acierta a la primera (se encienden sus dos luces). No hace falta apuntar nada.</div>
+    </section>
+
+    <section class="blk">
+      <h2><span class="num-sec">10</span>Si algo no va</h2>
+      <details><summary>No se oye nada</summary><div class="in">Quita el modo silencio (interruptor lateral) y sube el volumen. Si sigue sin sonar, en Ajustos toca «Provar so i veu». Para el catalán hay que tener descargada la voz catalana (ver el apartado 1).</div></details>
+      <details><summary>La voz se corta a veces</summary><div class="in">Toca el altavoz de arriba a la derecha y vuelve a sonar. Si pasa a menudo, entra justo después en Ajustos › «Registre de la veu», haz una captura de pantalla y envíala: así se puede ver dónde se corta.</div></details>
+      <details><summary>No aparece un tema nuevo</summary><div class="in">Ábrela con conexión, ciérrala del todo (desliza hacia arriba) y vuelve a abrirla. Abajo de Ajustos se ve la versión.</div></details>
+      <details><summary>Sigue saliendo el icono viejo («Assaig»)</summary><div class="in">Borra el icono de la pantalla de inicio y vuelve a añadirla desde Safari. Lo practicado no se pierde.</div></details>
+      <details><summary>Se ha atascado en un ejercicio</summary><div class="in">Que pida «Una altra pista» hasta la tercera: lo correcto se ilumina. Si aun así se agobia, el botón de volver (‹) sale sin perder nada.</div></details>
+    </section>
+  </div>
+
+  <!-- ================= LISTA ================= -->
+  <div class="view" id="v-prueba" role="tabpanel" aria-labelledby="t-prueba" hidden>
+    <div class="chk-intro">
+      <b>Para la primera prueba de cada tema.</b> Ella juega y tú miras sin ayudar (salvo que lo pida). Marca lo que veas y, al final, envía el resumen. Sirve para cualquier tema, también para los que vayan llegando. Lo que marques se guarda en este móvil.
+      <div class="progress-line"><div class="bar"><i id="prog" style="width:0"></i></div><span id="progtxt">0 de 0</span></div>
+    </div>
+
+    <div class="cl">
+      <h2>¿Qué tema ha probado?</h2>
+      <p class="sub">Puedes marcar más de uno.</p>
+      <div class="temes" id="temes"></div>
+    </div>
+
+    <div class="cl">
+      <h2>Antes de empezar</h2>
+      <label class="ck"><input type="checkbox" data-k="b1"><span>La app está instalada con el icono de Oli<small>Y se abre desde la pantalla de inicio.</small></span></label>
+      <label class="ck"><input type="checkbox" data-k="b2"><span>Se oye la música y la voz<small>Ajustos › «Provar so i veu».</small></span></label>
+      <label class="ck"><input type="checkbox" data-k="b3"><span>Momento tranquilo, sin prisa y sin tele</span></label>
+    </div>
+
+    <div class="cl">
+      <h2>Mientras juega</h2>
+      <p class="sub">Sirve para cualquier tema.</p>
+      <label class="ck"><input type="checkbox" data-k="m1"><span>Entendió el Aprèn sin que se lo explicaras<small>¿Tocó, probó y llegó ella a la regla?</small></span></label>
+      <label class="ck"><input type="checkbox" data-k="m2"><span>En Practica, acertó la mayoría sin ayuda</span></label>
+      <label class="ck"><input type="checkbox" data-k="m3"><span>Las pistas le sirvieron<small>¿Las leyó o escuchó? ¿Supo seguir después?</small></span></label>
+      <label class="ck"><input type="checkbox" data-k="m4"><span>Usó el altavoz o la lectura automática</span></label>
+      <label class="ck"><input type="checkbox" data-k="m5"><span>La voz no se cortó<small>Si se cortó, haz una captura de Ajustos › «Registre de la veu».</small></span></label>
+      <label class="ck"><input type="checkbox" data-k="m6"><span>La música y las bailarinas le gustaron, no le distrajeron</span></label>
+      <label class="ck"><input type="checkbox" data-k="m7"><span>Terminó la ronda en 10 minutos o menos</span></label>
+      <label class="ck"><input type="checkbox" data-k="m8"><span>No se agobió ni quiso dejarlo</span></label>
+    </div>
+
+    <div class="cl">
+      <h2>Pregúntale a ella</h2>
+      <div class="q"><label>¿Qué tal? <small>Que lo elija ella.</small></label>
+        <div class="mood" id="mood"><button type="button" data-v="Me ha encantado">😍 Me ha encantado</button><button type="button" data-v="Bien">🙂 Bien</button><button type="button" data-v="Regular">😐 Regular</button><button type="button" data-v="Un rollo">🙁 Un rollo</button></div></div>
+      <div class="q"><label for="a1">¿Qué es lo que más te ha gustado?</label><textarea id="a1" data-k="a1"></textarea></div>
+      <div class="q"><label for="a2">¿Qué no se entendía o era aburrido?</label><textarea id="a2" data-k="a2"></textarea></div>
+      <div class="q"><label for="a3">¿Qué te gustaría que tuviera? <small>Música, personajes, otro juego, otra asignatura…</small></label><textarea id="a3" data-k="a3"></textarea></div>
+      <div class="q"><label for="a4">Tus notas <small>Lo que hayas visto tú.</small></label><textarea id="a4" data-k="a4"></textarea></div>
+    </div>
+
+    <div class="cl" id="c-resumen">
+      <h2>Enviar el resumen</h2>
+      <p class="sub">Se prepara un texto con todo lo marcado, listo para pegar en WhatsApp.</p>
+      <div class="actions">
+        <button class="primary" id="share" type="button">Enviar resumen</button>
+        <button id="copysum" type="button">Copiar</button>
+        <button id="resetbtn" type="button">Empezar otra prueba</button>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <textarea id="summary" readonly aria-label="Resumen"></textarea>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const KEY = 'oli-guia-prueba';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const save = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* sin almacenamiento: funciona igual */ } };
+  let data = load();
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  // pestañas
+  const tabs = $$('.tab');
+  tabs.forEach((tb) => tb.addEventListener('click', () => {
+    tabs.forEach((x) => { const on = x === tb; x.setAttribute('aria-selected', on); document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+    window.scrollTo({ top: document.querySelector('.tabs').offsetTop - 10 });
+  }));
+
+  // copiar enlace
+  const copyText = async (txt) => { try { await navigator.clipboard.writeText(txt); return true; } catch { return false; } };
+  $('#copyurl').addEventListener('click', async (e) => { e.currentTarget.textContent = (await copyText('https://juanroman55-alt.github.io/ensayo-mates/')) ? 'Copiado ✓' : 'Mantén pulsado el enlace'; });
+
+  // temas: salen solos de las tarjetas de «Lo que hay ahora»
+  const temas = $$('[data-tema]').map((a) => a.dataset.tema);
+  data.temas = (data.temas || []).filter((x) => temas.includes(x));
+  $('#temes').innerHTML = temas.map((x) => `<button type="button" data-tema-btn="${x}" aria-pressed="${data.temas.includes(x)}">${x}</button>`).join('');
+  $('#temes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tema-btn]'); if (!b) return;
+    const x = b.dataset.temaBtn;
+    data.temas = data.temas.includes(x) ? data.temas.filter((y) => y !== x) : [...data.temas, x];
+    b.setAttribute('aria-pressed', data.temas.includes(x));
+    save(data); summary();
+  });
+
+  // casillas y textos
+  const checks = $$('.ck input');
+  checks.forEach((c) => { c.checked = !!data[c.dataset.k]; c.addEventListener('change', () => { data[c.dataset.k] = c.checked; save(data); summary(); }); });
+  $$('textarea[data-k]').forEach((t) => { t.value = data[t.dataset.k] || ''; t.addEventListener('input', () => { data[t.dataset.k] = t.value; save(data); summary(); }); });
+  $$('#mood button').forEach((b) => {
+    b.setAttribute('aria-pressed', data.mood === b.dataset.v);
+    b.addEventListener('click', () => { data.mood = b.dataset.v; $$('#mood button').forEach((x) => x.setAttribute('aria-pressed', x === b)); save(data); summary(); });
+  });
+
+  function summary() {
+    const done = checks.filter((c) => c.checked).length;
+    $('#prog').style.width = `${(done / checks.length) * 100}%`;
+    $('#progtxt').textContent = `${done} de ${checks.length}`;
+    const line = (c) => `${c.checked ? '✅' : '⬜'} ${c.closest('.ck').querySelector('span').firstChild.textContent.trim()}`;
+    const txt = [
+      `Prueba de Oli · ${new Date().toLocaleDateString('es-ES')}`,
+      `Tema: ${data.temas.length ? data.temas.join(', ') : '(sin marcar)'}`,
+      '', ...checks.map(line), '',
+      `¿Qué tal?: ${data.mood || '-'}`,
+      `Lo que más le gustó: ${data.a1 || '-'}`,
+      `Lo que no se entendía: ${data.a2 || '-'}`,
+      `Lo que le gustaría: ${data.a3 || '-'}`,
+      `Notas: ${data.a4 || '-'}`,
+    ].join('\n');
+    $('#summary').value = txt;
+    return txt;
+  }
+  summary();
+
+  $('#copysum').addEventListener('click', async () => { $('#msg').textContent = (await copyText(summary())) ? 'Copiado. Pégalo en WhatsApp.' : 'Selecciona el texto y cópialo.'; });
+  $('#share').addEventListener('click', async () => {
+    const text = summary();
+    if (navigator.share) { try { await navigator.share({ text }); $('#msg').textContent = 'Enviado.'; return; } catch { /* cancelado */ } }
+    $('#msg').textContent = (await copyText(text)) ? 'Copiado. Pégalo en WhatsApp.' : 'Selecciona el texto y cópialo.';
+  });
+  $('#resetbtn').addEventListener('click', () => {
+    data = {}; save(data);
+    checks.forEach((c) => { c.checked = false; });
+    $$('textarea[data-k]').forEach((t) => { t.value = ''; });
+    $$('#mood button, [data-tema-btn]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    data.temas = []; summary(); $('#msg').textContent = 'Lista en blanco para otra prueba.';
+  });
+})();
+</script>
+</body>
+</html>
