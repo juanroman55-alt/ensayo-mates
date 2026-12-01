@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseWord, validateWord, pickWords, strip, vowelSlots, isAccentSpot, exaggerate, pickLearn } from '../app/js/acentos-logic.js';
+import { parseWord, validateWord, pickWords, strip, vowelSlots, isAccentSpot, accentPattern, pickLearn } from '../app/js/acentos-logic.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../app/data/palabras.json', import.meta.url), 'utf8'));
 
@@ -98,20 +98,20 @@ test('los datos de data/ están en la lista de archivos sin conexión', async ()
   }
 });
 
-test('exaggerate marca una sola sílaba fuerte: más alta, más lenta y más fuerte que las demás', () => {
+test('accentPattern: una sola nota fuerte, más alta, más larga y más fuerte que las demás', () => {
   for (const lang of ['es', 'ca']) {
     for (const h of data[lang]) {
       const w = parseWord(h, lang);
-      const parts = exaggerate(w);
-      assert.equal(parts.length, w.n);
-      assert.equal(parts.filter((p) => p.strong).length, 1, `${lang} ${h}`);
-      const [s] = parts.filter((p) => p.strong);
-      assert.equal(parts.indexOf(s), w.t);
-      for (const p of parts.filter((x) => !x.strong)) {
-        assert.ok(s.pitch > p.pitch + 0.5 && s.rate < p.rate - 0.4 && s.volume > p.volume + 0.4, `${lang} ${h}: poco contraste`);
-        assert.equal(p.text, w.syl[parts.indexOf(p)]); // las débiles, sin tilde
+      const pat = accentPattern(w.n, w.t);
+      assert.equal(pat.length, w.n);
+      assert.equal(pat.filter((p) => p.strong).length, 1, `${lang} ${h}`);
+      const s = pat[w.t];
+      assert.ok(s.strong);
+      for (const p of pat.filter((x) => !x.strong)) {
+        assert.ok(s.freq > p.freq * 1.5 && s.dur > p.dur * 4 && s.vol > p.vol * 3, `${lang} ${h}: poco contraste`);
       }
-      assert.equal(s.text, w.accented[w.t]); // la fuerte, con su tilde si la tiene
+      for (let k = 1; k < pat.length; k++) assert.ok(pat[k].at > pat[k - 1].at, 'los tiempos deben crecer');
+      assert.ok(pat[w.t].at + pat[w.t].dur < (pat[w.t + 1]?.at ?? Infinity) + 0.001 + 0.2, 'la nota fuerte no pisa a la siguiente');
     }
   }
 });

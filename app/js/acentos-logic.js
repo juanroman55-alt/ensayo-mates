@@ -87,20 +87,16 @@ export function vowelSlots(w) {
 export const isAccentSpot = (w, si, ci) => w.has && w.accSyl === si && w.accChar === ci;
 
 /**
- * La palabra sílaba a sílaba con la fuerte EXAGERADA: más alta, más lenta y más fuerte; las demás, graves, rápidas y bajitas.
+ * El compás de una palabra: una nota por sílaba. La fuerte es MUCHO más alta, más larga y más fuerte que las demás.
  * La voz del sistema casi no marca la sílaba fuerte en una palabra suelta, así que aquí se marca a la fuerza.
  */
-export function exaggerate(w) {
-  return w.syl.map((s, i) => {
-    const strong = i === w.t;
-    return {
-      text: strong ? w.accented[i] : s, // la fuerte conserva su tilde para que la vocal suene bien
-      strong,
-      rate: strong ? 0.5 : 1.15,
-      pitch: strong ? 1.7 : 0.55,
-      volume: strong ? 1 : 0.35,
-      quick: true,
-    };
+export function accentPattern(n, t, { gap = 0.5 } = {}) {
+  let at = 0;
+  return Array.from({ length: n }, (_, i) => {
+    const strong = i === t;
+    const note = { at, strong, freq: strong ? 523.25 : 261.63, dur: strong ? 0.75 : 0.14, vol: strong ? 0.42 : 0.1 };
+    at += strong ? 0.95 : gap;
+    return note;
   });
 }
 

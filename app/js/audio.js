@@ -78,16 +78,14 @@ export function chord() {
 }
 
 /**
- * Pulsos de un compás, uno por sílaba, a un ritmo lento. `strong` (índice) suena más grave y más fuerte;
- * sin `strong`, todos suenan igual. Devuelve lo que dura (en segundos) para poder sincronizar luces.
+ * Un patrón de notas: [{ at, freq, dur, vol }] (at = segundos desde el inicio). Sirve para enseñar el golpe fuerte:
+ * la sílaba fuerte es una nota más alta, más larga y más fuerte. Devuelve lo que dura todo (en segundos).
  */
-export function beats(count, { strong = -1, gap = 0.75 } = {}) {
-  if (!enabled || !unlock()) return count * gap;
-  let t = ac.currentTime + 0.05;
-  for (let i = 0; i < count; i++) {
-    if (i === strong) tone(196, t, 0.5, { type: 'triangle', vol: 0.34 });
-    else tone(392, t, 0.16, { type: 'triangle', vol: 0.12 });
-    t += gap;
-  }
-  return count * gap;
+export function playPattern(pattern) {
+  const last = pattern[pattern.length - 1];
+  const total = last.at + last.dur + 0.3;
+  if (!enabled || !unlock()) return total;
+  const t0 = ac.currentTime + 0.08;
+  for (const p of pattern) tone(p.freq, t0 + p.at, p.dur, { type: 'triangle', vol: p.vol });
+  return total + 0.08;
 }

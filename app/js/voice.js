@@ -48,18 +48,15 @@ function cancelOurs() {
 // Duración mínima creíble de una frase: si acaba antes, Safari la ha cortado por su cuenta.
 const minDuration = (text, rate) => Math.max(600, (text.length * 30) / rate);
 
-function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null, pitch = 1, volume = 1, quick = false, onStart = null } = {}) {
+function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } = {}) {
   try {
-    const base = { pitch, volume, quick, onStart };
-    const minDur = quick ? 80 : minDuration(text, rate); // una sílaba suelta dura poco: no es un corte
+    const minDur = minDuration(text, rate);
     load();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = `${lang}-ES`;
     const v = useVoice ? findVoice(lang) : null;
     if (v) u.voice = v;
     u.rate = rate;
-    u.pitch = pitch;
-    u.volume = volume;
     trace.voice = v ? v.name : '';
     trace.local = v ? v.localService : null;
     trace.started = false;
@@ -68,7 +65,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null, pi
 
     const retry = (opts) => {
       u.ours = true;
-      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...base, ...opts, attempt: attempt + 1, next }); }, 250);
+      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1, next }); }, 250);
     };
     // Trozo terminado de verdad: se pasa al siguiente (si lo hay).
     const finish = () => {
@@ -77,7 +74,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null, pi
       trace.ended = true;
       if (next) setTimeout(() => { if (current === u) next(); }, 120); // si ya hay otra frase, este hilo queda anulado
     };
-    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); if (onStart) onStart(); } };
+    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
     u.onend = () => {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
@@ -104,7 +101,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null, pi
         if (Date.now() - t1 > 1800 && attempt < 1 && !lastError) {
           clearInterval(timer);
           cancelOurs();
-          setTimeout(() => speak(text, lang, rate, { ...base, useVoice: false, attempt: attempt + 1, next }), 400);
+          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1, next }), 400);
         }
         return undefined;
       }
@@ -178,23 +175,10 @@ export function say(text, lang = getLang(), rate = defaultRate) {
   launch(() => speakChunks(chunks(text), lang, rate));
 }
 
-/**
- * Una locución en trozos, cada uno con su velocidad, tono y volumen (para exagerar la sílaba fuerte).
- * parts: [{ text, rate?, pitch?, volume?, quick? }] · onPart(k) al empezar cada trozo · onDone() al terminar.
- */
-export function sayParts(parts, lang = getLang(), { onPart = null, onDone = null } = {}) {
-  if (!hasTTS || !parts.length) return;
-  const run = (k) => {
-    const p = parts[k];
-    speak(p.text, lang, p.rate ?? defaultRate, {
-      pitch: p.pitch ?? 1,
-      volume: p.volume ?? 1,
-      quick: !!p.quick,
-      onStart: onPart ? () => onPart(k) : null,
-      next: k === parts.length - 1 ? onDone : () => run(k + 1),
-    });
-  };
-  launch(() => run(0));
+/** Dice un texto y, cuando termina de verdad, llama a `onDone` (para encadenarle un sonido o lo siguiente). */
+export function sayThen(text, lang = getLang(), onDone = null) {
+  if (!hasTTS || !text) { if (onDone) onDone(); return; }
+  launch(() => speak(text, lang, defaultRate, { next: onDone }));
 }
 
 export function stop() {

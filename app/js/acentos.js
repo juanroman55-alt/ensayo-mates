@@ -4,8 +4,8 @@
 //   La tiara (poner la tilde en la vocal correcta o dejarla en el joyero)
 // Solo se usan palabras del idioma activo: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
 import * as audio from './audio.js';
-import { say, sayParts, hasTTS, stop, plain } from './voice.js';
-import { pickWords, pickLearn, exaggerate, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { say, sayThen, hasTTS, stop, plain } from './voice.js';
+import { pickWords, pickLearn, accentPattern, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
 import { store, recordResult, dueWords } from './store.js';
 import { t, getLang } from './i18n.js';
 
@@ -104,23 +104,21 @@ export function runAcentos(mode, env, list) {
 
   const hearRow = (withExag) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button>${withExag ? `<button class="primary" data-act="exag">${SPK} ${t('acExagBtn')}</button>` : ''}</div>`;
   /**
-   * El golpe fuerte exagerado: cada sílaba suelta (la fuerte, más alta, larga y fuerte) y al final la palabra normal.
-   * onPart(k) avisa de la sílaba que suena (k = -1 cuando suena la palabra entera); onDone() al terminar.
+   * El golpe fuerte exagerado. Primero la palabra con la voz (una sola frase, que es lo estable) y después el compás con
+   * sonido sintetizado: la sílaba fuerte es una nota más alta, más larga y más fuerte; las demás, cortas y bajitas.
+   * onPart(k) avisa de la sílaba que suena (k = -1 al terminar el compás); onDone() al acabar.
    */
   function playDemo(w, { onPart, onDone }) {
-    if (!hasTTS) { // sin voz del sistema: pulsos, con el fuerte más grave
-      const gap = 0.8;
-      audio.beats(w.n, { strong: w.t, gap });
-      let k = 0;
-      const tick = () => {
-        if (state.dead) return;
-        if (k < w.n) { onPart(k); k += 1; setTimeout(tick, reduced() ? 0 : gap * 1000); } else { onPart(-1); onDone(); }
-      };
-      tick();
-      return;
-    }
-    const parts = [...exaggerate(w), { text: w.word, pitch: 1, volume: 1 }];
-    sayParts(parts, lang, { onPart: (k) => onPart(k < w.n ? k : -1), onDone });
+    const pattern = accentPattern(w.n, w.t);
+    let started = false;
+    const run = () => {
+      if (started || state.dead) return;
+      started = true;
+      const total = audio.playPattern(pattern);
+      pattern.forEach((p, k) => setTimeout(() => { if (!state.dead) onPart(k); }, p.at * 1000));
+      setTimeout(() => { if (state.dead) return; onPart(-1); onDone(); }, total * 1000);
+    };
+    if (hasTTS) { sayThen(w.word, lang, run); setTimeout(run, 6000); /* si la voz se atasca, el compás suena igual */ } else run();
   }
 
   /* ---------- Aprender cómo suena el golpe fuerte (de lo concreto a la regla) ---------- */
