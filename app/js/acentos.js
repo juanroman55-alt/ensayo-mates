@@ -237,7 +237,7 @@ export function runAcentos(mode, env, list) {
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'cls' && !answered) {
-        if (+b.dataset.p === w.p) { answered = true; audio.note(w.p * 2); render(); spoken = plain($('#fb').textContent); } else { stat(w).miss = true; hint = Math.min(3, hint + 1); render(); }
+        if (+b.dataset.p === w.p) { answered = true; audio.note(w.p * 2); render(); spoken = plain($('#fb').textContent); if (settings.read) speak(spoken); } else { stat(w).miss = true; hint = Math.min(3, hint + 1); render(); }
       } else if (a === 'next') {
         advance();
       }
@@ -276,6 +276,7 @@ export function runAcentos(mode, env, list) {
           wordDone(w, repeat);
           render();
           spoken = plain($('#fb').textContent);
+          if (settings.read) speak(spoken);
         } else { stat(w).miss = true; hint = Math.min(3, hint + 1); render(); }
       } else if (a === 'hint') { hint = Math.min(3, hint + 1); render(); } else if (a === 'next') { advance(); }
     };
@@ -333,6 +334,7 @@ export function runAcentos(mode, env, list) {
           if (left === 0) {
             $('#fb').innerHTML = `<div class="fb ok"><b>${t('cjDone')}</b><div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
             spoken = t('cjDone');
+            if (settings.read) speak(spoken);
           } else note('');
           render();
         } else {
@@ -385,7 +387,7 @@ export function runAcentos(mode, env, list) {
     render();
 
     const wrong = (chosen) => { stat(w).miss = true; hint = Math.min(3, hint + 1); render(chosen); };
-    const right = () => { answered = true; diph = false; wordDone(w, repeat); render(); spoken = plain($('#fb').textContent); };
+    const right = () => { answered = true; diph = false; wordDone(w, repeat); render(); spoken = plain($('#fb').textContent); if (settings.read) speak(spoken); };
 
     state.onClick = (b) => {
       const a = b.dataset.act;

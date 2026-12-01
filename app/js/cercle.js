@@ -21,6 +21,8 @@ export function runCercle(k, env) {
   const state = { dead: false, onClick: () => {}, back: () => {} };
   let spoken = '';
   const speak = (text) => say(text, lang);
+  /** Lo que acaba de pasar (resultado, pista, descubrimiento): queda para el altavoz y, con lectura automática, se dice ya. */
+  const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
   const dead = () => state.dead;
   document.body.classList.add('escena');
 
@@ -108,7 +110,7 @@ export function runCercle(k, env) {
         audio.note(placed % 9);
         if (placed === n) {
           audio.chord();
-          spoken = plain(`${t('ceRowsDone', n, rows, k)} ${t('ceNoneLeft')}`);
+          announce(`${t('ceRowsDone', n, rows, k)} ${t('ceNoneLeft')}`);
         }
         render();
       } else if (a === 'again') {
@@ -145,14 +147,14 @@ export function runCercle(k, env) {
       const a = b.dataset.act;
       if (a === 'row' && !found) {
         $('#fi').innerHTML = `<div class="pista"><p>${t('ceLeftNo')}</p></div>`;
-        spoken = plain(t('ceLeftNo'));
+        announce(t('ceLeftNo'));
       } else if (a === 'left' && !found) {
         found = true;
         root.querySelectorAll('[data-act="left"]').forEach((x) => x.classList.add('toca'));
         audio.chord();
         $('#fi').innerHTML = `<div class="resultat"><p>${t('ceLeftYes', r)}</p></div>`;
         $('#next').disabled = false;
-        spoken = plain(t('ceLeftYes', r));
+        announce(t('ceLeftYes', r));
       } else if (a === 'next') {
         learn(i + 1);
       }
@@ -194,7 +196,7 @@ export function runCercle(k, env) {
           $('#instr').hidden = true;
           $('#fi').innerHTML = `<p class="text">${t('ceCircleDone', k)}</p><p class="destaca">${t('ceBackToStart')}</p>`;
           $('#next').disabled = false;
-          spoken = plain(`${t('ceCircleDone', k)} ${t('ceBackToStart')}`);
+          announce(`${t('ceCircleDone', k)} ${t('ceBackToStart')}`);
           if (steps > k) resetStage(svg, rg); // segunda vuelta: se empieza limpio
         }
         busy = false;
@@ -234,7 +236,7 @@ export function runCercle(k, env) {
         $('#suma').innerHTML = `<div class="suma">${ds.map((d, j) => `<span style="color:${j % 2 ? 'var(--c2)' : 'var(--c3)'}">${d}</span>`).join('<span class="op">+</span>')}<span class="op">=</span><span class="res">${t('ceSteps', s)}</span></div>`;
         $('#instr').hidden = true;
         $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="dance">${t('ceDanceBtn', s)}</button>`;
-        spoken = `${ds.join(' + ')} = ${s}`;
+        announce(`${ds.join(` ${t('ceSumWord')} `)} ${t('ceEqualsWord')} ${s}.`);
       } else if (a === 'dance' && phase === 1 && !busy) {
         busy = true;
         $('#ctrl').innerHTML = '';
@@ -246,7 +248,7 @@ export function runCercle(k, env) {
           <div class="regla"><span class="etiqueta">${t('ceRuleLabel', k)}</span><p>${t('ceRule', k)}</p>
           ${timesTable(k, s)}</div>`;
         $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="done">${t('ceGotIt')}</button>`;
-        spoken = plain(`${t('ceTrickDone', s, s / k)} ${t('ceRule', k)}`);
+        announce(`${t('ceTrickDone', s, s / k)} ${t('ceRule', k)}`);
         busy = false;
       } else if (a === 'done') {
         store.set(learnedKey, true);
@@ -283,6 +285,7 @@ export function runCercle(k, env) {
       let busy = false;
       let tableOpen = false;
       let almost = false;
+      let pistaSpeech = ''; // la pista dicha en voz alta, con sus pausas
 
       const html = screen({
         back: backRound(t('ceBackAria')),
@@ -316,6 +319,7 @@ export function runCercle(k, env) {
           : [t('ceH1Apply', k), t('ceH2Apply'), t('ceH3Apply', sumLine, sum, divisible, k)][hint - 1];
         const tableHtml = (tableOpen || (hint >= 3 && !mustDance)) && !answered
           ? timesTable(k, hint >= 3 ? sum : 0) : '';
+        pistaSpeech = hint ? `${t('ceHintLabel', hint, names[hint - 1])}. ${almost ? `${t('ceAlmost')} ` : ''}${text}` : '';
         $('#pista').innerHTML = (hint && !answered)
           ? `<div class="pista"><span class="etiqueta">${t('ceHintLabel', hint, names[hint - 1])}</span><p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${text}</p>${tableHtml}</div>`
           : tableHtml ? `<div class="pista">${tableHtml}</div>` : '';
@@ -349,7 +353,7 @@ export function runCercle(k, env) {
           almost = true;
           hint = Math.min(3, hint + 1);
           render();
-          spoken = plain($('#pista').textContent);
+          announce(pistaSpeech);
           return;
         }
         answered = true;
@@ -369,7 +373,7 @@ export function runCercle(k, env) {
         $('#ctrl').innerHTML = `<div class="resultat"><span class="titol">${t('good')}</span><p>${expl}</p>
           <button class="boto principal" type="button" data-act="next">${idx + 1 < items.length ? t('next') : t('seeResult')}</button></div>`;
         renderNum();
-        spoken = plain(`${t('good')} ${expl}`);
+        announce(`${t('good')} ${expl}`);
       }
 
       state.back = () => portada();
@@ -385,6 +389,7 @@ export function runCercle(k, env) {
           if (danceDone()) {
             $('#compte').textContent = t('ceEndedAt', pos);
             $('#compte').classList.add('frase');
+            announce(t('ceEndedAt', pos));
             if (pos === 0) audio.chord();
           }
           busy = false;
@@ -395,7 +400,7 @@ export function runCercle(k, env) {
           almost = false;
           hint = Math.min(3, hint + 1);
           render();
-          spoken = plain($('#pista').textContent);
+          announce(pistaSpeech);
         } else if (a === 'table') {
           tableOpen = !tableOpen;
           render();

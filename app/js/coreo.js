@@ -130,6 +130,7 @@ export function runCoreo(env) {
       $('#fb').innerHTML = `<div class="fb ok"><b>${t('good')}</b> ${bar}<ul class="why">${rows}</ul>
         <div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
       spoken = plain(`${t('good')} ${bar} ${GROUPS.map(why).join(' ')}`);
+      if (settings.read) speak(spoken);
     }
 
     if (!repeat) asked += 1;

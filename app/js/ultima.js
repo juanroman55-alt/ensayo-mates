@@ -108,6 +108,7 @@ export function runUltima(env, opts = {}) {
           const msg = r === 0 ? t('audEndZero', k, u) : t('audEndLeft', k, u, r);
           fb.innerHTML = `<div class="fb ok">${msg}<div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`;
           spoken = plain(msg);
+          if (settings.read) speak(spoken);
         }
       } else if (a === 'next') {
         advance();
@@ -228,6 +229,7 @@ export function runUltima(env, opts = {}) {
       render();
       $('#fb').innerHTML = `<div class="fb ok"><b>${t('good')}</b> ${t('explU', n, d, k, r)}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
       spoken = plain($('#fb').innerHTML);
+      if (settings.read) speak(spoken);
     }
 
     if (!repeat) asked += 1;
