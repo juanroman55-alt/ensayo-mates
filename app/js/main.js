@@ -1,5 +1,5 @@
 import * as audio from './audio.js';
-import { say, stop, hasTTS, voiceStatus, setRate } from './voice.js';
+import { say, stop, hasTTS, voiceStatus, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCirculo } from './circulo.js';
 import { APP_VERSION } from './version.js';
@@ -11,6 +11,7 @@ const RATES = [0.5, 0.6, 0.7, 0.85, 1];
 const settings = { sound: true, read: false, size: 1, voice: 2, lang: DEFAULT_LANG, ...store.get('settings', {}) };
 let active = null;
 let pendingReload = false;
+let firstTap = true;
 
 function applyChrome() {
   document.title = t('appName');
@@ -93,6 +94,7 @@ function startCirculo(k, opts) {
 app.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
+  if (firstTap) { firstTap = false; holdSpeech(800); } // el primer toque activa el audio: que la voz espere
   audio.unlock(); // iOS: el sonido solo empieza tras un toque
   const d = b.dataset;
   if (d.start) return startCirculo(+d.start);
@@ -137,11 +139,6 @@ app.addEventListener('click', (e) => {
   }
   if (active) active.onClick(b);
 });
-
-// Primer contacto con la pantalla: se prepara el audio ya al apoyar el dedo, unos instantes antes del clic.
-// Si se hace justo a la vez que la primera frase, iOS cambia la sesión de audio y la interrumpe.
-// La voz no necesita desbloqueo: siempre arranca dentro de un toque (y una frase muda en cola la bloqueaba).
-document.addEventListener('pointerdown', () => { audio.unlock(); }, { once: true, capture: true });
 
 homeBtn.addEventListener('click', home);
 

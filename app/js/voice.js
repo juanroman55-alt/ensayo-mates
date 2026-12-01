@@ -7,6 +7,10 @@ let current = null; // Chrome descarta la frase (y se queda mudo) si no hay una 
 const trace = { voice: '', local: null, started: false, ended: false };
 export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const setRate = (r) => { defaultRate = r; };
+// Hasta esta hora no se empieza a hablar: el primer toque de la app activa el audio y iOS cambia
+// de sesión de audio, lo que se lleva por delante una frase que arranque a la vez.
+let notBefore = 0;
+export const holdSpeech = (ms) => { notBefore = Date.now() + ms; };
 
 const load = () => { try { voices = speechSynthesis.getVoices(); } catch { /* nada */ } };
 if (hasTTS) {
@@ -145,7 +149,12 @@ export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
-    if (busy) {
+    const wait = notBefore - Date.now();
+    if (wait > 0) {
+      if (current) current.ours = true; // lo anterior queda anulado; aún no suena nada que cancelar
+      const mine = current = { ours: false };
+      setTimeout(() => { if (current === mine) speakChunks(chunks(text), lang, rate); }, wait);
+    } else if (busy) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
       setTimeout(() => speakChunks(chunks(text), lang, rate), 400);
