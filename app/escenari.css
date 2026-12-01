@@ -468,3 +468,19 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .caixa-pb b{color:var(--c);font-size:.9em;line-height:1.3}
 .caixa-pb .dins{display:flex;flex-direction:column;gap:5px;width:100%}
 .caixa-pb .dins span{padding:4px 8px;border-radius:10px;background:var(--be-suau);color:var(--be);font-weight:700;font-size:.8em}
+
+/* ---------- La criba dels primers ---------- */
+.criba .casella{background:var(--panell);border:1px solid var(--vora);color:var(--text);font-size:.8em;font-weight:700;transition:opacity .4s,background .3s}
+.criba .casella.apagat{opacity:.18}
+.criba .casella.apagant{animation:apaga .6s ease-out both}
+.criba .casella.primer{background:var(--or);border-color:var(--or);color:#22142f;box-shadow:0 0 8px rgba(242,181,68,.6)}
+.criba .casella.glow{border-color:var(--or);animation:resplendeix 1.2s ease-in-out infinite alternate}
+@keyframes apaga{from{opacity:1;transform:scale(1.08);background:rgba(255,95,168,.4)}to{opacity:.18;transform:none}}
+.primers button.divideix{background:var(--be-suau);border-color:var(--be);color:var(--be)}
+.primers button.nodiv{opacity:.45;text-decoration:line-through}
+.proves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.proves li{padding:8px 12px;border-radius:12px;font-size:.92em;line-height:1.45;background:rgba(255,255,255,.05)}
+.proves li.si{background:var(--be-suau);color:var(--text)}
+.fileta.solta.gran{max-width:none;margin:0 auto;padding:6px}
+.fileta.solta.gran svg{width:30px;height:50px}
+.primers-llista{text-align:center;font-weight:800;line-height:1.8;color:var(--focus)}
