@@ -198,9 +198,21 @@ app.addEventListener('click', (e) => {
     if (rateChanged) say(t('rateSay', name));
     return undefined;
   }
+  const screenBefore = app.firstElementChild;
   if (active) active.onClick(b);
+  // Si el toque no cambió de pantalla y ha aparecido el resultado o una pista, se baja hasta verlos con su botón:
+  // así no hace falta hacer scroll para seguir.
+  if (app.firstElementChild === screenBefore) setTimeout(reveal, 60);
   return undefined;
 });
+
+const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+function reveal() {
+  const el = app.querySelector('.resultat') || app.querySelector('.boto.principal:not([disabled])') || app.querySelector('.pista');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.bottom > window.innerHeight - 8 || r.top < 0) el.scrollIntoView({ block: r.height > window.innerHeight * 0.8 ? 'start' : 'end', behavior: smooth() });
+}
 
 homeBtn.addEventListener('click', () => goMenu());
 

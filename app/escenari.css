@@ -35,7 +35,8 @@ body.escena main#app{max-width:none;padding:0;margin:0}
   background:repeating-linear-gradient(90deg,var(--vellut) 0 13px,var(--vellut2) 13px 26px)}
 .bambolina::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;
   background:radial-gradient(circle at 13px 0,var(--vellut2) 12px,transparent 13px) 0 0/26px 14px repeat-x}
-.costat{position:absolute;top:0;bottom:0;width:12px;z-index:2;
+/* Fijos a los bordes de la pantalla: llegan siempre de arriba abajo, también al hacer scroll. */
+.costat{position:fixed;top:0;bottom:0;width:12px;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(90deg,var(--vellut) 0 4px,var(--vellut2) 4px 8px,var(--vellut) 8px 12px)}
 .costat.esq{left:0}.costat.dre{right:0}
 
@@ -327,3 +328,31 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .passos .p.ara{outline:2px solid var(--or)}
 .boto.glow{animation:resplendeix 1.2s ease-in-out infinite alternate}
 .paraula-rep{font-size:1.2em!important;letter-spacing:.02em}
+
+/* ---------- pantallas de móvil: más compacto, para no tener que bajar para seguir ---------- */
+@media (max-height:930px){
+  .barra{padding-top:calc(env(safe-area-inset-top,0px) + 36px);padding-bottom:2px}
+  .rodo,.enrere{height:42px}.rodo{width:42px}
+  .contingut{gap:10px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  .pantalla h1{font-size:1.32em}
+  .text{line-height:1.5}
+  .boto{min-height:54px}
+  .pista,.regla,.resultat{padding:12px 16px}
+  .resultat{gap:8px}
+  .escenari.pla{padding:8px 8px 6px}
+  .fila-ball{padding-top:14px}
+  .ball svg{width:46px;height:78px}
+  .ball .s{font-size:1.3em}
+  .ball.releve::before{height:160px;bottom:30px}
+  .marca{min-height:84px;padding:8px 4px}
+  .tparaula2{margin:10px 0 0;font-size:2.3em}
+  .passos .p{padding:7px 12px}
+  .bombolla{padding:9px 14px}
+}
+@media (max-height:700px){
+  .pantalla h1{font-size:1.2em}
+  .ball svg{width:40px;height:66px}
+  .boto{min-height:50px}
+}
+
+.pantalla .boto,.pantalla .resultat,.pantalla .pista{scroll-margin-bottom:16px;scroll-margin-top:16px}
