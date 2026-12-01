@@ -70,6 +70,8 @@ const DICT = {
     // sessió
     progress: (i, total) => `${i} de ${total}`,
     listen: 'Escoltar',
+    backBtn: 'Enrere',
+    backAria: 'Tornar a l’exercici anterior',
     next: 'Següent',
     seeResult: 'Veure el resultat',
     yes: 'Sí',
@@ -185,6 +187,8 @@ const DICT = {
 
     progress: (i, total) => `${i} de ${total}`,
     listen: 'Escuchar',
+    backBtn: 'Atrás',
+    backAria: 'Volver al ejercicio anterior',
     next: 'Siguiente',
     seeResult: 'Ver resultado',
     yes: 'Sí',

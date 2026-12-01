@@ -3,7 +3,7 @@
 //   · El atajo (suma de cifras) · Aplicar (solo el número, con pista graduada).
 // Todos los textos salen de i18n.js (catalán por defecto).
 import * as audio from './audio.js';
-import { say, plain } from './voice.js';
+import { say, stop, plain } from './voice.js';
 import { makeCircle, dancerIcon } from './circle.js';
 import { digitsOf, digitSum, finalPos, tableOf, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
 import { store, recordResult, dueItems } from './store.js';
@@ -47,6 +47,7 @@ export function runCirculo(k, env, opts = {}) {
   let spoken = '';
   let first = 0;
   let asked = 0;
+  const seen = new Set(); // ejercicios ya hechos: al repetirlos no cuentan otra vez
   const tune = [];
   let lastNote = 4;
   const state = { onClick: () => {}, dead: false };
@@ -56,7 +57,7 @@ export function runCirculo(k, env, opts = {}) {
   function frame(inner, speech) {
     spoken = speech || '';
     const pct = Math.round((i / steps.length) * 100);
-    app.innerHTML = `<div class="bar"><span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
+    app.innerHTML = `<div class="bar">${i > 0 ? `<button class="soft say" data-act="back" aria-label="${t('backAria')}">← ${t('backBtn')}</button>` : ''}<span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
       <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div><div class="card">${inner}</div>`;
     window.scrollTo(0, 0);
     return app.querySelector('.card');
@@ -72,6 +73,7 @@ export function runCirculo(k, env, opts = {}) {
   }
 
   function advance() { i += 1; show(); }
+  function back() { if (i <= 0) return; stop(); i -= 1; show(); }
 
   /* ---------- puente: grupos de k = volver al 0 del círculo ---------- */
   function bridgeScreen(st) {
@@ -246,9 +248,9 @@ export function runCirculo(k, env, opts = {}) {
         return;
       }
       answered = true;
-      if (!missed) first += 1;
-      recordResult(`c${k}:${n}`, `${n} ÷ ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
-      if (divisible) audio.chord(); else audio.note(nextNote());
+      if (!missed && !repeat) first += 1;
+      if (!repeat) recordResult(`c${k}:${n}`, `${n} ÷ ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
+      if (divisible) audio.chord(); else audio.note(repeat ? lastNote : nextNote());
       const expl = mode !== 'apply'
         ? (endPos === 0 ? t('explZero', n, k) : t('explPos', endPos, n, k))
         : t('explApply', ds.join(' + ') + ` = <b>${sum}</b>`, sum, divisible, n, k);
@@ -258,7 +260,9 @@ export function runCirculo(k, env, opts = {}) {
       spoken = plain($('#fb').innerHTML);
     }
 
-    asked += 1;
+    const repeat = seen.has(i);
+    seen.add(i);
+    if (!repeat) asked += 1;
     render();
 
     state.onClick = async (b) => {
@@ -347,11 +351,12 @@ export function runCirculo(k, env, opts = {}) {
     spoken = '';
     app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
       <p>${t('endText', first, asked)}</p>
-      <div class="row">${tune.length ? `<button data-act="melody">${t('melodyBtn')}</button>` : ''}<button class="primary" data-act="again">${t('againBtn')}</button></div>
+      <div class="row">${tune.length ? `<button data-act="melody">${t('melodyBtn')}</button>` : ''}<button data-act="back">← ${t('backBtn')}</button><button class="primary" data-act="again">${t('againBtn')}</button></div>
       <p class="note">${t('endNote')}</p></div>`;
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'melody') audio.melody(tune);
+      else if (a === 'back') { i = steps.length - 1; show(); }
       else if (a === 'again') env.restart();
     };
   }
@@ -361,6 +366,7 @@ export function runCirculo(k, env, opts = {}) {
   return {
     onClick: (b) => {
       if (b.dataset.act === 'read') return speak(spoken);
+      if (b.dataset.act === 'back') return back();
       return state.onClick(b);
     },
     dispose() { state.dead = true; },
