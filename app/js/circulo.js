@@ -5,7 +5,7 @@
 import * as audio from './audio.js';
 import { say, stop, plain } from './voice.js';
 import { makeCircle, dancerIcon } from './circle.js';
-import { digitsOf, digitSum, finalPos, tableOf, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
+import { digitsOf, digitSum, finalPos, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
 import { store, recordResult, dueItems } from './store.js';
 import { t, getLang } from './i18n.js';
 
@@ -16,9 +16,10 @@ const digitsHtml = (n, state = () => '') =>
   `<div class="big digits" role="img" aria-label="${n}">${digitsOf(n)
     .map((d, i) => `<span class="${state(i)}">${d}</span>`).join('')}</div>`;
 
+// Tabla de multiplicar tradicional (3 × 1 = 3 …). Si `sum` es uno de los resultados, esa fila se resalta.
 const tableStrip = (k, sum) =>
-  `<div class="strip" aria-label="${t('tableAria', k)}">${tableOf(k, sum)
-    .map((m) => `<span class="${m === sum ? 'hl' : ''}">${m}</span>`).join('')}</div>`;
+  `<div class="strip times" aria-label="${t('tableAria', k)}">${Array.from({ length: 10 }, (_, j) => j + 1)
+    .map((j) => `<span class="${k * j === sum ? 'hl' : ''}">${k} × ${j} = <b>${k * j}</b></span>`).join('')}</div>`;
 
 /**
  * env: { app, settings, restart() }
@@ -214,7 +215,7 @@ export function runCirculo(k, env, opts = {}) {
         if (mode === 'apply') html += `<div class="row"><button class="soft" data-act="table" aria-expanded="${tableOpen}">${t('tableBtn', k, tableOpen)}</button></div>`;
       }
       c.innerHTML = html;
-      $('#tbl').innerHTML = mode === 'apply' && tableOpen && !answered ? tableStrip(k, 9 * ds.length) : '';
+      $('#tbl').innerHTML = mode === 'apply' && tableOpen && !answered ? tableStrip(k, 0) : '';
     }
 
     function renderHint(prefix = '') {
@@ -312,7 +313,7 @@ export function runCirculo(k, env, opts = {}) {
     const drawTable = () => {
       $('#tblbtn').innerHTML = phase < 2
         ? `<div class="row"><button class="soft" data-act="table" aria-expanded="${tableOpen}">${t('tableBtn', k, tableOpen)}</button></div>` : '';
-      $('#tbl').innerHTML = phase < 2 && tableOpen ? tableStrip(k, 9 * ds.length) : '';
+      $('#tbl').innerHTML = phase < 2 && tableOpen ? tableStrip(k, 0) : '';
     };
 
     const card = frame(
