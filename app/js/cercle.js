@@ -8,7 +8,7 @@ import { say, plain } from './voice.js';
 import { store, recordResult, dueDetail } from './store.js';
 import { digitsOf, digitSum, finalPos, isDivisible, buildPractice } from './circulo-logic.js';
 import { t, getLang } from './i18n.js';
-import { screen, backRound, backPill, lightsRow, dancerSvg, CAST, ring, stageSvg, hop, resetStage } from './escenari.js';
+import { screen, backRound, backPill, lightsRow, dancerSvg, CAST, ring, stageSvg, hop, resetStage, timesTable } from './escenari.js';
 
 const SCENES = 4;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -242,10 +242,9 @@ export function runCercle(k, env) {
         if (dead()) return;
         phase = 2;
         audio.chord();
-        const table = Array.from({ length: 5 }, (_, j) => k * (j + 1));
         $('#fi').innerHTML = `<p class="destaca">${t('ceTrickDone', s, s / k)}</p>
           <div class="regla"><span class="etiqueta">${t('ceRuleLabel', k)}</span><p>${t('ceRule', k)}</p>
-          <div class="taula" aria-label="${t('tableAria', k)}">${table.map((m) => `<span class="${m === s ? 'hl' : ''}">${m}</span>`).join('')}</div></div>`;
+          ${timesTable(k, s)}</div>`;
         $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="done">${t('ceGotIt')}</button>`;
         spoken = plain(`${t('ceTrickDone', s, s / k)} ${t('ceRule', k)}`);
         busy = false;
@@ -315,9 +314,8 @@ export function runCercle(k, env) {
         const text = !hint ? '' : mustDance
           ? [t('ceH1Jump'), t('ceH2Jump', endPos), t('ceH3Jump', endPos)][hint - 1]
           : [t('ceH1Apply', k), t('ceH2Apply'), t('ceH3Apply', sumLine, sum, divisible, k)][hint - 1];
-        const table = Array.from({ length: Math.max(6, Math.ceil(27 / k)) }, (_, j) => k * (j + 1)).filter((m) => m <= Math.max(27, k * 6));
         const tableHtml = (tableOpen || (hint >= 3 && !mustDance)) && !answered
-          ? `<div class="taula" aria-label="${t('tableAria', k)}">${table.map((m) => `<span class="${hint >= 3 && m === sum ? 'hl' : ''}">${m}</span>`).join('')}</div>` : '';
+          ? timesTable(k, hint >= 3 ? sum : 0) : '';
         $('#pista').innerHTML = (hint && !answered)
           ? `<div class="pista"><span class="etiqueta">${t('ceHintLabel', hint, names[hint - 1])}</span><p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${text}</p>${tableHtml}</div>`
           : tableHtml ? `<div class="pista">${tableHtml}</div>` : '';

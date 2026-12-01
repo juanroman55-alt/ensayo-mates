@@ -143,6 +143,12 @@ export async function hop(svg, r, pos, steps, { delay = 450, onStep, labels = fa
   return p;
 }
 
+/** Tabla de multiplicar tradicional (3 × 1 = 3 … 3 × 10 = 30), en dos columnas. Se resalta la fila cuyo resultado es `hl`. */
+export function timesTable(k, hl = 0) {
+  return `<div class="taula trad" aria-label="${t('tableAria', k)}">${Array.from({ length: 10 }, (_, j) => j + 1)
+    .map((j) => `<span class="${k * j === hl ? 'hl' : ''}">${k} × ${j} = <b>${k * j}</b></span>`).join('')}</div>`;
+}
+
 /** Borra el rastro y deja a la bailarina en la sortida. */
 export function resetStage(svg, r) {
   svg.querySelector('.rastres').innerHTML = '';

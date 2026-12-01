@@ -102,6 +102,10 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .taula{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .taula span{font-size:.95em;font-weight:600;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--suau);font-variant-numeric:tabular-nums}
 .taula span.hl{background:var(--or);color:#22142f}
+.taula.trad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.taula.trad span{text-align:center;white-space:nowrap;padding:6px 8px;color:var(--suau)}
+.taula.trad b{color:var(--text)}
+.taula.trad span.hl,.taula.trad span.hl b{color:#22142f;font-weight:700}
 
 /* ---------- las tres partes del tema ---------- */
 .parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
