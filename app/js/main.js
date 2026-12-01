@@ -47,7 +47,6 @@ function home() {
   if (pendingReload) { location.reload(); return; }
   leave();
   homeBtn.hidden = true;
-  const introDoneU = store.get('introDoneU', false);
   const learnDoneAc = store.get('learnDoneAc', false);
   const other = LANGS.find((l) => l !== getLang());
   app.innerHTML = `
@@ -59,7 +58,6 @@ function home() {
       <button class="lvl" data-mapa><b>${t('mapa')}</b><span>${t('mapaDesc')}</span></button>
       <button class="lvl" data-coreo><b>${t('coreo')}</b><span>${t('coreoDesc')}</span></button>
     </div>
-    ${introDoneU ? `<div class="row"><button class="soft" data-ultima-intro>${t('bridgeAgainU')}</button></div>` : ''}
     <h2>${t('hLang')}</h2>
     <div class="grid">
       <button class="lvl" data-acentos="compas"><b>${t('compas')}</b><span>${t('compasDesc')}</span></button>
@@ -125,10 +123,10 @@ function startMapa() {
   active = runMapa({ app, settings });
 }
 
-function startUltima(opts) {
+function startUltima() {
   leave();
-  homeBtn.hidden = false;
-  active = runUltima({ app, settings, restart: () => startUltima() }, opts);
+  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
+  active = runUltima({ app, settings, home });
 }
 
 function startCercle(k) {
@@ -148,7 +146,6 @@ app.addEventListener('click', (e) => {
   if (d.coreo !== undefined) return startCoreo();
   if (d.mapa !== undefined) return startMapa();
   if (d.ultima !== undefined) return startUltima();
-  if (d.ultimaIntro !== undefined) return startUltima({ introOnly: true });
   if (d.adult !== undefined) return adultPanel();
   if (d.lang) {
     settings.lang = d.lang;

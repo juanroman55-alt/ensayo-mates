@@ -94,26 +94,19 @@ const DICT = {
     tableBtn: (k, open) => (open ? `Amagar la taula del ${k}` : `Veure la taula del ${k}`),
 
     // pont
-    wings: 'Camerino',
-    placeAria: 'Col·locar una ballarina',
 
     // exercicis
-    instrAsk: (n, k, apply) => `És <b>${n}</b> divisible per <b>${k}</b>?${apply ? '' : ' Mira on ha acabat la ballarina.'}`,
-    numberIs: (n) => ` El número és ${n}.`,
     jumpOf: (d) => `salt de ${d}`,
     almost: '<strong>Gairebé.</strong> Mira aquesta pista i torna-ho a provar. ',
     good: 'Molt bé!',
     explZero: (n, k) => `Ha tornat al 0: no sobra ningú. <b>${n}</b> sí que és divisible per ${k}.`,
     explPos: (pos, n, k) => `Ha acabat al ${pos}, no al 0: ${yn(pos > 1, 'sobren', 'sobra')} ${pos}. <b>${n}</b> no és divisible per ${k}.`,
     explApply: (sumLine, sum, yes, n, k) => `${sumLine}. ${sum} ${yn(yes, 'sí', 'no')} surt a la taula del ${k}, així que <b>${n}</b> ${yn(yes, 'sí', 'no')} és divisible.`,
-    result: (n, yes, k) => `<b>${n}</b> ${yn(yes, 'sí', 'no')} és divisible per <b>${k}</b>.`,
 
     // truc de la suma
-    understood: 'Ho he entès',
 
     // última xifra (2, 5 i 10)
     lastDigitDesc: 'Només importa la darrera xifra: descobreix el truc del 2, del 5 i del 10',
-    bridgeAgainU: "Torna a veure la introducció de l'última xifra",
     tensAria: (tens) => `${tens} files de 10 ballarines`,
     audIntro: (n, k, tens, u) => `Hi ha <b>${n}</b> ballarines: ${tens} ${yn(tens > 1, 'files', 'fila')} de 10 ja fetes, repartides en grups de ${k}, i <b>${u}</b> de soltes. Fes grups de <b>${k}</b> amb les soltes: toca'n una al camerino.`,
     audEndZero: (k, u) => `No en sobra cap! Mira les files de 10: ja estaven en grups de ${k} i no sobrava ningú. Només les ${u} soltes podien sobrar, per això només mires la <b>darrera xifra</b>.`,
@@ -125,9 +118,6 @@ const DICT = {
     digitNo: (d, k, r) => `Acaba en <b>${d}</b>: ${yn(r > 1, 'sobren', 'sobra')} <b>${r}</b>. <b>No</b> és divisible per ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>darrera xifra</b>. Si és <b>${LAST.ca[k] || LAST.ca[2]}</b>, el número és divisible per ${k}.`,
     groupsAria: (full, k, r) => `${full} grups de ${k} i ${r} fora dels grups`,
-    hintU1: (d, k) => `<strong>Pista 1 · recorda</strong> Només has de mirar la darrera xifra, la daurada: el <b>${d}</b>.<br>Per què? Perquè 10 ballarines sempre es poden posar ${why('ca', k)}. Per això les altres xifres no importen: només importa el que queda a la dreta.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> ${d === 0 ? "La darrera xifra és <b>0</b>: no hi ha cap ballarina solta." : `Tens <b>${d}</b> ballarines soltes (la darrera xifra).`}<br>Posa-les en grups de ${k}. Les que queden amb la ratlla discontínua no tenen grup. Quantes són?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · gairebé</strong> ${r === 0 ? 'No en sobra cap.' : `${yn(r > 1, 'En sobren', 'En sobra')} <b>${r}</b>.`}<br>Si no en sobra cap, el número <b>sí</b> és divisible per ${k}. Si en sobra alguna, <b>no</b> ho és.<br>Ara decideix tu.`,
     explU: (n, d, k, r) => (r === 0
       ? `La darrera xifra és ${d}: no en sobra cap. <b>${n}</b> sí que és divisible per ${k}.`
       : `La darrera xifra és ${d}: ${yn(r > 1, 'sobren', 'sobra')} ${r}. <b>${n}</b> no és divisible per ${k}.`),
@@ -225,6 +215,28 @@ const DICT = {
       : '<strong>Pista 3 · gairebé</strong> Aquesta paraula no porta accent: deixa la tiara al joier.'),
     tiDiph: "<strong>Pista · dues vocals juntes</strong> En un diftong, l'accent va a la vocal forta (a, e, o).",
     tiOk: (word, need) => (need ? `<b>${word}</b> porta accent.` : `<b>${word}</b> no porta accent: la tiara es queda al joier.`),
+
+    // última xifra (rediseño)
+    uIntro: "Per saber si un número es pot repartir en grups de 2, de 5 o de 10, n'hi ha prou de mirar la <b>darrera xifra</b>.",
+    uStageAria: 'Deu ballarines repartides en parelles i tres ballarines soltes sota el focus.',
+    u1Title: 'Deu, sempre exacte',
+    u1Instr: 'Hi ha <b>10 ballarines</b>. Prova de fer grups de 2, de 5 i de 10.',
+    uGroupBtn: (k) => `Grups de ${k}`,
+    u1Result: (k) => `10 ballarines fan <b>${10 / k} ${yn(10 / k > 1, 'grups', 'grup')} de ${k}</b>. No en sobra cap.`,
+    u1Done: 'Deu ballarines sempre es reparteixen exactes en grups de 2, de 5 o de 10.',
+    u2Title: 'Només compten les soltes',
+    u3Title: 'El teclat de xifres',
+    uPickK: 'Grups de',
+    u4Title: 'Quina xifra mana?',
+    u4Instr: (n) => `Mira el <b>${n}</b>. Toca la xifra que decideix si es pot repartir en grups de 2, de 5 o de 10.`,
+    u4No: 'Aquesta no: les desenes i les centenes sempre es reparteixen bé. Mira la de la dreta.',
+    u4Yes: 'Exacte! Mana la darrera xifra.',
+    uRulesLabel: 'Les tres regles',
+    uGroupRef: (k) => `Grups de <b>${k}</b>`,
+    uH1: (d, k) => `Mira només la darrera xifra, la daurada: el <b>${d}</b>. 10 ballarines sempre es poden posar ${why('ca', k)}.`,
+    uH2: (d, k) => (d === 0 ? 'La darrera xifra és <b>0</b>: no hi ha cap ballarina solta, així que no en pot sobrar cap.' : `Tens <b>${d}</b> ballarines soltes. Mira-les en grups de ${k}: les de la ratlla discontínua no tenen grup.`),
+    uH3: (d, k, r) => `${r === 0 ? 'No en sobra cap.' : `${yn(r > 1, 'En sobren', 'En sobra')} <b>${r}</b>.`} Si no en sobra cap, sí és divisible per ${k}; si en sobra alguna, no. Ara decideix tu.`,
+    uHintNames: ['recorda', 'mira', 'gairebé'],
 
     // el cercle (rediseño): portada, aprèn, practica i repassa
     ceTheme: (k) => `El cercle del ${k}`,
@@ -372,24 +384,17 @@ const DICT = {
     tableAria: (k) => `Tabla del ${k}`,
     tableBtn: (k, open) => (open ? `Ocultar la tabla del ${k}` : `Ver la tabla del ${k}`),
 
-    wings: 'Camerino',
-    placeAria: 'Colocar una bailarina',
 
-    instrAsk: (n, k, apply) => `¿Es <b>${n}</b> divisible entre <b>${k}</b>?${apply ? '' : ' Mira dónde terminó la bailarina.'}`,
-    numberIs: (n) => ` El número es ${n}.`,
     jumpOf: (d) => `salto de ${d}`,
     almost: '<strong>Casi.</strong> Mira esta pista y prueba otra vez. ',
     good: '¡Bien!',
     explZero: (n, k) => `Volvió al 0: no sobra nadie. <b>${n}</b> sí es divisible entre ${k}.`,
     explPos: (pos, n, k) => `Terminó en el ${pos}, no en el 0: ${yn(pos > 1, 'sobran', 'sobra')} ${pos}. <b>${n}</b> no es divisible entre ${k}.`,
     explApply: (sumLine, sum, yes, n, k) => `${sumLine}. ${sum} ${yn(yes, 'sí', 'no')} está en la tabla del ${k}, así que <b>${n}</b> ${yn(yes, 'sí', 'no')} es divisible.`,
-    result: (n, yes, k) => `<b>${n}</b> ${yn(yes, 'sí', 'no')} es divisible entre <b>${k}</b>.`,
 
-    understood: 'Entendido',
 
     // última cifra (2, 5 y 10)
     lastDigitDesc: 'Solo importa la última cifra: descubre el truco del 2, del 5 y del 10',
-    bridgeAgainU: 'Ver otra vez la introducción de la última cifra',
     tensAria: (tens) => `${tens} filas de 10 bailarinas`,
     audIntro: (n, k, tens, u) => `Hay <b>${n}</b> bailarinas: ${tens} ${yn(tens > 1, 'filas', 'fila')} de 10 ya hechas, repartidas en grupos de ${k}, y <b>${u}</b> sueltas. Haz grupos de <b>${k}</b> con las sueltas: toca una en el camerino.`,
     audEndZero: (k, u) => `¡No sobra ninguna! Mira las filas de 10: ya estaban en grupos de ${k} y no sobraba nadie. Solo las ${u} sueltas podían sobrar, por eso solo miras la <b>última cifra</b>.`,
@@ -401,9 +406,6 @@ const DICT = {
     digitNo: (d, k, r) => `Termina en <b>${d}</b>: ${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>. <b>No</b> es divisible entre ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>última cifra</b>. Si es <b>${LAST.es[k] || LAST.es[2]}</b>, el número es divisible entre ${k}.`,
     groupsAria: (full, k, r) => `${full} grupos de ${k} y ${r} fuera de los grupos`,
-    hintU1: (d, k) => `<strong>Pista 1 · recuerda</strong> Solo tienes que mirar la última cifra, la dorada: el <b>${d}</b>.<br>¿Por qué? Porque 10 bailarinas siempre se pueden poner ${why('es', k)}. Por eso las otras cifras no importan: solo importa lo que queda a la derecha.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> ${d === 0 ? 'La última cifra es <b>0</b>: no hay ninguna bailarina suelta.' : `Tienes <b>${d}</b> bailarinas sueltas (la última cifra).`}<br>Ponlas en grupos de ${k}. Las que quedan con la raya discontinua no tienen grupo. ¿Cuántas son?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · casi</strong> ${r === 0 ? 'No sobra ninguna.' : `${yn(r > 1, 'Sobran', 'Sobra')} <b>${r}</b>.`}<br>Si no sobra ninguna, el número <b>sí</b> es divisible entre ${k}. Si sobra alguna, <b>no</b> lo es.<br>Ahora decide tú.`,
     explU: (n, d, k, r) => (r === 0
       ? `La última cifra es ${d}: no sobra ninguna. <b>${n}</b> sí es divisible entre ${k}.`
       : `La última cifra es ${d}: ${yn(r > 1, 'sobran', 'sobra')} ${r}. <b>${n}</b> no es divisible entre ${k}.`),
@@ -501,6 +503,28 @@ const DICT = {
       : '<strong>Pista 3 · casi</strong> Esta palabra no lleva tilde: deja la tiara en el joyero.'),
     tiDiph: '<strong>Pista · dos vocales juntas</strong> En un diptongo, la tilde va en la vocal fuerte (a, e, o).',
     tiOk: (word, need) => (need ? `<b>${word}</b> lleva tilde.` : `<b>${word}</b> no lleva tilde: la tiara se queda en el joyero.`),
+
+    // última cifra (rediseño)
+    uIntro: 'Para saber si un número se puede repartir en grupos de 2, de 5 o de 10, basta con mirar la <b>última cifra</b>.',
+    uStageAria: 'Diez bailarinas repartidas en parejas y tres bailarinas sueltas bajo el foco.',
+    u1Title: 'Diez, siempre exacto',
+    u1Instr: 'Hay <b>10 bailarinas</b>. Prueba a hacer grupos de 2, de 5 y de 10.',
+    uGroupBtn: (k) => `Grupos de ${k}`,
+    u1Result: (k) => `10 bailarinas hacen <b>${10 / k} ${yn(10 / k > 1, 'grupos', 'grupo')} de ${k}</b>. No sobra ninguna.`,
+    u1Done: 'Diez bailarinas siempre se reparten exactas en grupos de 2, de 5 o de 10.',
+    u2Title: 'Solo cuentan las sueltas',
+    u3Title: 'El teclado de cifras',
+    uPickK: 'Grupos de',
+    u4Title: '¿Qué cifra manda?',
+    u4Instr: (n) => `Mira el <b>${n}</b>. Toca la cifra que decide si se puede repartir en grupos de 2, de 5 o de 10.`,
+    u4No: 'Esta no: las decenas y las centenas siempre se reparten bien. Mira la de la derecha.',
+    u4Yes: '¡Exacto! Manda la última cifra.',
+    uRulesLabel: 'Las tres reglas',
+    uGroupRef: (k) => `Grupos de <b>${k}</b>`,
+    uH1: (d, k) => `Mira solo la última cifra, la dorada: el <b>${d}</b>. 10 bailarinas siempre se pueden poner ${why('es', k)}.`,
+    uH2: (d, k) => (d === 0 ? 'La última cifra es <b>0</b>: no hay ninguna bailarina suelta, así que no puede sobrar ninguna.' : `Tienes <b>${d}</b> bailarinas sueltas. Míralas en grupos de ${k}: las de la raya discontinua no tienen grupo.`),
+    uH3: (d, k, r) => `${r === 0 ? 'No sobra ninguna.' : `${yn(r > 1, 'Sobran', 'Sobra')} <b>${r}</b>.`} Si no sobra ninguna, sí es divisible entre ${k}; si sobra alguna, no. Ahora decide tú.`,
+    uHintNames: ['recuerda', 'mira', 'casi'],
 
     // el círculo (rediseño): portada, aprende, practica y repasa
     ceTheme: (k) => `El círculo del ${k}`,

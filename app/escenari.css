@@ -73,9 +73,10 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 /* ---------- botones ---------- */
 .fila{display:flex;gap:12px}
 .fila>*{flex:1;min-width:0}
-.boto{min-height:62px;border-radius:18px;font-size:1.05em;font-weight:600;
+
+.boto{width:100%;min-height:62px;border-radius:18px;font-size:1.05em;font-weight:600;
   display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;text-align:center}
-.fila .boto{padding:0 10px;font-size:.95em}
+.fila .boto{padding:0 8px;font-size:.92em;white-space:nowrap}
 .principal{background:var(--or);color:#22142f;box-shadow:0 8px 24px rgba(242,181,68,.28)}
 .secundari{background:var(--panell);color:var(--text);border:1px solid var(--vora)}
 .lleuger{color:var(--suau);min-height:50px;font-size:.95em;font-weight:500}
@@ -84,10 +85,11 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 
 /* ---------- números ---------- */
 .numero{display:flex;justify-content:center;gap:6px;font-size:4.4em;font-weight:700;line-height:1;margin:2px 0;font-variant-numeric:tabular-nums}
-.numero span{min-width:.9em;text-align:center;border-radius:16px;padding:4px 2px;transition:background .3s,opacity .3s}
-.numero span:nth-child(odd){color:var(--c3)}.numero span:nth-child(even){color:var(--c2)}
-.numero span.ara{background:rgba(242,181,68,.16);box-shadow:0 0 0 3px var(--or);color:var(--focus)}
-.numero span.feta{opacity:.35}
+.numero>*{min-width:.9em;text-align:center;border-radius:16px;padding:4px 2px;transition:background .3s,opacity .3s}
+.numero>*:nth-child(odd){color:var(--c3)}.numero>*:nth-child(even){color:var(--c2)}
+.numero>.ara{background:rgba(242,181,68,.16);box-shadow:0 0 0 3px var(--or);color:var(--focus)}
+.numero>.feta{opacity:.35}
+.numero button{font-size:1em;font-weight:700;line-height:1;border:2px dashed rgba(255,255,255,.18)}
 .suma{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;font-size:1.5em;font-weight:700}
 .suma .op{color:var(--apagat);font-weight:400}
 .suma .res{color:var(--focus);background:var(--or-suau);border-radius:14px;padding:2px 14px}
@@ -151,3 +153,28 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .nota{font-size:.85em;line-height:1.5;color:var(--apagat);margin:0}
 
 @media (prefers-reduced-motion:reduce){.pantalla *{transition:none!important;animation:none!important}}
+
+/* ---------- grupos de bailarinas (Última cifra) ---------- */
+.escenari.pla{padding:16px 8px 12px;border-radius:24px;background:radial-gradient(70% 55% at 50% 65%,rgba(255,210,122,.16),transparent 72%)}
+.grups{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px}
+.grup{display:inline-flex;gap:1px;padding:4px 6px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--vora)}
+.grup svg{width:var(--bw,22px);height:var(--bh,36px);display:block}
+.grup.solta{background:none;border:2px dashed var(--focus)}
+.grup .lloc{display:block;width:var(--bw,22px);height:var(--bh,36px);border:2px dashed rgba(255,255,255,.22);border-radius:8px}
+.desena{display:flex;justify-content:center;flex-wrap:nowrap;gap:4px;padding-bottom:6px;margin-bottom:8px;border-bottom:4px solid rgba(79,216,255,.7)}
+.desena .grup{padding:3px 4px}
+.ref{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.9em;color:var(--suau)}
+.ref b{color:var(--text)}
+
+/* ---------- selector de grupo y teclado de cifras ---------- */
+.segment{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.segment button{min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--vora);background:var(--panell);font-weight:600;font-size:.95em}
+.segment button[aria-pressed="true"]{background:var(--or);color:#22142f;border-color:var(--or)}
+.segment button.provat:not([aria-pressed="true"]){border-color:var(--be);color:var(--be)}
+.teclat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.teclat button{min-height:60px;border-radius:16px;border:1px solid var(--vora);background:var(--panell);font-size:1.5em;font-weight:700}
+.teclat button.sel{background:var(--be-suau);border-color:var(--be);color:var(--be)}
+.teclat button.last{background:var(--or);border-color:var(--or);color:#22142f;box-shadow:0 0 0 3px var(--text)}
+.numero.seq{font-size:3em;min-height:1.2em}
+.numero.seq>*{color:var(--be)}
+.numero.seq>*:last-child{background:rgba(242,181,68,.16);box-shadow:0 0 0 3px var(--or);color:var(--focus)}

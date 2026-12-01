@@ -1,278 +1,431 @@
-// Juego "Última cifra" (2, 5 y 10). Flujo de una sesión:
-//   Audición (decenas ya hechas + sueltas que se agrupan) · La regla (tocar cada última cifra del 0 al 9)
-//   — una vez por divisor, solo la primera vez — y después los ejercicios con pista graduada.
-// Todos los textos salen de i18n.js (catalán por defecto).
+// Última cifra (2, 5 y 10), rediseñada con el sistema del escenario (dic. 2026). Tres partes, como El cercle:
+//   Aprèn   4 escenas: diez siempre es exacto · solo cuentan las sueltas · el teclado de cifras · qué cifra manda.
+//   Practica 6 números (dos por divisor) con pista graduada y el dibujo de las sueltas.
+//   Repassa  lo que costó (cajas de Leitner), como "el repaso de hoy".
+// Sin reloj ni castigo. La voz es opcional: nada se enseña solo con ella. Textos en i18n.js.
 import * as audio from './audio.js';
-import { say, stop, plain } from './voice.js';
-import { dancerIcon } from './circle.js';
-import { KS, AUDITION, lastDigit, leftover, buildItems } from './ultima-logic.js';
-import { store, recordResult, dueItems } from './store.js';
+import { say, plain } from './voice.js';
+import { store, recordResult, dueDetail } from './store.js';
+import { KS, lastDigit, leftover, isDivisible, buildItems } from './ultima-logic.js';
+import { digitsOf } from './circulo-logic.js';
 import { t, getLang } from './i18n.js';
+import { screen, backRound, backPill, lightsRow, dancerSvg, CAST } from './escenari.js';
 
-const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SCENES = 4;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/** Color de cada grupo, el mismo que en el resto de la app. */
+const KCOLOR = { 2: 'var(--c2)', 5: 'var(--c5)', 10: 'var(--c10)' };
 
-const digitsHtml = (n, cur = -1) =>
-  `<div class="big digits" role="img" aria-label="${n}">${String(n).split('')
-    .map((d, i) => `<span class="${i === cur ? 'cur' : ''}">${d}</span>`).join('')}</div>`;
+/** `full` grupos de k bailarinas y, si `r`, un grupo incompleto de borde discontinuo. */
+const groupsHtml = (full, k, r, { color = 'var(--c3)', aria = '' } = {}) =>
+  `<div class="grups" role="img" aria-label="${aria}">${Array.from({ length: full }, () =>
+    `<span class="grup">${dancerSvg(color).repeat(k)}</span>`).join('')}${r ? `<span class="grup solta">${dancerSvg(color).repeat(r)}</span>` : ''}</div>`;
 
-// Dibujo de la pista 2: las d bailarinas sueltas en grupos de k; las que no completan grupo, con borde discontinuo.
-const groupsHtml = (d, k) => {
-  const full = Math.floor(d / k);
-  const r = d % k;
-  const grp = (n, cls = '') => `<span class="grp ${cls}">${dancerIcon().repeat(n)}</span>`;
-  return d === 0 ? '' : `<div class="hintgroups" role="img" aria-label="${t('groupsAria', full, k, r)}">${grp(k).repeat(full)}${r ? grp(r, 'left') : ''}</div>`;
-};
-
-/**
- * env: { app, settings, restart() }
- * opts: { introOnly }
- */
-export function runUltima(env, opts = {}) {
+/** env: { app, settings, home() } */
+export function runUltima(env) {
   const { app, settings } = env;
   const lang = getLang();
-  const introDone = store.get('introDoneU', false);
-  const due = KS.flatMap((k) => dueItems(k, 1));
-
-  const steps = [];
-  if (!introDone || opts.introOnly) {
-    for (const a of AUDITION) { steps.push({ kind: 'aud', ...a }); steps.push({ kind: 'rule', k: a.k }); }
-  }
-  if (!opts.introOnly) steps.push(...buildItems({ due }).map((it) => ({ kind: 'q', ...it })));
-
-  let i = 0;
+  const learnedKey = 'aprenDoneU';
+  const state = { dead: false, onClick: () => {}, back: () => {} };
   let spoken = '';
-  let first = 0;
-  let asked = 0;
-  const seen = new Set(); // ejercicios ya hechos: al repetirlos no cuentan otra vez
-  const tune = [];
-  let lastNote = 4;
-  const state = { onClick: () => {}, dead: false };
   const speak = (text) => say(text, lang);
+  /** Lo que acaba de pasar: queda para el altavoz y, con lectura automática, se dice ya. */
+  const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
+  document.body.classList.add('escena');
 
-  function frame(inner, speech) {
-    spoken = speech || '';
-    const pct = Math.round((i / steps.length) * 100);
-    app.innerHTML = `<div class="bar">${i > 0 ? `<button class="soft say" data-act="back" aria-label="${t('backAria')}">← ${t('backBtn')}</button>` : ''}<span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
-      <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div><div class="card">${inner}</div>`;
+  function paint(html, speech) {
+    spoken = plain(speech || '');
+    app.innerHTML = html;
     window.scrollTo(0, 0);
-    return app.querySelector('.card');
-  }
-
-  function show() {
-    if (state.dead) return;
-    const st = steps[i];
-    if (!st) return finish();
-    ({ aud: audScreen, rule: ruleScreen, q: questionScreen })[st.kind](st);
-    // Lectura automática en el mismo toque que abre la pantalla: Safari no deja arrancar la voz un rato después.
     if (settings.read && spoken) speak(spoken);
+    return app.querySelector('.pantalla');
   }
 
-  function advance() { i += 1; show(); }
-  function back() { if (i <= 0) return; stop(); i -= 1; show(); }
+  const dueAll = (max) => KS.flatMap((k) => dueDetail(k, 9)).sort((a, b) => a.box - b.box).slice(0, max);
 
-  /* ---------- audición: decenas ya hechas y sueltas que se agrupan ---------- */
-  function audScreen(st) {
-    const { k, n } = st;
+  /* =================== portada =================== */
+  function portada() {
+    const learned = store.get(learnedKey, false);
+    const due = dueAll(99).length;
+    const inner = `
+      <div class="escenari pla" style="--bw:19px;--bh:32px" role="img" aria-label="${t('uStageAria')}">
+        <div class="desena">${Array.from({ length: 5 }, (_, j) => `<span class="grup">${dancerSvg(CAST[j % CAST.length]).repeat(2)}</span>`).join('')}</div>
+        <div class="grups"><span class="grup solta">${dancerSvg('var(--c3)').repeat(3)}</span></div>
+      </div>
+      <p class="etapa">${t('ceKicker')}</p>
+      <h1>${t('lastDigit')}</h1>
+      <p class="text">${t('uIntro')}</p>
+      <div class="parts">
+        <button class="part ${learned ? '' : 'ara'}" type="button" data-act="learn"><span class="n ${learned ? 'feta' : ''}">1</span><b>${t('ceLearn')}</b><small>${t('ceScenes', SCENES)}</small></button>
+        <button class="part ${learned ? 'ara' : ''}" type="button" data-act="practice"><span class="n">2</span><b>${t('cePractice')}</b><small>${t('ceNumbers', 6)}</small></button>
+        <button class="part" type="button" data-act="review"><span class="n">3</span><b>${t('ceReview')}</b><small>${t('cePending', due)}</small></button>
+      </div>
+      <span class="empenta"></span>
+      <button class="boto principal" type="button" data-act="${learned ? 'practice' : 'learn'}">${learned ? t('ceGoPractice') : t('ceStart')}</button>`;
+    paint(screen({ back: backPill(t('ceHome')), inner }), `${t('lastDigit')}. ${t('uIntro')}`);
+    state.back = () => env.home();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'learn') learn(0);
+      else if (a === 'practice') practice(buildItems());
+      else if (a === 'review') reviewList();
+    };
+  }
+
+  /* =================== Aprèn =================== */
+  function learn(i) {
+    state.back = () => (i > 0 ? learn(i - 1) : portada());
+    [sceneTen, sceneLoose, sceneKeypad, sceneWhich][i](i);
+  }
+  const sceneFrame = (i, inner) => screen({ back: backRound(t('ceBackAria')), lights: lightsRow(SCENES, i, t('ceSceneAria', i + 1, SCENES)), inner });
+  const segment = (cur, tried = new Set()) => `<div class="segment" role="group" aria-label="${t('uPickK')}">${KS.map((k) =>
+    `<button type="button" data-act="k" data-k="${k}" aria-pressed="${cur === k}" class="${tried.has(k) ? 'provat' : ''}">${t('uGroupBtn', k)}</button>`).join('')}</div>`;
+
+  /** Escena 1: diez bailarinas se reparten exactas en grupos de 2, de 5 y de 10. */
+  function sceneTen(i) {
+    const tried = new Set();
+    let cur = null;
+    const html = sceneFrame(i, `
+      <p class="etapa">${t('ceSceneLabel', i + 1)}</p>
+      <h1>${t('u1Title')}</h1>
+      <p class="text">${t('u1Instr')}</p>
+      <div id="seg"></div>
+      <div class="escenari pla" id="stage" style="--bw:26px;--bh:44px"></div>
+      <div id="fi" aria-live="polite"></div>
+      <span class="empenta"></span>
+      <div class="fila"><button class="boto principal" type="button" data-act="next" id="next" disabled>${t('next')}</button></div>`);
+    const root = paint(html, t('u1Instr'));
+    const $ = (q) => root.querySelector(q);
+    function render() {
+      $('#seg').innerHTML = segment(cur, tried);
+      $('#stage').innerHTML = cur
+        ? groupsHtml(10 / cur, cur, 0, { color: KCOLOR[cur], aria: t('groupsAria', 10 / cur, cur, 0) })
+        : `<div class="grups">${dancerSvg('var(--c3)').repeat(10)}</div>`;
+      const all = tried.size === KS.length;
+      $('#fi').innerHTML = cur ? `<p class="text">${t('u1Result', cur)}</p>${all ? `<p class="destaca">${t('u1Done')}</p>` : ''}` : '';
+      $('#next').disabled = !all;
+    }
+    render();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'k') {
+        cur = +b.dataset.k;
+        tried.add(cur);
+        audio.chord();
+        render();
+        announce(`${t('u1Result', cur)} ${tried.size === KS.length ? t('u1Done') : ''}`);
+      } else if (a === 'next') learn(i + 1);
+    };
+  }
+
+  /** Escena 2: las filas de 10 ya están en parejas; solo las sueltas pueden sobrar. */
+  function sceneLoose(i) {
+    const k = 2;
+    const n = 27;
     const tens = Math.floor(n / 10);
     const u = n % 10;
     const r = leftover(u, k);
-    const slots = Math.ceil(u / k) * k;
+    const slots = Math.ceil(u / k);
     let placed = 0;
-    const group = `<span class="grp">${dancerIcon().repeat(k)}</span>`;
-    const rows = Array.from({ length: tens }, () => `<div class="tenrow">${group.repeat(10 / k)}</div>`).join('');
     const intro = t('audIntro', n, k, tens, u);
-
-    const card = frame(
-      `<p class="q" id="instr">${intro}</p>
-       <div class="tens" role="img" aria-label="${t('tensAria', tens)}">${rows}</div>
-       <div class="rows" style="--cols:${k}">${Array.from({ length: slots }, (_, j) => `<div class="slot" data-slot="${j}"></div>`).join('')}</div>
-       <div class="wings" aria-label="${t('wings')}">${Array.from({ length: u }, () => `<button class="wait" data-act="place" aria-label="${t('placeAria')}">${dancerIcon()}</button>`).join('')}</div>
-       <div id="fb"></div>`,
-      plain(intro),
-    );
-    const fb = card.querySelector('#fb');
-
+    const html = sceneFrame(i, `
+      <p class="etapa">${t('ceSceneLabel', i + 1)}</p>
+      <h1>${t('u2Title')}</h1>
+      <p class="text">${intro}</p>
+      <div class="escenari pla" style="--bw:19px;--bh:32px" role="img" aria-label="${t('tensAria', tens)}">
+        ${Array.from({ length: tens }, () => `<div class="desena">${Array.from({ length: 10 / k }, (_, j) => `<span class="grup">${dancerSvg(CAST[j % CAST.length]).repeat(k)}</span>`).join('')}</div>`).join('')}
+        <div class="grups" id="slots"></div>
+      </div>
+      <div class="ala" id="ala" style="--bw:30px;--bh:50px" aria-label="${t('ceWingsAria')}"></div>
+      <div id="fi" aria-live="polite"></div>
+      <span class="empenta"></span>
+      <div class="fila"><button class="boto principal" type="button" data-act="next" id="next" disabled>${t('next')}</button></div>`);
+    const root = paint(html, intro);
+    const $ = (q) => root.querySelector(q);
+    function render() {
+      const done = placed === u;
+      $('#slots').innerHTML = Array.from({ length: slots }, (_, g) => {
+        const inGroup = Math.max(0, Math.min(k, placed - g * k));
+        const incomplete = done && g === slots - 1 && r;
+        return `<span class="grup ${incomplete ? 'solta' : ''}">${Array.from({ length: incomplete ? r : k }, (_, c) =>
+          (c < inGroup ? dancerSvg('var(--c3)') : '<span class="lloc"></span>')).join('')}</span>`;
+      }).join('');
+      $('#ala').innerHTML = Array.from({ length: u - placed }, () =>
+        `<button type="button" data-act="place" aria-label="${t('cePlaceAria')}">${dancerSvg('var(--c3)')}</button>`).join('');
+      $('#fi').innerHTML = done ? `<div class="resultat"><p>${r ? t('audEndLeft', k, u, r) : t('audEndZero', k, u)}</p></div>` : '';
+      $('#next').disabled = !done;
+    }
+    render();
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'place' && placed < u) {
-        const slot = card.querySelector(`[data-slot="${placed}"]`);
-        slot.innerHTML = dancerIcon();
-        slot.classList.add('filled');
-        audio.note(placed);
-        b.remove();
         placed += 1;
-        if (placed === u) {
-          if (r) for (let j = u - r; j < u; j++) card.querySelector(`[data-slot="${j}"]`).classList.add('left');
-          else audio.chord();
-          const msg = r === 0 ? t('audEndZero', k, u) : t('audEndLeft', k, u, r);
-          fb.innerHTML = `<div class="fb ok">${msg}<div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`;
-          spoken = plain(msg);
-          if (settings.read) speak(spoken);
-        }
-      } else if (a === 'next') {
-        advance();
-      }
+        audio.note(placed);
+        render();
+        if (placed === u) announce(r ? t('audEndLeft', k, u, r) : t('audEndZero', k, u));
+      } else if (a === 'next') learn(i + 1);
     };
   }
 
-  /* ---------- la regla: tocar cada última cifra del 0 al 9 ---------- */
-  function ruleScreen(st) {
-    const { k } = st;
-    let seq = []; // cifras tocadas, en orden: forman un número
-    const lastSeen = new Set(); // últimas cifras distintas probadas (con 4 aparece la regla)
-    const intro = t('ruleUIntro', k);
-    const card = frame(
-      `<p class="q" id="instr">${intro}</p>
-       <div class="digitpad">${Array.from({ length: 10 }, (_, d) => `<button data-act="dig" data-d="${d}" aria-label="${t('digitAria', d)}">${d}</button>`).join('')}</div>
-       <div id="seq" class="seq" aria-live="polite"></div>
-       <div id="fb" aria-live="polite"></div>`,
-      plain(intro),
-    );
-    const fb = card.querySelector('#fb');
-    const rule = () => (lastSeen.size >= 4
-      ? `<div class="rule">${t('ruleUBox', k)}</div><div class="row"><button class="primary" data-act="next">${t('understood')}</button></div>` : '');
-
-    function paint() {
-      const lastD = seq[seq.length - 1];
-      card.querySelectorAll('[data-act="dig"]').forEach((el) => {
-        const d = +el.dataset.d;
-        el.classList.toggle('sel', seq.includes(d) && d !== lastD);
-        el.classList.toggle('last', d === lastD);
-      });
-      // El número formado, con la última cifra en dorado.
-      card.querySelector('#seq').innerHTML = seq.length
-        ? `<div class="big digits" role="img" aria-label="${seq.join('')}">${seq.map((d, j) => `<span class="${j === seq.length - 1 ? 'cur' : ''}">${d}</span>`).join('')}</div>
-           <div class="row"><button class="soft" data-act="clear">${t('otherNumber')}</button></div>` : '';
+  /** Escena 3: el teclado. Las cifras tocadas forman un número; la última (dorada) decide. */
+  function sceneKeypad(i) {
+    let k = 2;
+    let seq = [];
+    const lastSeen = new Set();
+    const html = sceneFrame(i, `
+      <p class="etapa">${t('ceSceneLabel', i + 1)}</p>
+      <h1>${t('u3Title')}</h1>
+      <div id="seg"></div>
+      <p class="text" id="instr"></p>
+      <div class="teclat" id="pad"></div>
+      <div class="numero seq" id="seq" aria-live="polite"></div>
+      <div id="fi" aria-live="polite"></div>
+      <span class="empenta"></span>
+      <div class="fila">
+        <button class="boto secundari" type="button" data-act="clear">${t('otherNumber')}</button>
+        <button class="boto principal" type="button" data-act="next" id="next" disabled>${t('next')}</button>
+      </div>`);
+    const root = paint(html, t('ruleUIntro', k));
+    const $ = (q) => root.querySelector(q);
+    function verdict() {
+      if (!seq.length) return '';
+      const d = seq[seq.length - 1];
+      const r = leftover(d, k);
+      return r === 0 ? t('digitOk', d, k) : t('digitNo', d, k, r);
     }
-
+    function render() {
+      const last = seq[seq.length - 1];
+      $('#seg').innerHTML = segment(k);
+      $('#instr').innerHTML = t('ruleUIntro', k);
+      $('#pad').innerHTML = Array.from({ length: 10 }, (_, d) =>
+        `<button type="button" data-act="dig" data-d="${d}" aria-label="${t('digitAria', d)}" class="${d === last ? 'last' : seq.includes(d) ? 'sel' : ''}">${d}</button>`).join('');
+      $('#seq').innerHTML = seq.map((d) => `<span>${d}</span>`).join('');
+      const v = verdict();
+      const ok = seq.length && leftover(last, k) === 0;
+      const rule = lastSeen.size >= 4 ? `<div class="regla"><p>${t('ruleUBox', k)}</p></div>` : '';
+      $('#fi').innerHTML = (v ? `<div class="${ok ? 'resultat' : 'pista'}"><p>${v}</p></div>` : '') + rule;
+      $('#next').disabled = lastSeen.size < 4;
+    }
+    render();
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'clear') {
-        seq = [];
-        paint();
-        fb.innerHTML = rule();
-        spoken = intro;
+      if (a === 'k') {
+        k = +b.dataset.k;
+        render();
+        announce(`${t('ruleUIntro', k)} ${verdict()}`);
       } else if (a === 'dig') {
         const d = +b.dataset.d;
-        // Tocar una cifra que ya está marcada reinicia el número: queda vacío, listo para empezar otro.
-        if (seq.includes(d)) {
-          seq = [];
-          paint();
-          fb.innerHTML = rule();
-          spoken = intro;
+        if (seq.includes(d)) seq = []; // tocar una cifra ya marcada empieza otro número
+        else {
+          seq.push(d);
+          lastSeen.add(d);
+          if (leftover(d, k) === 0) audio.chord(); else audio.note(d);
+        }
+        render();
+        announce(seq.length ? `${seq.join('')}. ${verdict()}${lastSeen.size >= 4 ? ` ${t('ruleUBox', k)}` : ''}` : '');
+      } else if (a === 'clear') {
+        seq = [];
+        render();
+      } else if (a === 'next') learn(i + 1);
+    };
+  }
+
+  /** Escena 4 (la comprobación táctil): tocar la cifra que manda. Después, las tres reglas. */
+  function sceneWhich(i) {
+    const n = 475;
+    const ds = digitsOf(n);
+    let found = false;
+    const html = sceneFrame(i, `
+      <p class="etapa">${t('ceSceneLabel', i + 1)}</p>
+      <h1>${t('u4Title')}</h1>
+      <p class="text">${t('u4Instr', n)}</p>
+      <div class="numero" id="num">${ds.map((d, j) => `<button type="button" data-act="d" data-j="${j}" aria-label="${d}">${d}</button>`).join('')}</div>
+      <div id="fi" aria-live="polite"></div>
+      <span class="empenta"></span>
+      <div id="ctrl"></div>`);
+    const root = paint(html, t('u4Instr', n));
+    const $ = (q) => root.querySelector(q);
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'd' && !found) {
+        if (+b.dataset.j !== ds.length - 1) {
+          $('#fi').innerHTML = `<div class="pista"><p>${t('u4No')}</p></div>`;
+          announce(t('u4No'));
           return;
         }
-        seq.push(d);
-        lastSeen.add(d);
-        paint();
-        const r = leftover(d, k);
-        if (r === 0) audio.chord(); else audio.note(d);
-        const msg = r === 0 ? t('digitOk', d, k) : t('digitNo', d, k, r);
-        fb.innerHTML = `<div class="fb ${r === 0 ? 'ok' : 'hint'}">${msg}${rule()}</div>`;
-        spoken = `${seq.join('')}. ${plain(msg)}${lastSeen.size >= 4 ? ` ${plain(t('ruleUBox', k))}` : ''}`;
-      } else if (a === 'next') {
-        advance();
+        found = true;
+        b.classList.add('ara');
+        audio.chord();
+        $('#fi').innerHTML = `<p class="destaca">${t('u4Yes')}</p>
+          <div class="regla"><span class="etiqueta">${t('uRulesLabel')}</span>${KS.map((k) => `<p style="margin-top:8px">${t('ruleUBox', k)}</p>`).join('')}</div>`;
+        $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="done">${t('ceGotIt')}</button>`;
+        announce(`${t('u4Yes')} ${KS.map((k) => t('ruleUBox', k)).join(' ')}`);
+      } else if (a === 'done') {
+        store.set(learnedKey, true);
+        practice(buildItems());
       }
     };
   }
 
-  /* ---------- ejercicios con pista graduada ---------- */
-  function questionScreen(st) {
-    const { n, k, divisible } = st;
-    const d = lastDigit(n);
-    const r = leftover(d, k);
-    let hint = 0;
-    let missed = false;
-    let answered = false;
-    const repeat = seen.has(i);
-    seen.add(i);
+  /* =================== Practica (y el repaso) =================== */
+  function practice(items, { review = false } = {}) {
+    let idx = 0;
+    let first = 0;
+    const tune = [];
+    let lastNote = 4;
+    const seen = new Set();
 
-    const card = frame(
-      `<p class="q" id="instr"></p><div id="digits"></div><div id="controls"></div><div id="fb"></div>`,
-      '',
-    );
-    const $ = (s) => card.querySelector(s);
+    function next() { idx += 1; if (idx < items.length) question(); else end(); }
 
-    const hintHtml = (level) => (level === 1 ? t('hintU1', d, k) : level === 2 ? t('hintU2', d, k) + groupsHtml(d, k) : t('hintU3', d, k, r) + groupsHtml(d, k));
+    function question() {
+      const { n, k, divisible } = items[idx];
+      const ds = digitsOf(n);
+      const d = lastDigit(n);
+      const r = leftover(d, k);
+      const repeat = seen.has(idx);
+      seen.add(idx);
+      let hint = 0;
+      let missed = false;
+      let answered = false;
+      let almost = false;
+      let pistaSpeech = '';
 
-    function render() {
-      $('#instr').innerHTML = answered ? t('result', n, divisible, k) : t('instrAsk', n, k, true);
-      // El número se lee como número ("cent trenta-set"), no cifra a cifra.
-      spoken = plain($('#instr').innerHTML) + ($('#instr').innerHTML.includes(`>${n}<`) ? '' : t('numberIs', n));
-      $('#digits').innerHTML = digitsHtml(n, hint >= 1 ? String(n).length - 1 : -1);
-      $('#controls').innerHTML = answered ? '' : `<div class="row"><button data-act="ans" data-v="1">${t('yes')}</button><button data-act="ans" data-v="0">${t('no')}</button></div>`
-        + (hint < 3 ? `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>` : '');
-    }
+      const html = screen({
+        back: backRound(t('ceBackAria')),
+        lights: lightsRow(items.length, idx, t('ceNumAria', idx + 1, items.length)),
+        inner: `
+          <p class="etapa">${review ? t('ceReview') : t('cePractice')}</p>
+          <h1>${t('ceAsk', k)}</h1>
+          <div class="ref" style="--bw:16px;--bh:27px"><span>${t('uGroupRef', k)}</span><span class="grup">${dancerSvg(KCOLOR[k]).repeat(k)}</span></div>
+          <div class="numero" id="num" role="img" aria-label="${n}"></div>
+          <div id="pista" aria-live="polite"></div>
+          <div id="dibuix" style="--bw:22px;--bh:36px"></div>
+          <span class="empenta"></span>
+          <div id="ctrl"></div>`,
+      });
+      const root = paint(html, `${t('ceAsk', k)} ${n}.`);
+      const $ = (q) => root.querySelector(q);
 
-    function renderHint(prefix = '') {
-      $('#fb').innerHTML = hint ? `<div class="fb hint">${prefix}${hintHtml(hint)}</div>` : '';
-    }
-
-    function answer(yes) {
-      if (yes !== divisible) {
-        missed = true;
-        hint = Math.min(3, hint + 1);
-        render();
-        renderHint(t('almost'));
-        return;
-      }
-      answered = true;
-      if (!missed && !repeat) first += 1;
-      if (!repeat) recordResult(`u${k}:${n}`, `${n} ÷ ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
-      if (divisible) audio.chord();
-      else {
-        lastNote = Math.max(0, Math.min(8, lastNote + pick([-2, -1, 1, 2])));
-        if (!repeat) tune.push(lastNote);
-        audio.note(lastNote);
+      function render() {
+        $('#num').innerHTML = ds.map((x, j) => `<span class="${hint >= 1 && j === ds.length - 1 && !answered ? 'ara' : ''}">${x}</span>`).join('');
+        const names = t('uHintNames');
+        const text = hint ? [t('uH1', d, k), t('uH2', d, k), t('uH3', d, k, r)][hint - 1] : '';
+        pistaSpeech = hint ? `${t('ceHintLabel', hint, names[hint - 1])}. ${almost ? `${t('ceAlmost')} ` : ''}${text}` : '';
+        $('#pista').innerHTML = hint && !answered
+          ? `<div class="pista"><span class="etiqueta">${t('ceHintLabel', hint, names[hint - 1])}</span><p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${text}</p></div>` : '';
+        $('#dibuix').innerHTML = hint >= 2 && !answered && d > 0
+          ? `<div class="escenari pla">${groupsHtml(Math.floor(d / k), k, r, { aria: t('groupsAria', Math.floor(d / k), k, r) })}</div>` : '';
+        if (!answered) {
+          $('#ctrl').innerHTML = `<div class="fila">
+              <button class="boto secundari resposta" type="button" data-act="ans" data-v="1">${t('yes')}</button>
+              <button class="boto secundari resposta" type="button" data-act="ans" data-v="0">${t('no')}</button>
+            </div>
+            ${hint < 3 ? `<div class="fila"><button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button></div>` : ''}`;
+        }
       }
       render();
-      $('#fb').innerHTML = `<div class="fb ok"><b>${t('good')}</b> ${t('explU', n, d, k, r)}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
-      spoken = plain($('#fb').innerHTML);
-      if (settings.read) speak(spoken);
+
+      function answer(yes) {
+        if (yes !== divisible) {
+          missed = true;
+          almost = true;
+          hint = Math.min(3, hint + 1);
+          render();
+          announce(pistaSpeech);
+          return;
+        }
+        answered = true;
+        if (!missed && !repeat) first += 1;
+        if (!repeat) recordResult(`u${k}:${n}`, `${n} ÷ ${k}`, { n, k }, { missed, firstTry: !missed && hint === 0 });
+        if (divisible) audio.chord();
+        else {
+          lastNote = Math.max(0, Math.min(8, lastNote + pick([-2, -1, 1, 2])));
+          audio.note(lastNote);
+        }
+        if (!repeat) tune.push(lastNote);
+        const expl = t('explU', n, d, k, r);
+        render();
+        $('#ctrl').innerHTML = `<div class="resultat"><span class="titol">${t('good')}</span><p>${expl}</p>
+          <button class="boto principal" type="button" data-act="next">${idx + 1 < items.length ? t('next') : t('seeResult')}</button></div>`;
+        announce(`${t('good')} ${expl}`);
+      }
+
+      state.back = () => portada();
+      state.onClick = (b) => {
+        const a = b.dataset.act;
+        if (a === 'ans' && !answered) answer(b.dataset.v === '1');
+        else if (a === 'hint') {
+          almost = false;
+          hint = Math.min(3, hint + 1);
+          render();
+          announce(pistaSpeech);
+        } else if (a === 'next') next();
+      };
     }
 
-    if (!repeat) asked += 1;
-    render();
+    function end() {
+      const due = dueAll(99).length;
+      const inner = `
+        <div class="escenari pla" style="--bw:26px;--bh:44px">${groupsHtml(3, 2, 0, { color: 'var(--c3)' })}</div>
+        <h1>${t('endTitle')}</h1>
+        <p class="text">${t('endText', first, items.length)}</p>
+        <p class="nota">${t('endNote')}</p>
+        <span class="empenta"></span>
+        ${tune.length ? `<button class="boto secundari" type="button" data-act="melody">${t('melodyBtn')}</button>` : ''}
+        <div class="fila">
+          ${!review && due ? `<button class="boto secundari" type="button" data-act="review">${t('ceToReview', due)}</button>` : ''}
+          <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
+        </div>`;
+      paint(screen({ back: backPill(t('lastDigit')), inner }), `${t('endTitle')} ${t('endText', first, items.length)}`);
+      state.back = () => portada();
+      state.onClick = (b) => {
+        const a = b.dataset.act;
+        if (a === 'melody') audio.melody(tune);
+        else if (a === 'review') reviewList();
+        else if (a === 'theme') portada();
+      };
+    }
 
+    question();
+  }
+
+  /* =================== Repassa =================== */
+  function reviewList() {
+    const due = dueAll(3);
+    const list = due.length ? `
+      <p class="text">${t('ceReviewIntro', due.length)}</p>
+      <div class="llista">${due.map((x) => {
+        const on = Math.max(0, Math.min(2, x.box - 1));
+        return `<div class="carta"><span class="num" style="color:${KCOLOR[x.k]}">${x.n}</span>
+          <div class="info"><span>${t('uGroupBtn', x.k)} · ${t('ceBoxText', x.box)}</span><div class="domini" role="img" aria-label="${t('ceLightsAria', on, 2)}">${[0, 1].map((j) => `<i class="${j < on ? 'on' : ''}"></i>`).join('')}</div></div></div>`;
+      }).join('')}</div>
+      <p class="nota">${t('ceReviewNote')}</p>
+      <span class="empenta"></span>
+      <button class="boto principal" type="button" data-act="start">${t('ceReviewStart')}</button>`
+      : `<p class="text">${t('ceReviewNone')}</p><span class="empenta"></span>
+         <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>`;
+    paint(screen({ back: backPill(t('lastDigit')), inner: `<p class="etapa">${t('ceReview')}</p><h1>${t('ceReviewTitle')}</h1>${list}` }),
+      `${t('ceReviewTitle')}. ${due.length ? t('ceReviewIntro', due.length) : t('ceReviewNone')}`);
+    state.back = () => portada();
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'hint') {
-        hint = Math.min(3, hint + 1);
-        render();
-        renderHint();
-      } else if (a === 'ans') {
-        answer(b.dataset.v === '1');
-      } else if (a === 'next') {
-        advance();
-      }
+      if (a === 'start') practice(due.map((x) => ({ k: x.k, n: x.n, divisible: isDivisible(x.n, x.k), review: true })), { review: true });
+      else if (a === 'theme') portada();
     };
   }
 
-  /* ---------- final ---------- */
-  function finish() {
-    if (state.dead) return;
-    store.set('introDoneU', true);
-    spoken = '';
-    app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
-      ${asked ? `<p>${t('endText', first, asked)}</p>` : ''}
-      <div class="row">${tune.length ? `<button data-act="melody">${t('melodyBtn')}</button>` : ''}<button data-act="back">← ${t('backBtn')}</button><button class="primary" data-act="again">${t('againBtn')}</button></div>
-      <p class="note">${t('endNote')}</p></div>`;
-    state.onClick = (b) => {
-      const a = b.dataset.act;
-      if (a === 'melody') audio.melody(tune);
-      else if (a === 'again') env.restart();
-    };
-  }
-
-  show();
+  portada();
 
   return {
     onClick: (b) => {
-      if (b.dataset.act === 'read') return speak(spoken);
-      if (b.dataset.act === 'back') return back();
+      const a = b.dataset.act;
+      if (a === 'read') return speak(spoken);
+      if (a === 'back') return state.back();
       return state.onClick(b);
     },
-    dispose() { state.dead = true; },
+    dispose() {
+      state.dead = true;
+      document.body.classList.remove('escena');
+    },
   };
 }
