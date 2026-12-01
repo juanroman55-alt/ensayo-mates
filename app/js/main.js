@@ -10,6 +10,7 @@ import { runMapa } from './mapa.js';
 import { runCoreo } from './coreo.js';
 import { runMcd } from './mcd.js';
 import { runMcm } from './mcm.js';
+import { runProblemes, loadProblems } from './problemes.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { subjectById, gameById } from './cataleg.js';
 import { coverHtml, menuHtml, subjectHtml, settingsHtml, adultHtml } from './inici.js';
@@ -120,7 +121,26 @@ function startGame(id) {
   else if (game.kind === 'coreo') active = runCoreo({ app, settings, home: back });
   else if (game.kind === 'mcd') active = runMcd({ app, settings, home: back });
   else if (game.kind === 'mcm') active = runMcm({ app, settings, home: back });
+  else if (game.kind === 'problemes') startProblemes(back);
   else if (game.kind === 'acentos') startAcentos(subject, back);
+}
+
+/** El juego de problemas carga antes sus enunciados (data/problemes.json). */
+async function startProblemes(back) {
+  const mine = token;
+  inGame = true;
+  homeBtn.hidden = true;
+  document.body.classList.add('escena');
+  app.innerHTML = '<main class="pantalla"></main>';
+  try {
+    const all = await loadProblems();
+    if (mine !== token) return;
+    active = runProblemes({ app, settings, home: back }, all);
+  } catch {
+    if (mine !== token) return;
+    app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>
+      <button class="boto principal" type="button" data-nav="menu">${t('menuKicker')}</button></div></main>`;
+  }
 }
 
 /** Los juegos de acentos cargan antes sus palabras (data/palabras.json). */

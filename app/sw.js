@@ -1,10 +1,10 @@
 // Service worker: la app funciona sin conexión. Sube VERSION (y APP_VERSION en js/version.js) cada vez que cambies un archivo.
-const VERSION = 'ensayo-v60';
+const VERSION = 'ensayo-v61';
 const ASSETS = [
   './', './index.html', './style.css', './escenari.css', './manifest.webmanifest',
-  './js/main.js', './js/cataleg.js', './js/inici.js', './js/cercle.js', './js/escenari.js', './js/circulo-logic.js', './js/ultima.js', './js/mapa.js', './js/coreo.js', './js/mcd.js', './js/mcd-logic.js', './js/mcm.js', './js/mcm-logic.js', './js/acentos.js', './js/acentos-logic.js', './js/coreo-logic.js', './js/mapa-logic.js', './js/ultima-logic.js', './js/circle.js',
+  './js/main.js', './js/cataleg.js', './js/inici.js', './js/cercle.js', './js/escenari.js', './js/circulo-logic.js', './js/ultima.js', './js/mapa.js', './js/coreo.js', './js/mcd.js', './js/mcd-logic.js', './js/mcm.js', './js/mcm-logic.js', './js/problemes.js', './js/problemes-logic.js', './js/acentos.js', './js/acentos-logic.js', './js/coreo-logic.js', './js/mapa-logic.js', './js/ultima-logic.js', './js/circle.js',
   './js/audio.js', './js/voice.js', './js/store.js', './js/version.js', './js/i18n.js',
-  './data/palabras.json', './fonts/lexend-latin-wght-normal.woff2',
+  './data/palabras.json', './data/problemes.json', './fonts/lexend-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

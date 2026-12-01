@@ -1,0 +1,65 @@
+{
+  "_nota": "Problemas de «mcm o mcd?». tipus: mcm o mcd; a < b; la respuesta se calcula (no se escribe aquí). pista: frase literal del texto que delata el tipo (se resalta en la pista 2). resposta: la frase final, con {r} donde va el resultado. Un test comprueba que todo cuadra en los dos idiomas.",
+  "problemes": [
+    {
+      "id": "focus", "tipus": "mcm", "a": 10, "b": 15,
+      "ca": { "text": "Al teatre, un focus rosa s'encén cada 10 segons i un de blau cada 15. Ara s'acaben d'encendre alhora. D'aquí a quants segons tornaran a coincidir?", "pista": "tornaran a coincidir", "resposta": "Tornaran a coincidir d'aquí a {r} segons." },
+      "es": { "text": "En el teatro, un foco rosa se enciende cada 10 segundos y uno azul cada 15. Ahora se acaban de encender a la vez. ¿Dentro de cuántos segundos volverán a coincidir?", "pista": "volverán a coincidir", "resposta": "Volverán a coincidir dentro de {r} segundos." }
+    },
+    {
+      "id": "pirouettes", "tipus": "mcm", "a": 6, "b": 8,
+      "ca": { "text": "En una coreografia, una ballarina fa una pirouette cada 6 temps i una altra cada 8. Comencen juntes. Al cap de quants temps tornaran a girar alhora?", "pista": "tornaran a girar alhora", "resposta": "Tornaran a girar alhora al temps {r}." },
+      "es": { "text": "En una coreografía, una bailarina hace una pirouette cada 6 tiempos y otra cada 8. Empiezan juntas. ¿Al cabo de cuántos tiempos volverán a girar a la vez?", "pista": "volverán a girar a la vez", "resposta": "Volverán a girar a la vez en el tiempo {r}." }
+    },
+    {
+      "id": "autobusos", "tipus": "mcm", "a": 12, "b": 18,
+      "ca": { "text": "A la parada de l'institut, un autobús passa cada 12 minuts i un altre cada 18. Ara acaben de passar tots dos. Quants minuts han de passar perquè tornin a coincidir?", "pista": "tornin a coincidir", "resposta": "Tornaran a coincidir d'aquí a {r} minuts." },
+      "es": { "text": "En la parada del instituto, un autobús pasa cada 12 minutos y otro cada 18. Ahora acaban de pasar los dos. ¿Cuántos minutos tienen que pasar para que vuelvan a coincidir?", "pista": "vuelvan a coincidir", "resposta": "Volverán a coincidir dentro de {r} minutos." }
+    },
+    {
+      "id": "bateria", "tipus": "mcm", "a": 9, "b": 12,
+      "ca": { "text": "En una cançó, la bateria fa un cop fort cada 9 temps i les palmes en fan un cada 12. Si al principi sonen juntes, quin és el primer temps en què tornaran a sonar juntes?", "pista": "tornaran a sonar juntes", "resposta": "Tornaran a sonar juntes al temps {r}." },
+      "es": { "text": "En una canción, la batería da un golpe fuerte cada 9 tiempos y las palmas dan uno cada 12. Si al principio suenan juntas, ¿cuál es el primer tiempo en que volverán a sonar juntas?", "pista": "volverán a sonar juntas", "resposta": "Volverán a sonar juntas en el tiempo {r}." }
+    },
+    {
+      "id": "gots", "tipus": "mcm", "a": 8, "b": 12,
+      "ca": { "text": "Per a la festa de final de curs, els gots es venen en paquets de 8 i els plats en paquets de 12. Volen tenir el mateix nombre de gots que de plats. Quin és el mínim que han de comprar de cada?", "pista": "el mateix nombre", "resposta": "Com a mínim, {r} gots i {r} plats." },
+      "es": { "text": "Para la fiesta de final de curso, los vasos se venden en paquetes de 8 y los platos en paquetes de 12. Quieren tener el mismo número de vasos que de platos. ¿Cuál es el mínimo que tienen que comprar de cada?", "pista": "el mismo número", "resposta": "Como mínimo, {r} vasos y {r} platos." }
+    },
+    {
+      "id": "assajos", "tipus": "mcm", "a": 4, "b": 6,
+      "ca": { "text": "La Júlia té classe de ballet cada 4 dies i el seu germà té entrenament de bàsquet cada 6. Avui els dos tenen activitat. D'aquí a quants dies tornaran a tenir-ne el mateix dia?", "pista": "el mateix dia", "resposta": "Tornaran a coincidir d'aquí a {r} dies." },
+      "es": { "text": "Júlia tiene clase de ballet cada 4 días y su hermano tiene entrenamiento de baloncesto cada 6. Hoy los dos tienen actividad. ¿Dentro de cuántos días volverán a tenerla el mismo día?", "pista": "el mismo día", "resposta": "Volverán a coincidir dentro de {r} días." }
+    },
+    {
+      "id": "files", "tipus": "mcd", "a": 16, "b": 24,
+      "ca": { "text": "Per a l'espectacle hi ha 16 ballarines amb vestit rosa i 24 amb vestit blau. Volen fer files totes de la mateixa mida, sense barrejar colors i que no en sobri cap. Quantes ballarines hi pot haver, com a màxim, a cada fila?", "pista": "com a màxim", "resposta": "Files de {r} ballarines." },
+      "es": { "text": "Para el espectáculo hay 16 bailarinas con vestido rosa y 24 con vestido azul. Quieren hacer filas todas del mismo tamaño, sin mezclar colores y sin que sobre ninguna. ¿Cuántas bailarinas puede haber, como máximo, en cada fila?", "pista": "como máximo", "resposta": "Filas de {r} bailarinas." }
+    },
+    {
+      "id": "cintes", "tipus": "mcd", "a": 20, "b": 30,
+      "ca": { "text": "Per decorar l'escenari tenim una cinta de 20 metres i una altra de 30. Les volem tallar en trossos iguals, el més llargs possible, sense que en sobri res. Quant ha de fer cada tros?", "pista": "trossos iguals, el més llargs possible", "resposta": "Cada tros ha de fer {r} metres." },
+      "es": { "text": "Para decorar el escenario tenemos una cinta de 20 metros y otra de 30. Las queremos cortar en trozos iguales, lo más largos posible, sin que sobre nada. ¿Cuánto tiene que medir cada trozo?", "pista": "trozos iguales, lo más largos posible", "resposta": "Cada trozo tiene que medir {r} metros." }
+    },
+    {
+      "id": "lots", "tipus": "mcd", "a": 24, "b": 36,
+      "ca": { "text": "Tenim 24 polseres i 36 clauers per vendre a la fira. Volem fer lots iguals, tots amb les mateixes polseres i els mateixos clauers, sense que en sobri cap. Quin és el nombre més gran de lots que podem fer?", "pista": "el nombre més gran de lots", "resposta": "Podem fer {r} lots." },
+      "es": { "text": "Tenemos 24 pulseras y 36 llaveros para vender en la feria. Queremos hacer lotes iguales, todos con las mismas pulseras y los mismos llaveros, sin que sobre ninguno. ¿Cuál es el número más grande de lotes que podemos hacer?", "pista": "el número más grande de lotes", "resposta": "Podemos hacer {r} lotes." }
+    },
+    {
+      "id": "equips", "tipus": "mcd", "a": 18, "b": 27,
+      "ca": { "text": "A un taller de dansa hi ha 18 nois i 27 noies. Volen fer equips iguals, cadascun amb el mateix nombre de nois i de noies, i el màxim d'equips possible. Quants equips faran?", "pista": "el màxim d'equips possible", "resposta": "Faran {r} equips." },
+      "es": { "text": "En un taller de danza hay 18 chicos y 27 chicas. Quieren hacer equipos iguales, cada uno con el mismo número de chicos y de chicas, y el máximo de equipos posible. ¿Cuántos equipos harán?", "pista": "el máximo de equipos posible", "resposta": "Harán {r} equipos." }
+    },
+    {
+      "id": "llums", "tipus": "mcd", "a": 14, "b": 21,
+      "ca": { "text": "Per a l'escenari tenim 14 llums blaus i 21 de vermells. Els volem repartir en grups iguals, sense barrejar colors, el més grans possible. Quants llums tindrà cada grup?", "pista": "repartir en grups iguals", "resposta": "Grups de {r} llums." },
+      "es": { "text": "Para el escenario tenemos 14 luces azules y 21 rojas. Las queremos repartir en grupos iguales, sin mezclar colores, lo más grandes posible. ¿Cuántas luces tendrá cada grupo?", "pista": "repartir en grupos iguales", "resposta": "Grupos de {r} luces." }
+    },
+    {
+      "id": "rajoles", "tipus": "mcd", "a": 15, "b": 20,
+      "ca": { "text": "Volem cobrir de rajoles quadrades una paret de 15 per 20 decímetres, amb rajoles senceres i el més grans possible. Quant ha de fer el costat de cada rajola?", "pista": "el més grans possible", "resposta": "El costat ha de fer {r} decímetres." },
+      "es": { "text": "Queremos cubrir con baldosas cuadradas una pared de 15 por 20 decímetros, con baldosas enteras y lo más grandes posible. ¿Cuánto tiene que medir el lado de cada baldosa?", "pista": "lo más grandes posible", "resposta": "El lado tiene que medir {r} decímetros." }
+    }
+  ]
+}

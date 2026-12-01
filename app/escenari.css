@@ -445,3 +445,26 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .potencies .fila-p.feta button:not(.tria){opacity:.4}
 .formula{text-align:center;font-size:1.25em;font-weight:800;line-height:1.5}
 .formula .escriu{display:inline-block;min-width:1.8em;padding:0 8px;border-radius:10px;color:var(--focus);background:rgba(242,181,68,.14);box-shadow:0 0 0 2px var(--or) inset}
+
+/* ---------- mcm o mcd? (problemes) ---------- */
+.historia{border-radius:20px;padding:14px 16px;background:rgba(255,255,255,.05);border:1px solid var(--vora);line-height:1.6;font-size:1em}
+.historia mark{background:rgba(242,181,68,.25);color:var(--focus);border-radius:6px;padding:0 3px;font-weight:700}
+.dues{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.carta-tipus{border-radius:20px;padding:12px 8px;background:var(--panell);border:2px solid var(--vora);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.carta-tipus .mini{display:flex;gap:2px;height:40px}
+.carta-tipus .mini svg{width:22px;height:38px}
+.carta-tipus b{font-size:1.35em;color:var(--c)}
+.carta-tipus small{font-size:.74em;color:var(--suau);line-height:1.3}
+.carta-tipus.tria{border-color:var(--be);background:var(--be-suau)}
+.carta-tipus.apagada{opacity:.35}
+.carta-tipus.glow{border-color:var(--or);animation:resplendeix 1.2s ease-in-out infinite alternate}
+.carta-tipus[disabled]{cursor:default}
+.formula{margin:0}
+.frases{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.frases button{padding:10px 14px;border-radius:14px;background:var(--panell);border:1px solid var(--vora);font-weight:600;font-size:.95em}
+.frases button.sel{background:var(--or);border-color:var(--or);color:#22142f;box-shadow:0 0 0 3px var(--text)}
+.calaixos-pb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caixa-pb{min-height:150px;border-radius:20px;padding:12px 10px;background:rgba(255,255,255,.04);border:2px dashed var(--c);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.caixa-pb b{color:var(--c);font-size:.9em;line-height:1.3}
+.caixa-pb .dins{display:flex;flex-direction:column;gap:5px;width:100%}
+.caixa-pb .dins span{padding:4px 8px;border-radius:10px;background:var(--be-suau);color:var(--be);font-weight:700;font-size:.8em}
