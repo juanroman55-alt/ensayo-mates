@@ -139,6 +139,10 @@ app.addEventListener('click', (e) => {
   if (active) active.onClick(b);
 });
 
+// Primer contacto con la pantalla: se prepara el audio y la voz ya al apoyar el dedo, unos instantes antes del clic.
+// Si se hace justo a la vez que la primera frase, iOS cambia la sesión de audio y la interrumpe.
+document.addEventListener('pointerdown', () => { audio.unlock(); unlockVoice(); }, { once: true, capture: true });
+
 homeBtn.addEventListener('click', home);
 
 applySettings();

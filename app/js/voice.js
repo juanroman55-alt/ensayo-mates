@@ -74,12 +74,12 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
     u.onend = () => {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
-      if (attempt < 1 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
+      if (attempt < 2 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
       finish();
     };
     u.onerror = (e) => {
       if (current !== u || u.ours) return;
-      if (attempt < 1 && (e.error === 'interrupted' || e.error === 'canceled')) return retry({ useVoice });
+      if (attempt < 2 && (e.error === 'interrupted' || e.error === 'canceled')) return retry({ useVoice });
       lastError = e.error || 'desconocido';
     };
     current = u;
@@ -104,7 +104,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       if (!talking) {
         // Empezó y ya no suena: ¿terminó de verdad o la cortaron?
         clearInterval(timer);
-        if (attempt < 1 && Date.now() - u.t0 < minDuration(text, rate)) retry({ useVoice });
+        if (attempt < 2 && Date.now() - u.t0 < minDuration(text, rate)) retry({ useVoice });
         else finish();
       }
       return undefined;
