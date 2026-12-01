@@ -136,3 +136,14 @@ test('la sesión del 9 se puede generar siempre, con ejercicios divisibles y no 
     assert.ok(s.apply.some((a) => a.divisible) && s.apply.some((a) => !a.divisible));
   }
 });
+
+test('la voz trocea los textos largos sin perder palabras', async () => {
+  globalThis.window = globalThis.window || {};
+  const { chunks } = await import('../app/js/voice.js');
+  const txt = 'Cada xifra són passos. Toca Fer un pas i compta: i-un, i-dos, i-tres, i-quatre, i-cinc, i-sis, i-set, i-vuit. Mira on acabes?';
+  const c = chunks(txt);
+  assert.ok(c.length > 1);
+  assert.ok(c.every((x) => x.length <= 90), JSON.stringify(c));
+  assert.equal(c.join(' ').replace(/\s+/g, ' '), txt);
+  assert.deepEqual(chunks('Hola'), ['Hola']);
+});

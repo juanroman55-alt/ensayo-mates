@@ -45,7 +45,7 @@ function cancelOurs() {
 // Duración mínima creíble de una frase: si acaba antes, Safari la ha cortado por su cuenta.
 const minDuration = (text, rate) => Math.max(600, (text.length * 30) / rate);
 
-function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
+function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } = {}) {
   try {
     load();
     const u = new SpeechSynthesisUtterance(text);
@@ -61,15 +61,21 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
 
     const retry = (opts) => {
       u.ours = true;
-      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1 }); }, 250);
+      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1, next }); }, 250);
+    };
+    // Trozo terminado de verdad: se pasa al siguiente (si lo hay).
+    const finish = () => {
+      if (u.done) return;
+      u.done = true;
+      trace.ended = true;
+      if (next) setTimeout(next, 120);
     };
     u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
     u.onend = () => {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
       if (attempt < 1 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
-      u.done = true;
-      trace.ended = true;
+      finish();
     };
     u.onerror = (e) => {
       if (current !== u || u.ours) return;
@@ -91,7 +97,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
         if (Date.now() - t1 > 1800 && attempt < 1 && !lastError) {
           clearInterval(timer);
           cancelOurs();
-          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1 }), 400);
+          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1, next }), 400);
         }
         return undefined;
       }
@@ -99,13 +105,41 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0 } = {}) {
         // Empezó y ya no suena: ¿terminó de verdad o la cortaron?
         clearInterval(timer);
         if (attempt < 1 && Date.now() - u.t0 < minDuration(text, rate)) retry({ useVoice });
-        else { u.done = true; trace.ended = true; }
+        else finish();
       }
       return undefined;
     }, 400);
   } catch (e) {
     lastError = String(e && e.message ? e.message : e);
   }
+}
+
+/** Trozos cortos (frases o ~80 letras): Safari en iOS corta las frases largas a mitad, sin avisar. */
+export function chunks(text, max = 80) {
+  const parts = text.replace(/\s+/g, ' ').trim().match(/[^.!?:;¿¡]+[.!?:;]?/g) || [text];
+  const out = [];
+  let cur = '';
+  const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  for (const raw of parts) {
+    // Un trozo todavía largo se parte por comas y, si hace falta, por palabras.
+    const pieces = raw.length > max ? raw.split(/(?<=,)\s+/) : [raw];
+    for (const piece of pieces) {
+      for (const w of piece.split(' ')) {
+        if (cur && (cur + ' ' + w).length > max) push();
+        cur += (cur ? ' ' : '') + w;
+      }
+      if (/[,.!?:;]$/.test(piece) && cur.length > max / 2) push();
+    }
+    if (/[.!?:;]$/.test(raw.trim())) push();
+  }
+  push();
+  return out.length ? out : [text];
+}
+
+function speakChunks(list, lang, rate) {
+  const [first, ...rest] = list;
+  const next = rest.length ? () => { if (current && !current.ours) speakChunks(rest, lang, rate); } : null;
+  speak(first, lang, rate, { next });
 }
 
 export function say(text, lang = getLang(), rate = defaultRate) {
@@ -116,9 +150,9 @@ export function say(text, lang = getLang(), rate = defaultRate) {
     if (busy && !unlockActive) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
-      setTimeout(() => speak(text, lang, rate), 400);
+      setTimeout(() => speakChunks(chunks(text), lang, rate), 400);
     } else {
-      speak(text, lang, rate);
+      speakChunks(chunks(text), lang, rate);
     }
   } catch (e) {
     lastError = String(e && e.message ? e.message : e);
