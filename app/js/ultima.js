@@ -140,8 +140,14 @@ export function runUltima(env, opts = {}) {
       const a = b.dataset.act;
       if (a === 'dig') {
         const d = +b.dataset.d;
-        // Tocar una cifra que ya está marcada reinicia el número (empieza uno nuevo con esa cifra).
-        if (seq.includes(d)) seq = [];
+        // Tocar una cifra que ya está marcada reinicia el número: queda vacío, listo para empezar otro.
+        if (seq.includes(d)) {
+          seq = [];
+          paint();
+          fb.innerHTML = rule();
+          spoken = intro;
+          return;
+        }
         seq.push(d);
         lastSeen.add(d);
         paint();
