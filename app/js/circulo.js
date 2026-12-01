@@ -27,11 +27,12 @@ const tableStrip = (k, sum) =>
 export function runCirculo(k, env, opts = {}) {
   const { app, settings } = env;
   const lang = getLang();
-  const bridgeDone = store.get('bridgeDone', false);
+  const bridgeKey = k === 3 ? 'bridgeDone' : `bridgeDone${k}`;
+  const bridgeDone = store.get(bridgeKey, false);
   const items = buildItems(k, { due: dueItems(k) });
 
-  // Puente del 3: 9 bailarinas (no sobra nadie) y 7 (sobra una). El puente del 9 llegará con el círculo del 9.
-  const BRIDGE_N = { 3: [9, 7] };
+  // Puente: un número que reparte exacto en filas de k (no sobra nadie) y otro al que le sobran algunas.
+  const BRIDGE_N = { 3: [9, 7], 9: [18, 14] };
   const bridges = (BRIDGE_N[k] || []).map((n) => ({ kind: 'bridge', n }));
   const steps = [];
   if (!bridgeDone || opts.bridgeOnly) steps.push(...bridges);
@@ -334,7 +335,7 @@ export function runCirculo(k, env, opts = {}) {
   /* ---------- final ---------- */
   function finish() {
     if (state.dead) return;
-    store.set('bridgeDone', true);
+    store.set(bridgeKey, true);
     spoken = '';
     app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
       <p>${t('endText', first, asked)}</p>

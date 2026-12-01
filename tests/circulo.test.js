@@ -125,3 +125,14 @@ test('la interfaz en catalán no contiene castellano reconocible', async () => {
     for (const re of prohibidas) assert.ok(!re.test(text), `ca.${key} parece castellano (${re}): ${text}`);
   }
 });
+
+test('la sesión del 9 se puede generar siempre, con ejercicios divisibles y no divisibles', () => {
+  for (let i = 0; i < 200; i++) {
+    const s = buildItems(9);
+    for (const it of [...s.discover, ...s.jump, ...s.apply]) {
+      assert.equal(it.k, 9);
+      assert.equal(it.divisible, isDivisible(it.n, 9));
+    }
+    assert.ok(s.apply.some((a) => a.divisible) && s.apply.some((a) => !a.divisible));
+  }
+});

@@ -41,15 +41,17 @@ function home() {
   leave();
   homeBtn.hidden = true;
   const bridgeDone = store.get('bridgeDone', false);
+  const bridgeDone9 = store.get('bridgeDone9', false);
   const other = LANGS.find((l) => l !== getLang());
   app.innerHTML = `
     <h2>${t('hMath')}</h2>
     <div class="grid">
       <button class="lvl" data-start="3"><b>${t('circle3')}</b><span>${t('circle3Desc')}</span></button>
-      <button class="lvl locked" disabled><b>${t('circle9')}</b><span>${t('soon')}</span></button>
+      <button class="lvl" data-start="9"><b>${t('circle9')}</b><span>${t('circle9Desc')}</span></button>
       <button class="lvl locked" disabled><b>${t('lastDigit')}</b><span>${t('soon')}</span></button>
     </div>
     ${bridgeDone ? `<div class="row"><button class="soft" data-bridge="3">${t('bridgeAgain')}</button></div>` : ''}
+    ${bridgeDone9 ? `<div class="row"><button class="soft" data-bridge="9">${t('bridgeAgain9')}</button></div>` : ''}
     <h2>${t('hLang')}</h2>
     <div class="grid"><button class="lvl locked" disabled><b>${t('compas')}</b><span>${t('soon')}</span></button></div>
     <div class="settings">
