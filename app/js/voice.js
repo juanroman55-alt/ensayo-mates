@@ -4,7 +4,6 @@ let voices = [];
 let lastError = '';
 let defaultRate = 0.7;
 let current = null; // Chrome descarta la frase (y se queda mudo) si no hay una referencia viva
-let unlockActive = false;
 const trace = { voice: '', local: null, started: false, ended: false };
 export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const setRate = (r) => { defaultRate = r; };
@@ -146,8 +145,7 @@ export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
-    // La frase muda del desbloqueo no cuenta: cancelarla corta la primera lectura real.
-    if (busy && !unlockActive) {
+    if (busy) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
       setTimeout(() => speakChunks(chunks(text), lang, rate), 400);
@@ -157,26 +155,6 @@ export function say(text, lang = getLang(), rate = defaultRate) {
   } catch (e) {
     lastError = String(e && e.message ? e.message : e);
   }
-}
-
-let unlocked = false;
-/**
- * Safari solo deja usar la voz si la primera frase sale justo en un toque del usuario.
- * Se "desbloquea" con una frase muda en el primer toque; después la lectura automática funciona.
- */
-export function unlockVoice() {
-  if (!hasTTS || unlocked) return;
-  unlocked = true;
-  try {
-    const u = new SpeechSynthesisUtterance('.');
-    u.volume = 0;
-    const done = () => { unlockActive = false; };
-    u.onend = done;
-    u.onerror = done;
-    unlockActive = true;
-    setTimeout(done, 1500);
-    speechSynthesis.speak(u);
-  } catch { /* nada */ }
 }
 
 export function stop() {
