@@ -356,3 +356,44 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 }
 
 .pantalla .boto,.pantalla .resultat,.pantalla .pista{scroll-margin-bottom:16px;scroll-margin-top:16px}
+
+/* ---------- Els cercles dels divisors (mcd) ---------- */
+.companyies{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.companyia{border-radius:18px;padding:10px 6px;background:rgba(255,255,255,.04);border:1px solid var(--vora);display:flex;flex-direction:column;gap:4px;align-items:center}
+.companyia h3{margin:0 0 2px;font-size:.72em;color:var(--c);letter-spacing:.06em}
+.fileta{display:flex;gap:1px;padding:2px 4px;border-radius:9px;background:rgba(255,255,255,.07)}
+.fileta svg{width:13px;height:22px;display:block}
+.fileta.sobra{background:none;outline:2px dashed var(--focus);outline-offset:-1px}
+.fileta.solta{background:none;flex-wrap:wrap;justify-content:center;max-width:150px}
+.companyia .estat{font-size:.75em;font-weight:700}
+.companyia .estat.ok{color:var(--be)} .companyia .estat.no{color:var(--focus)}
+.mides{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.mides button{width:44px;height:44px;border-radius:12px;font-weight:700;font-size:1.05em;background:var(--panell);border:1px solid var(--vora)}
+.mides .si{background:var(--be-suau);border-color:var(--be);color:var(--be)}
+.mides .no{opacity:.45;text-decoration:line-through}
+.mides .ara{background:var(--or);border-color:var(--or);color:#22142f;opacity:1;text-decoration:none}
+.graella{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.graella button{height:46px;border-radius:12px;font-weight:700;font-size:1.1em;background:var(--panell);border:1px solid var(--vora);font-variant-numeric:tabular-nums}
+.graella.petita button{height:40px;font-size:1em}
+.graella button.si{background:var(--be-suau);border-color:var(--be);color:var(--be)}
+.graella button.glow{border-color:var(--or);animation:resplendeix 1.2s ease-in-out infinite alternate}
+.punts-files{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:8px}
+.punts{display:flex;gap:3px;padding:2px 4px;border-radius:7px;background:rgba(255,255,255,.06)}
+.punts i{width:9px;height:9px;border-radius:50%;background:var(--text);opacity:.75}
+.punts.sobra{background:none;outline:2px dashed var(--focus);outline-offset:-1px}
+.punts.sobra i{background:var(--focus);opacity:1}
+.xips-v{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.xips-v button{min-width:46px;height:46px;padding:0 8px;border-radius:12px;font-weight:800;font-size:1.15em;background:var(--panell);border:1px solid var(--vora)}
+.xips-v button.sel{background:var(--or);border-color:var(--or);color:#22142f;box-shadow:0 0 0 3px var(--text)}
+.venn{position:relative;width:100%;max-width:360px;margin:0 auto;aspect-ratio:360/232}
+.venn svg.fons{position:absolute;inset:0;width:100%;height:100%}
+.vzona{position:absolute;top:10%;bottom:10%;display:flex;align-items:center;justify-content:center}
+.vzona.v-a{left:3%;width:31%}.vzona.v-ab{left:36%;width:28%}.vzona.v-b{left:66%;width:31%}
+.vtoc{position:absolute;inset:0;border-radius:40%;background:transparent}
+.vtoc:active{background:rgba(255,255,255,.06)}
+.vnums{position:relative;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:center;pointer-events:none}
+.vnum{min-width:38px;height:38px;padding:0 5px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:1.05em;background:var(--panell);border:1px solid var(--vora);pointer-events:auto}
+.vnum[tabindex="-1"]{pointer-events:none}
+.vnum.mcd{background:var(--or);color:#22142f;border-color:var(--or);box-shadow:0 0 14px rgba(242,181,68,.7)}
+.venn-rot{display:grid;grid-template-columns:1fr 1fr 1fr;max-width:360px;margin:2px auto 0;font-size:.7em;font-weight:800;letter-spacing:.02em;text-align:center;color:var(--suau)}
+#venn.tria .vtoc{background:rgba(242,181,68,.08);box-shadow:0 0 0 2px rgba(242,181,68,.35) inset}

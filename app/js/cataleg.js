@@ -18,6 +18,12 @@ export const SUBJECTS = [
           { id: 'coreo', name: 'coreo', desc: 'coreoDesc', kind: 'coreo', color: 'var(--c10)' },
         ],
       },
+      {
+        id: 'mcm-mcd', name: 'topicMcm',
+        games: [
+          { id: 'mcd', name: 'mcdGame', desc: 'mcdDesc', kind: 'mcd', color: 'var(--c2)' },
+        ],
+      },
     ],
   },
   {
@@ -45,7 +51,7 @@ export const SUBJECTS = [
 ];
 
 /** Los tipos de juego que main.js sabe abrir. */
-export const KINDS = ['cercle', 'ultima', 'mapa', 'coreo', 'acentos'];
+export const KINDS = ['cercle', 'ultima', 'mapa', 'coreo', 'mcd', 'acentos'];
 
 export const subjectById = (id) => SUBJECTS.find((s) => s.id === id);
 export const gameById = (id) => {

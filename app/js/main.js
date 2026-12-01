@@ -8,6 +8,7 @@ import { runCercle } from './cercle.js';
 import { runUltima } from './ultima.js';
 import { runMapa } from './mapa.js';
 import { runCoreo } from './coreo.js';
+import { runMcd } from './mcd.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { subjectById, gameById } from './cataleg.js';
 import { coverHtml, menuHtml, subjectHtml, settingsHtml, adultHtml } from './inici.js';
@@ -116,6 +117,7 @@ function startGame(id) {
   else if (game.kind === 'ultima') active = runUltima({ app, settings, home: back });
   else if (game.kind === 'mapa') active = runMapa({ app, settings, home: back });
   else if (game.kind === 'coreo') active = runCoreo({ app, settings, home: back });
+  else if (game.kind === 'mcd') active = runMcd({ app, settings, home: back });
   else if (game.kind === 'acentos') startAcentos(subject, back);
 }
 
