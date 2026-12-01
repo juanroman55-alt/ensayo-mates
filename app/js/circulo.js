@@ -8,6 +8,7 @@ import { makeCircle, dancerIcon } from './circle.js';
 import { digitsOf, digitSum, finalPos, buildItems, SHORTCUT_NUMBERS } from './circulo-logic.js';
 import { store, recordResult, dueItems } from './store.js';
 import { t, getLang } from './i18n.js';
+import { tableStrip } from './tabla.js';
 
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -15,11 +16,6 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const digitsHtml = (n, state = () => '') =>
   `<div class="big digits" role="img" aria-label="${n}">${digitsOf(n)
     .map((d, i) => `<span class="${state(i)}">${d}</span>`).join('')}</div>`;
-
-// Tabla de multiplicar tradicional (3 × 1 = 3 …). Si `sum` es uno de los resultados, esa fila se resalta.
-const tableStrip = (k, sum) =>
-  `<div class="strip times" aria-label="${t('tableAria', k)}">${Array.from({ length: 10 }, (_, j) => j + 1)
-    .map((j) => `<span class="${k * j === sum ? 'hl' : ''}">${k} × ${j} = <b>${k * j}</b></span>`).join('')}</div>`;
 
 /**
  * env: { app, settings, restart() }

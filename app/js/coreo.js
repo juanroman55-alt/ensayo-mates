@@ -6,6 +6,7 @@ import { say, stop, plain } from './voice.js';
 import { GROUPS, digitsOf, digitSum, lastDigit, groupsFor, wrongGroup, barFor, buildItems } from './coreo-logic.js';
 import { store, recordResult, dueItems } from './store.js';
 import { t, getLang } from './i18n.js';
+import { tableStrip } from './tabla.js';
 
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 
@@ -53,11 +54,12 @@ export function runCoreo(env) {
     let hint = 0;
     let missed = false;
     let answered = false;
+    let tableOpen = null; // tabla que se está viendo: 3, 9 o ninguna
     const repeat = seen.has(i);
     seen.add(i);
 
     const card = frame(
-      `<p class="q" id="instr"></p><div id="digits"></div><div id="groups" class="groups"></div><div id="controls"></div><div id="fb"></div>`,
+      `<p class="q" id="instr"></p><div id="digits"></div><div id="groups" class="groups"></div><div id="controls"></div><div id="tblbtns"></div><div id="tbl"></div><div id="fb"></div>`,
       '',
     );
     const $ = (s) => card.querySelector(s);
@@ -87,6 +89,14 @@ export function runCoreo(env) {
       $('#controls').innerHTML = answered ? ''
         : `<div class="row"><button class="primary big-btn" data-act="dance">${t('coreoDance')}</button></div>`
           + (hint < 3 ? `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>` : '');
+      renderTable();
+    }
+
+    // Apoyo, no pista: la tabla del 3 o del 9, completa y sin marcar ningún número.
+    function renderTable() {
+      $('#tblbtns').innerHTML = answered ? '' : `<div class="row">${[3, 9].map((k) =>
+        `<button class="soft" data-act="table" data-k="${k}" aria-expanded="${tableOpen === k}">${t('tableBtn', k, tableOpen === k)}</button>`).join('')}</div>`;
+      $('#tbl').innerHTML = !answered && tableOpen ? tableStrip(tableOpen) : '';
     }
 
     function renderHint(prefix = '') {
@@ -131,6 +141,10 @@ export function runCoreo(env) {
         const k = +b.dataset.k;
         if (chosen.has(k)) chosen.delete(k); else { chosen.add(k); audio.note(GROUPS.indexOf(k)); }
         renderGroups();
+      } else if (a === 'table') {
+        const k = +b.dataset.k;
+        tableOpen = tableOpen === k ? null : k;
+        renderTable();
       } else if (a === 'dance') {
         check();
       } else if (a === 'hint') {
