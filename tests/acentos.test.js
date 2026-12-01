@@ -139,3 +139,16 @@ test('la palabra alargada para la voz: solo crece la vocal fuerte y sigue siendo
   }
   assert.equal(stretched(parseWord('ca-mión', 'es'), 'es'), 'camióóóóón');
 });
+
+test('la voz no lee palabras en mayúsculas como siglas («NO» no es «noroeste»)', async () => {
+  const { calm } = await import('../app/js/voice.js');
+  assert.equal(calm('lleva tilde si NO termina'), 'lleva tilde si no termina');
+  assert.equal(calm('porta accent si SÍ acaba'), 'porta accent si sí acaba');
+  assert.equal(calm('esCEna'), 'esCEna');
+  assert.equal(calm('A les 5'), 'A les 5');
+  const { DICTIONARIES } = await import('../app/js/i18n.js');
+  for (const lang of ['ca', 'es']) {
+    const all = JSON.stringify(DICTIONARIES[lang].accRules) + JSON.stringify(DICTIONARIES[lang].xRules);
+    assert.ok(!/\b(NO|SÍ)\b/.test(all), `${lang}: reglas con NO/SÍ en mayúsculas`);
+  }
+});

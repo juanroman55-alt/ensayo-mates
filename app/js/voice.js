@@ -14,7 +14,7 @@ let voices = [];
 let lastError = '';
 let defaultRate = 0.7;
 const trace = { voice: '', local: null, started: false, ended: false };
-export const hasTTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+export const hasTTS = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const setRate = (r) => { defaultRate = r; };
 
 let notBefore = 0; // despertar del audio
@@ -175,15 +175,21 @@ function start(parts, lang, rate, onDone) {
   }
 }
 
+/**
+ * Palabras enteras en mayúsculas, a minúsculas: la voz lee «NO» como «noroeste» y otras como siglas.
+ * (Solo palabras de 2 letras o más; una sílaba en mayúsculas dentro de una palabra no se toca.)
+ */
+export const calm = (text) => text.replace(/(?<!\p{L})\p{Lu}{2,}(?!\p{L})/gu, (m) => m.toLowerCase());
+
 export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
-  start(chunks(text), lang, rate, null);
+  start(chunks(calm(text)), lang, rate, null);
 }
 
 /** Dice un texto y, cuando termina, llama a `onDone`. */
 export function sayThen(text, lang = getLang(), onDone = null, rate = defaultRate) {
   if (!hasTTS || !text) { if (onDone) onDone(); return; }
-  start(chunks(text), lang, rate, onDone);
+  start(chunks(calm(text)), lang, rate, onDone);
 }
 
 export function stop() {
