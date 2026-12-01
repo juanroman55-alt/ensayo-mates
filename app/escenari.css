@@ -396,4 +396,11 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .vnum[tabindex="-1"]{pointer-events:none}
 .vnum.mcd{background:var(--or);color:#22142f;border-color:var(--or);box-shadow:0 0 14px rgba(242,181,68,.7)}
 .venn-rot{display:grid;grid-template-columns:1fr 1fr 1fr;max-width:360px;margin:2px auto 0;font-size:.7em;font-weight:800;letter-spacing:.02em;text-align:center;color:var(--suau)}
-#venn.tria .vtoc{background:rgba(242,181,68,.08);box-shadow:0 0 0 2px rgba(242,181,68,.35) inset}
+#venn.tria svg.fons ellipse{stroke-width:5;filter:drop-shadow(0 0 6px rgba(255,255,255,.35))}
+.llistes-div{display:flex;flex-direction:column;gap:8px}
+.llista-div{border-radius:16px;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--vora);border-left:4px solid var(--c)}
+.nom-div{display:block;font-size:.72em;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--c);margin-bottom:6px}
+.llista-div .xips-v{justify-content:flex-start}
+.llista-div .xips-v button{color:var(--c)}
+.llista-div .xips-v button.sel{color:#22142f}
+.llista-div .xips-v button.posat{opacity:.35;border-style:dashed}

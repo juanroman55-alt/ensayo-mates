@@ -157,8 +157,13 @@ export function runMcd(env) {
       return r === 'ab' ? t('mdWhereBoth') : t('mdWhereA', r === 'a' ? a : b);
     };
     function render() {
-      const left = all.filter((k) => !placed.has(k));
-      $('#chips').innerHTML = left.length ? `<div class="xips-v">${left.map((k) => `<button type="button" class="${sel === k ? 'sel' : ''}" data-act="pick" data-k="${k}" aria-pressed="${sel === k}">${k}</button>`).join('')}</div>` : '';
+      // Los divisores de cada número, por separado (como en clase). Un común se marca en las dos listas a la vez.
+      const list = (n, color) => `<div class="llista-div" style="--c:${color}"><span class="nom-div">${t('mdDivList', n)}</span>
+        <div class="xips-v">${divisors(n).map((k) => {
+          const done = placed.has(k);
+          return `<button type="button" class="${sel === k ? 'sel' : ''} ${done ? 'posat' : ''}" data-act="pick" data-k="${k}" aria-pressed="${sel === k}" ${done ? 'disabled' : ''}>${k}</button>`;
+        }).join('')}</div></div>`;
+      $('#chips').innerHTML = `<div class="llistes-div">${list(a, PINK)}${list(b, BLUE)}</div>`;
       $('#venn').innerHTML = vennHtml(a, b, placed, { pick: allPlaced() && !solved, glow: solved || wrongMax >= 2 ? m : -1, active: !allPlaced() });
       $('#venn').classList.toggle('tria', sel !== null);
       $('#fb').innerHTML = solved ? '' : note;
