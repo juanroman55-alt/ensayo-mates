@@ -22,7 +22,6 @@ let inGame = false;
 let pendingReload = false;
 let firstTap = true;
 let token = 0; // para ignorar una carga de palabras que llega cuando ya se ha salido
-let headerBack = () => goMenu(); // botón "Inici" de la cabecera (solo lo usan los juegos con el estilo antiguo)
 
 function applyChrome() {
   document.title = t('appName');
@@ -120,22 +119,22 @@ function startGame(id) {
   else if (game.kind === 'acentos') startAcentos(game.arg, subject, back);
 }
 
-/** Los juegos de acentos todavía tienen el estilo antiguo: usan la cabecera de la app para volver. */
+/** Los juegos de acentos cargan antes sus palabras (data/palabras.json). */
 async function startAcentos(mode, subject, back) {
   const mine = token;
   inGame = true;
-  document.body.classList.remove('escena');
-  headerBack = back;
-  homeBtn.hidden = false;
-  app.innerHTML = '<div class="card"><p class="q">…</p></div>';
+  homeBtn.hidden = true;
+  document.body.classList.add('escena');
+  app.innerHTML = '<main class="pantalla"></main>';
   try {
     const words = await loadWords();
     if (mine !== token) return;
     const lang = subject.lang;
-    active = runAcentos(mode, { app, settings, restart: () => { leave(); useLang(lang); startAcentos(mode, subject, back); } }, { lang, words: words[lang] });
+    active = runAcentos(mode, { app, settings, home: back, restart: () => { leave(); useLang(lang); startAcentos(mode, subject, back); } }, { lang, words: words[lang] });
   } catch {
     if (mine !== token) return;
-    app.innerHTML = `<div class="card"><p class="q">${t('acLoadFail')}</p></div>`;
+    app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>
+      <button class="boto principal" type="button" data-nav="menu">${t('menuKicker')}</button></div></main>`;
   }
 }
 
@@ -193,7 +192,7 @@ app.addEventListener('click', (e) => {
   return undefined;
 });
 
-homeBtn.addEventListener('click', () => headerBack());
+homeBtn.addEventListener('click', () => goMenu());
 
 applySettings();
 goCover();

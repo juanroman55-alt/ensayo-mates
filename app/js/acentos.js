@@ -1,17 +1,16 @@
-// Bloque de Llengua: acentos. Tres juegos sobre las mismas palabras (data/palabras.json):
+// Bloque de Llengua: acentos, con el sistema del escenario (dic. 2026). Tres juegos sobre las mismas palabras (data/palabras.json):
 //   El compás (tocar el pulso fuerte, contar desde el final, ¿lleva tilde?)
 //   Los cajones del vestuario (guardar cada palabra en aguda / llana / esdrújula)
 //   La tiara (poner la tilde en la vocal correcta o dejarla en el joyero)
-// Solo se usan palabras del idioma activo: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
+// Solo se usan palabras del idioma de la asignatura: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
 import * as audio from './audio.js';
 import { say, sayThen, hasTTS, stop, plain } from './voice.js';
-import { pickWords, pickLearn, accentPattern, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { pickWords, pickLearn, accentPattern, isAccentSpot, ACCENTED } from './acentos-logic.js';
 import { store, recordResult, dueWords } from './store.js';
-import { t, getLang } from './i18n.js';
+import { shuffle } from './circulo-logic.js';
+import { t } from './i18n.js';
+import { screen, backRound, lightsRow, dancerSvg, ICON } from './escenari.js';
 
-const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let cache = null;
@@ -27,15 +26,29 @@ export async function loadWords() {
 /** Palabra con la tilde resaltada, para enseñarla bien escrita. */
 const markWord = (w) => esc(w.word).replace(new RegExp(`(${ACCENTED.source})`), '<em>$1</em>');
 
-/** Sílabas como botones de colores alternos. opts: on (índice resaltado), counts, dim (índices), glow, disabled. */
-function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, bars = false, action = 'syl' } = {}) {
-  return `<div class="syl" role="group">${w.syl.map((s, i) => `<button class="${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''} ${i === lit && i === big ? 'strong' : ''}"
-    data-act="${action}" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small>${bars ? `<span class="barwrap" aria-hidden="true"><i class="bar2 ${i === w.t ? 'tall' : ''}"></i></span>` : ''}</button>`).join('')}</div>`;
+/** Sílabas como pulsos de colores alternos. opts: on (resaltada), counts (desde el final), dim, glow, lit, big, bars, disabled. */
+function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, bars = false } = {}) {
+  return `<div class="sils" role="group">${w.syl.map((s, i) => `<button type="button" class="sil ${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''} ${i === lit && i === big ? 'strong' : ''}"
+    data-act="syl" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small>${bars ? `<span class="barwrap" aria-hidden="true"><i class="bar2 ${i === w.t ? 'tall' : ''}"></i></span>` : ''}</button>`).join('')}</div>`;
 }
 
 /**
- * mode: 'compas' | 'cajones' | 'tiara'
- * env: { app, settings, restart() } · list: { lang, words: [...] }
+ * Una pista ya escrita con su etiqueta en <strong> ("Pista 2 · mira") se pinta en el panel dorado, con la etiqueta
+ * en su pastilla. Devuelve el HTML y la frase para la voz (con pausas).
+ */
+function pistaBox(h, almost) {
+  const m = /^<strong>(.*?)<\/strong>\s*([\s\S]*)$/.exec(h || '');
+  const label = m ? m[1] : '';
+  const body = m ? m[2] : (h || '');
+  return {
+    html: `<div class="pista">${label ? `<span class="etiqueta">${label}</span>` : ''}<p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${body}</p></div>`,
+    speech: plain(`${label ? `${label}. ` : ''}${almost ? `${t('ceAlmost')} ` : ''}${body}`),
+  };
+}
+
+/**
+ * mode: 'compas' | 'cajones' | 'tiara' | 'learn'
+ * env: { app, settings, home(), restart() } · list: { lang, words: [...] }
  */
 export function runAcentos(mode, env, list) {
   const { app, settings } = env;
@@ -44,6 +57,7 @@ export function runAcentos(mode, env, list) {
   const stats = new Map(); // palabra -> { miss }
   const tune = [];
   let lastNote = 4;
+  document.body.classList.add('escena');
 
   /* ---------- pasos de la sesión ---------- */
   let steps;
@@ -59,8 +73,13 @@ export function runAcentos(mode, env, list) {
     const ws = pickWords(list, 10, { due });
     steps = [{ kind: 'drawers', ws: ws.slice(0, 5) }, { kind: 'drawers', ws: ws.slice(5) }];
   } else {
-    steps = pickWords(list, 6, { due }).map((w) => ({ kind: 'tiara', w }));
+    // La tiara, equilibrada: 3 palabras que llevan tilde y 3 que no (si no, a veces casi todas iban al joyero).
+    const accented = (h) => ACCENTED.test(h);
+    const withT = pickWords({ lang, words: list.words.filter(accented) }, 3, { due: due.filter(accented) });
+    const withoutT = pickWords({ lang, words: list.words.filter((h) => !accented(h)) }, 3, { due: due.filter((h) => !accented(h)) });
+    steps = shuffle([...withT, ...withoutT]).map((w) => ({ kind: 'tiara', w }));
   }
+  const gameName = { compas: t('compas'), learn: t('compas'), cajones: t('cajones'), tiara: t('tiara') }[mode];
 
   let i = 0;
   let spoken = '';
@@ -68,6 +87,8 @@ export function runAcentos(mode, env, list) {
   const state = { onClick: () => {}, dead: false };
   const speak = (text) => say(text, lang);
   const speakSlow = (text) => say(text, lang, 0.45);
+  /** Lo que acaba de pasar (resultado, pista): queda para el altavoz y, con lectura automática, se dice ya. */
+  const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
 
   const stat = (w) => { if (!stats.has(w.hyph)) stats.set(w.hyph, { miss: false, done: false }); return stats.get(w.hyph); };
   /** Una palabra terminada por primera vez: se apunta para el repaso y suma una nota a la melodía. */
@@ -81,14 +102,20 @@ export function runAcentos(mode, env, list) {
     audio.note(lastNote);
   }
 
-  function frame(inner, speech) {
-    spoken = speech || '';
-    const pct = Math.round((i / steps.length) * 100);
-    app.innerHTML = `<div class="bar">${i > 0 ? `<button class="soft say" data-act="back" aria-label="${t('backAria')}">← ${t('backBtn')}</button>` : ''}<span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
-      <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div><div class="card">${inner}</div>`;
+  /** El marco de cada pantalla: barra con luces y el contenido. */
+  function frame(kicker, inner, speech) {
+    spoken = plain(speech || '');
+    app.innerHTML = screen({
+      back: backRound(t('ceBackAria')),
+      lights: lightsRow(steps.length, i, t('progress', i + 1, steps.length)),
+      inner: `<p class="etapa">${kicker}</p>${inner}`,
+    });
     window.scrollTo(0, 0);
-    return app.querySelector('.card');
+    return app.querySelector('.pantalla');
   }
+  const resultBox = (body, nextLabel = t('next')) => `<div class="resultat"><span class="titol">${t('good')}</span>${body}
+    <button class="boto principal" type="button" data-act="next">${nextLabel}</button></div>`;
+  const nextLabel = () => (i + 1 < steps.length ? t('next') : t('seeResult'));
 
   function show() {
     if (state.dead) return;
@@ -100,9 +127,12 @@ export function runAcentos(mode, env, list) {
   }
 
   function advance() { i += 1; show(); }
-  function back() { if (i <= 0) return; stop(); i -= 1; show(); }
+  function back() { if (i <= 0) { env.home(); return; } stop(); i -= 1; show(); }
 
-  const hearRow = (withExag) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button>${withExag ? `<button class="primary" data-act="exag">${SPK} ${t('acExagBtn')}</button>` : ''}</div>`;
+  const hearRow = (withExag) => `<button class="boto secundari" type="button" data-act="word">${ICON.speaker} ${t('acWordBtn')}</button>
+    <button class="boto lleuger" type="button" data-act="slow">${t('acSlowBtn')}</button>
+    ${withExag ? `<button class="boto principal" type="button" data-act="exag">${ICON.speaker} ${t('acExagBtn')}</button>` : ''}`;
+
   /**
    * El golpe fuerte exagerado. Primero la palabra con la voz (una sola frase, que es lo estable) y después el compás con
    * sonido sintetizado: la sílaba fuerte es una nota más alta, más larga y más fuerte; las demás, cortas y bajitas.
@@ -128,12 +158,16 @@ export function runAcentos(mode, env, list) {
     let shown = false; // ya empezó: las barras se ven y no se quitan
     let busy = false;
     const where = t('acLearnWhere')[w.p];
-    const card = frame(`<p class="q" id="instr">${t('acLearnQ')}</p><div id="sylbox"></div>
-      <div class="row"><button class="primary" data-act="demo">${SPK} ${t('acLearnBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button></div><div id="fb"></div>`, t('acLearnQ'));
-    const $ = (sel) => card.querySelector(sel);
+    const root = frame(t('ceLearn'), `<h1>${t('compas')}</h1><p class="text">${t('acLearnQ')}</p><div id="sylbox"></div>
+      <div id="fb"></div><span class="empenta"></span>
+      <div id="ctrl"><button class="boto principal" type="button" data-act="demo">${ICON.speaker} ${t('acLearnBtn')}</button>
+      <button class="boto lleuger" type="button" data-act="slow">${t('acSlowBtn')}</button></div>`, t('acLearnQ'));
+    const $ = (sel) => root.querySelector(sel);
     function render(lit = -1) {
       $('#sylbox').innerHTML = sylRow(w, { on: heard ? w.t : -1, lit, big: w.t, bars: shown, disabled: true });
-      $('#fb').innerHTML = heard ? `<div class="fb ok">${t('acLearnSays', esc(w.syl[w.t]), where)}<div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>` : '';
+      $('#fb').innerHTML = heard ? `<div class="resultat"><p>${t('acLearnSays', esc(w.syl[w.t]), where)}</p></div>` : '';
+      if (heard) $('#ctrl').innerHTML = `<button class="boto principal" type="button" data-act="next">${nextLabel()}</button>
+        <button class="boto lleuger" type="button" data-act="demo">${t('acLearnBtn')}</button>`;
     }
     render();
 
@@ -145,7 +179,7 @@ export function runAcentos(mode, env, list) {
         busy = true;
         playDemo(w, {
           onPart: (k) => { shown = true; if (!state.dead) render(k); },
-          onDone: () => { busy = false; heard = true; if (!state.dead) { render(); spoken = plain($('#fb').textContent); } },
+          onDone: () => { busy = false; heard = true; if (!state.dead) { render(); announce(t('acLearnSays', esc(w.syl[w.t]), where)); } },
         });
       } else if (a === 'next') {
         advance();
@@ -161,22 +195,22 @@ export function runAcentos(mode, env, list) {
     let answered = false;
     let busy = false;
     let heard = false; // ¿ya ha oído la versión exagerada? Entonces se enseñan las barras
-    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p><div id="hear"></div><div id="sylbox"></div><div id="fb"></div>`, t('cpStrongQ'));
-    const $ = (s) => card.querySelector(s);
+    let almost = false;
+    const root = frame(gameName, `<h1>${t('cpStrongQ')}</h1><div id="sylbox"></div><div id="hear"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cpStrongQ'));
+    const $ = (s) => root.querySelector(s);
     const pos = t('posNames');
+    const hintText = () => {
+      // Pista 3: sin oído. Con tilde, se mira cómo se escribe; sin tilde, se deduce del final de la palabra.
+      const h3 = w.has ? t('cpHint3Word', markWord(w)) : t('cpHint3Rule', t('accDefault'), t('accEnds', esc(w.end)), pos[w.p]);
+      return [null, t('cpHint1'), t('cpHint2'), h3, t('cpHint4', w.syl[w.t])][hint];
+    };
 
     function render(lit = -1) {
       const bars = answered || (hint >= 2 && heard);
-      $('#hear').innerHTML = hearRow(hint >= 2 && !answered);
+      $('#hear').innerHTML = answered ? '' : hearRow(hint >= 2);
       $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, glow: hint >= 4 && !answered ? w.t : -1, lit, big: w.t, bars: bars || lit >= 0, disabled: answered });
-      // Pista 3: sin oído. Con tilde, se mira cómo se escribe; sin tilde, se deduce del final de la palabra.
-      const h3 = w.has
-        ? t('cpHint3Word', markWord(w))
-        : t('cpHint3Rule', t('accDefault'), t('accEnds', esc(w.end)), pos[w.p]);
-      const h = [null, t('cpHint1'), t('cpHint2'), h3, t('cpHint4', w.syl[w.t])][hint];
-      $('#fb').innerHTML = answered
-        ? `<div class="fb ok"><b>${t('good')}</b> <span class="wordbig">${markWord(w)}</span><div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`
-        : h ? `<div class="fb hint">${t('almost')}${h}</div>` : '';
+      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), almost).html : '';
+      if (answered) $('#ctrl').innerHTML = resultBox(`<p class="paraula">${markWord(w)}</p>`);
     }
     render();
 
@@ -199,12 +233,14 @@ export function runAcentos(mode, env, list) {
         if (k === w.t) {
           answered = true;
           render();
-          spoken = plain($('#fb').textContent);
-          demo(); // se refuerza: la sílaba fuerte suena exagerada y su barra crece
+          spoken = plain(`${t('good')} ${w.word}`);
+          demo(); // se refuerza: la sílaba fuerte suena exagerada y su barra crece (la palabra la dice la demo)
         } else {
           stat(w).miss = true;
+          almost = true;
           hint = Math.min(4, hint + 1);
           render();
+          announce(pistaBox(hintText(), true).speech);
         }
       } else if (a === 'next') {
         advance();
@@ -218,26 +254,35 @@ export function runAcentos(mode, env, list) {
     const { w } = st;
     let hint = 0;
     let answered = false;
-    const card = frame(`<p class="q" id="instr">${t('cpClassQ')}</p><div id="sylbox"></div><div class="rows3" id="opts"></div><div id="fb"></div>`, t('cpClassQ'));
-    const $ = (s) => card.querySelector(s);
+    const root = frame(gameName, `<h1>${t('cpClassQ')}</h1><div id="sylbox"></div><div class="opcions" id="opts"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cpClassQ'));
+    const $ = (s) => root.querySelector(s);
     const pos = t('posNames');
     const cls = t('classNames');
     const opts = [0, 1, 2].filter((p) => p < w.n);
+    const hintText = () => [null, t('cpClassHint1'), t('cpClassHint2'), t('cpClassHint3', w.n - w.t)][Math.min(hint, 3)];
 
     function render() {
-      $('#sylbox').innerHTML = sylRow(w, { on: w.t, counts: hint >= 2, disabled: true });
-      $('#opts').innerHTML = opts.map((p) => `<button class="${answered && p === w.p ? 'right' : ''} ${hint >= 3 && !answered && p === w.p ? 'glow' : ''}" data-act="cls" data-p="${p}" ${answered ? 'disabled' : ''}>${pos[p]} · <b>${cls[p]}</b></button>`).join('');
-      const h = [null, t('cpClassHint1'), t('cpClassHint2'), t('cpClassHint3', w.n - w.t)][Math.min(hint, 3)];
-      $('#fb').innerHTML = answered
-        ? `<div class="fb ok"><b>${t('good')}</b> ${pos[w.p]} · <b>${cls[w.p]}</b><div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`
-        : h ? `<div class="fb hint">${t('almost')}${hint === 1 ? '<br>' : ''}${h}</div>` : '';
+      $('#sylbox').innerHTML = sylRow(w, { on: w.t, counts: hint >= 2 || answered, disabled: true });
+      $('#opts').innerHTML = opts.map((p) => `<button type="button" class="opcio ${answered && p === w.p ? 'be' : ''} ${hint >= 3 && !answered && p === w.p ? 'glow' : ''}" data-act="cls" data-p="${p}" ${answered ? 'disabled' : ''}>${pos[p]} · <b>${cls[p]}</b></button>`).join('');
+      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), true).html : '';
+      if (answered) $('#ctrl').innerHTML = resultBox(`<p>${pos[w.p]} · <b>${cls[w.p]}</b></p>`);
     }
     render();
 
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'cls' && !answered) {
-        if (+b.dataset.p === w.p) { answered = true; audio.note(w.p * 2); render(); spoken = plain($('#fb').textContent); if (settings.read) speak(spoken); } else { stat(w).miss = true; hint = Math.min(3, hint + 1); render(); }
+        if (+b.dataset.p === w.p) {
+          answered = true;
+          audio.note(w.p * 2);
+          render();
+          announce(`${t('good')} ${pos[w.p]}, ${cls[w.p]}.`);
+        } else {
+          stat(w).miss = true;
+          hint = Math.min(3, hint + 1);
+          render();
+          announce(pistaBox(hintText(), true).speech);
+        }
       } else if (a === 'next') {
         advance();
       }
@@ -251,20 +296,22 @@ export function runAcentos(mode, env, list) {
     seen.add(i);
     let hint = 0;
     let answered = false;
-    const card = frame(`<p class="q" id="instr">${t('tildeQ')}</p><div id="sylbox"></div><div id="fb"></div><div id="controls"></div>`, t('tildeQ'));
-    const $ = (s) => card.querySelector(s);
+    let almost = false;
+    const root = frame(gameName, `<h1>${t('tildeQ')}</h1><div id="sylbox"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('tildeQ'));
+    const $ = (s) => root.querySelector(s);
     const cls = t('classNames')[w.p];
     const rule = t('accRules')[w.p];
     const ends = w.p < 2 ? t('accEnds', esc(w.end)) : '';
+    const hintText = () => [null, t('tildeHint1', rule), t('tildeHint2', rule, ends), t('tildeHint3', cls, esc(w.end), w.need)][hint];
 
     function render() {
       $('#sylbox').innerHTML = sylRow(w, { on: w.t, disabled: true });
-      $('#controls').innerHTML = answered ? '' : `<div class="row"><button data-act="til" data-v="1">${t('yes')}</button><button data-act="til" data-v="0">${t('no')}</button></div>`
-        + (hint < 3 ? `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>` : '');
-      const h = [null, t('tildeHint1', rule), t('tildeHint2', rule, ends), t('tildeHint3', cls, esc(w.end), w.need)][hint];
-      $('#fb').innerHTML = answered
-        ? `<div class="fb ok"><b>${t('good')}</b> <span class="wordbig">${markWord(w)}</span> ${t('cpExpl', esc(w.word), cls, w.need)}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`
-        : h ? `<div class="fb hint">${hint ? t('almost') : ''}${h}</div>` : '';
+      $('#fb').innerHTML = !answered && hint ? pistaBox(hintText(), almost).html : '';
+      $('#ctrl').innerHTML = answered
+        ? resultBox(`<p class="paraula">${markWord(w)}</p><p>${t('cpExpl', esc(w.word), cls, w.need)}</p>`, nextLabel())
+        : `<div class="fila"><button class="boto secundari resposta" type="button" data-act="til" data-v="1">${t('yes')}</button>
+            <button class="boto secundari resposta" type="button" data-act="til" data-v="0">${t('no')}</button></div>
+          ${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
     }
     render();
 
@@ -275,10 +322,22 @@ export function runAcentos(mode, env, list) {
           answered = true;
           wordDone(w, repeat);
           render();
-          spoken = plain($('#fb').textContent);
-          if (settings.read) speak(spoken);
-        } else { stat(w).miss = true; hint = Math.min(3, hint + 1); render(); }
-      } else if (a === 'hint') { hint = Math.min(3, hint + 1); render(); } else if (a === 'next') { advance(); }
+          announce(`${t('good')} ${t('cpExpl', esc(w.word), cls, w.need)}`);
+        } else {
+          stat(w).miss = true;
+          almost = true;
+          hint = Math.min(3, hint + 1);
+          render();
+          announce(pistaBox(hintText(), true).speech);
+        }
+      } else if (a === 'hint') {
+        almost = false;
+        hint = Math.min(3, hint + 1);
+        render();
+        announce(pistaBox(hintText(), false).speech);
+      } else if (a === 'next') {
+        advance();
+      }
     };
   }
 
@@ -294,31 +353,30 @@ export function runAcentos(mode, env, list) {
     let sel = null;
     let lastWord = null;
 
-    const card = frame(`<p class="q" id="instr">${t('cjIntro')}</p><div id="chips" class="chips2"></div><div id="drawers" class="drawers"></div><div id="fb" aria-live="polite"></div>`, t('cjIntro'));
-    const $ = (s) => card.querySelector(s);
+    const root = frame(gameName, `<h1>${t('cajones')}</h1><p class="text">${t('cjIntro')}</p>
+      <div id="chips" class="fitxes"></div><div id="fb" aria-live="polite"></div><div id="drawers" class="calaixos"></div><span class="empenta"></span><div id="ctrl"></div>`, t('cjIntro'));
+    const $ = (s) => root.querySelector(s);
     const byHyph = (h) => ws.find((x) => x.hyph === h);
 
     function render() {
       $('#chips').innerHTML = ws.filter((w) => !placed.has(w.hyph)).map((w) => {
-        const wasOn = sel === w.hyph;
-        return `<button class="wchip ${wasOn ? 'sel' : ''}" data-act="pick" data-h="${esc(w.hyph)}" aria-pressed="${wasOn}">${w.syl.map((s) => `<span>${esc(s)}</span>`).join('')}</button>`;
+        const on = sel === w.hyph;
+        return `<button type="button" class="fitxa ${on ? 'sel' : ''}" data-act="pick" data-h="${esc(w.hyph)}" aria-pressed="${on}">${w.syl.map((s) => `<span>${esc(s)}</span>`).join('')}</button>`;
       }).join('');
       const glowP = lastWord && (misses.get(lastWord.hyph) || 0) >= 3 && !placed.has(lastWord.hyph) ? lastWord.p : -1;
-      $('#drawers').innerHTML = [0, 1, 2].map((p) => `<button class="drawer ${p === glowP ? 'glow' : ''}" data-act="drawer" data-p="${p}">
+      $('#drawers').innerHTML = [0, 1, 2].map((p) => `<button type="button" class="calaix ${p === glowP ? 'glow' : ''}" data-act="drawer" data-p="${p}">
         <b>${cls[p]}</b><small>${pos[p]}</small>
-        <div class="in">${ws.filter((w) => placed.get(w.hyph) === p).map((w) => `<span>${esc(w.word)}</span>`).join('')}</div></button>`).join('');
+        <span class="dins">${ws.filter((w) => placed.get(w.hyph) === p).map((w) => `<span>${esc(w.word)}</span>`).join('')}</span></button>`).join('');
       $('#chips').hidden = !$('#chips').innerHTML;
     }
-
-    function note(html, kind = 'hint') { $('#fb').innerHTML = html ? `<div class="fb ${kind}">${html}</div>` : ''; }
-
+    const note = (html) => { $('#fb').innerHTML = html; };
     render();
 
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'pick') {
         sel = sel === b.dataset.h ? null : b.dataset.h;
-        if (sel) { lastWord = byHyph(sel); speak(lastWord.word); note(t('cjPicked', esc(lastWord.word)), ''); } else note('');
+        if (sel) { lastWord = byHyph(sel); speak(lastWord.word); note(`<p class="text" style="text-align:center">${t('cjPicked', esc(lastWord.word))}</p>`); } else note('');
         render();
       } else if (a === 'drawer') {
         if (!sel) return;
@@ -330,20 +388,20 @@ export function runAcentos(mode, env, list) {
           sel = null;
           lastWord = w;
           wordDone(w, repeat);
-          const left = ws.filter((x) => !placed.has(x.hyph)).length;
-          if (left === 0) {
-            $('#fb').innerHTML = `<div class="fb ok"><b>${t('cjDone')}</b><div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`;
-            spoken = t('cjDone');
-            if (settings.read) speak(spoken);
-          } else note('');
+          note('');
           render();
+          if (ws.every((x) => placed.has(x.hyph))) {
+            $('#ctrl').innerHTML = resultBox(`<p>${t('cjDone')}</p>`, nextLabel());
+            announce(`${t('good')} ${t('cjDone')}`);
+          }
         } else {
           stat(w).miss = true;
           const m = (misses.get(w.hyph) || 0) + 1;
           misses.set(w.hyph, m);
-          const h = [null, t('cjHint1', esc(w.word)), t('cjHint2', esc(w.syl[w.t]), t('cjAfter', w.n - 1 - w.t)), t('cjHint3')][Math.min(m, 3)];
-          note(`${t('almost')}${h}`);
+          const box = pistaBox([null, t('cjHint1', esc(w.word)), t('cjHint2', esc(w.syl[w.t]), t('cjAfter', w.n - 1 - w.t)), t('cjHint3')][Math.min(m, 3)], true);
+          note(box.html);
           render();
+          announce(box.speech);
         }
       } else if (a === 'next') {
         advance();
@@ -359,35 +417,34 @@ export function runAcentos(mode, env, list) {
     let hint = 0;
     let answered = false;
     let diph = false;
-    const slots = vowelSlots(w);
-    const card = frame(`<p class="q" id="instr">${t('tiIntro')}</p>
-      <div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button></div>
-      <div id="wordbox" class="tword"></div><div class="row"><button data-act="jewel">${t('tiJewel')}</button></div><div id="fb"></div>`, t('tiIntro'));
-    const $ = (s) => card.querySelector(s);
+    const root = frame(gameName, `<h1>${t('tiara')}</h1><p class="text">${t('tiIntro')}</p>
+      <button class="boto secundari" type="button" data-act="word">${ICON.speaker} ${t('acWordBtn')}</button>
+      <div id="wordbox" class="tparaula"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`, t('tiIntro'));
+    const $ = (s) => root.querySelector(s);
 
     function wordHtml(chosen) {
-      return w.syl.map((s, si) => `<span class="tsyl">${[...s].map((c, ci) => {
+      return w.syl.map((s, si) => `<span class="tsil">${[...s].map((c, ci) => {
         const isV = /[aeiouüï]/i.test(c);
         if (!isV) return `<span>${esc(c)}</span>`;
         const here = chosen && chosen.si === si && chosen.ci === ci;
-        const show = answered && isAccentSpot(w, si, ci) ? [...w.accented[si]][ci] : c;
-        return `<button class="vow ${here ? 'tried' : ''} ${answered && isAccentSpot(w, si, ci) ? 'right' : ''}" data-act="vow" data-si="${si}" data-ci="${ci}" ${answered ? 'disabled' : ''}>${esc(show)}</button>`;
+        const ok = answered && isAccentSpot(w, si, ci);
+        const shown = ok ? [...w.accented[si]][ci] : c;
+        return `<button type="button" class="vocal ${here ? 'provada' : ''} ${ok ? 'be' : ''}" data-act="vow" data-si="${si}" data-ci="${ci}" ${answered ? 'disabled' : ''}>${esc(shown)}</button>`;
       }).join('')}</span>`).join('');
     }
+    const hintText = () => (diph ? t('tiDiph') : [null, t('tiHint1'), t('tiHint2', esc(w.syl[w.t]), t('classNames')[w.p], esc(w.end)), t('tiHint3', w.need, esc(w.syl[w.t]))][Math.min(hint, 3)]);
 
     function render(chosen = null) {
       $('#wordbox').innerHTML = wordHtml(chosen);
-      const lvl = Math.min(hint, 3);
-      const h = diph ? t('tiDiph') : [null, t('tiHint1'), t('tiHint2', esc(w.syl[w.t]), t('classNames')[w.p], esc(w.end)), t('tiHint3', w.need, esc(w.syl[w.t]))][lvl];
-      $('#fb').innerHTML = answered
-        ? `<div class="fb ok"><b>${t('good')}</b> ${t('tiOk', w.need ? markWord(w) : esc(w.word), w.need)}<div class="row"><button class="primary" data-act="next">${i + 1 < steps.length ? t('next') : t('seeResult')}</button></div></div>`
-        : h ? `<div class="fb hint">${t('almost')}${h}</div>` : '';
-      $('[data-act="jewel"]').disabled = answered;
+      $('#fb').innerHTML = !answered && (hint || diph) ? pistaBox(hintText(), true).html : '';
+      $('#ctrl').innerHTML = answered
+        ? resultBox(`<p>${t('tiOk', w.need ? markWord(w) : esc(w.word), w.need)}</p>`, nextLabel())
+        : `<button class="boto secundari" type="button" data-act="jewel">${t('tiJewel')}</button>`;
     }
     render();
 
-    const wrong = (chosen) => { stat(w).miss = true; hint = Math.min(3, hint + 1); render(chosen); };
-    const right = () => { answered = true; diph = false; wordDone(w, repeat); render(); spoken = plain($('#fb').textContent); if (settings.read) speak(spoken); };
+    const wrong = (chosen) => { stat(w).miss = true; hint = Math.min(3, hint + 1); render(chosen); announce(pistaBox(hintText(), true).speech); };
+    const right = () => { answered = true; diph = false; wordDone(w, repeat); render(); announce(`${t('good')} ${t('tiOk', w.word, w.need)}`); };
 
     state.onClick = (b) => {
       const a = b.dataset.act;
@@ -398,7 +455,7 @@ export function runAcentos(mode, env, list) {
         if (isAccentSpot(w, si, ci)) return right();
         // Sílaba buena pero otra vocal del diptongo: se avisa de la regla en vez de subir la pista.
         diph = w.has && si === w.accSyl;
-        if (diph) { stat(w).miss = true; render({ si, ci }); return undefined; }
+        if (diph) { stat(w).miss = true; render({ si, ci }); announce(pistaBox(t('tiDiph'), true).speech); return undefined; }
         wrong({ si, ci });
       } else if (a === 'jewel' && !answered) {
         diph = false;
@@ -411,18 +468,31 @@ export function runAcentos(mode, env, list) {
   /* ---------- final ---------- */
   function finish() {
     if (state.dead) return;
-    spoken = '';
     if (mode === 'compas' || mode === 'learn') store.set('learnDoneAc', true);
     const asked = stats.size;
     const first = [...stats.values()].filter((s) => !s.miss).length;
-    app.innerHTML = `<div class="card end"><h2>${t('endTitle')}</h2>
-      ${asked ? `<p>${t('accEnd', first, asked)}</p>` : ''}
-      <div class="row">${tune.length ? `<button data-act="melody">${t('melodyBtn')}</button>` : ''}<button data-act="back">← ${t('backBtn')}</button><button class="primary" data-act="again">${t('againBtn')}</button></div>
-      <p class="note">${t('endNote')}</p></div>`;
+    app.innerHTML = screen({
+      back: backRound(t('ceBackAria')),
+      inner: `
+        <div class="escenari pla"><div class="elenc">${['var(--c3)', 'var(--c9)', 'var(--c5)'].map((c) => `<figure>${dancerSvg(c)}</figure>`).join('')}</div></div>
+        <h1>${t('endTitle')}</h1>
+        ${asked ? `<p class="text">${t('accEnd', first, asked)}</p>` : ''}
+        <p class="nota">${t('endNote')}</p>
+        <span class="empenta"></span>
+        ${tune.length ? `<button class="boto secundari" type="button" data-act="melody">${t('melodyBtn')}</button>` : ''}
+        <div class="fila">
+          <button class="boto secundari" type="button" data-act="again">${t('againBtn')}</button>
+          <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
+        </div>`,
+    });
+    window.scrollTo(0, 0);
+    spoken = plain(`${t('endTitle')} ${asked ? t('accEnd', first, asked) : ''}`);
+    if (settings.read) speak(spoken);
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'melody') audio.melody(tune);
       else if (a === 'again') env.restart();
+      else if (a === 'theme') env.home();
     };
   }
 
@@ -431,9 +501,12 @@ export function runAcentos(mode, env, list) {
   return {
     onClick: (b) => {
       if (b.dataset.act === 'read') return speak(spoken);
-      if (b.dataset.act === 'back') return back();
+      if (b.dataset.act === 'back') return (steps[i] ? back() : env.home());
       return state.onClick(b);
     },
-    dispose() { state.dead = true; },
+    dispose() {
+      state.dead = true;
+      document.body.classList.remove('escena');
+    },
   };
 }

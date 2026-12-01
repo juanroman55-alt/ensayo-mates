@@ -78,20 +78,16 @@ const DICT = {
     // sessió
     progress: (i, total) => `${i} de ${total}`,
     listen: 'Escoltar',
-    backBtn: 'Enrere',
-    backAria: 'Tornar a l’exercici anterior',
     next: 'Següent',
     seeResult: 'Veure el resultat',
     yes: 'Sí',
     no: 'No',
-    hintBtn: 'Pista',
     tableAria: (k) => `Taula del ${k}`,
 
     // pont
 
     // exercicis
     jumpOf: (d) => `salt de ${d}`,
-    almost: '<strong>Gairebé.</strong> Mira aquesta pista i torna-ho a provar. ',
     good: 'Molt bé!',
     explZero: (n, k) => `Ha tornat al 0: no sobra ningú. <b>${n}</b> sí que és divisible per ${k}.`,
     explPos: (pos, n, k) => `Ha acabat al ${pos}, no al 0: ${yn(pos > 1, 'sobren', 'sobra')} ${pos}. <b>${n}</b> no és divisible per ${k}.`,
@@ -404,18 +400,14 @@ const DICT = {
 
     progress: (i, total) => `${i} de ${total}`,
     listen: 'Escuchar',
-    backBtn: 'Atrás',
-    backAria: 'Volver al ejercicio anterior',
     next: 'Siguiente',
     seeResult: 'Ver resultado',
     yes: 'Sí',
     no: 'No',
-    hintBtn: 'Pista',
     tableAria: (k) => `Tabla del ${k}`,
 
 
     jumpOf: (d) => `salto de ${d}`,
-    almost: '<strong>Casi.</strong> Mira esta pista y prueba otra vez. ',
     good: '¡Bien!',
     explZero: (n, k) => `Volvió al 0: no sobra nadie. <b>${n}</b> sí es divisible entre ${k}.`,
     explPos: (pos, n, k) => `Terminó en el ${pos}, no en el 0: ${yn(pos > 1, 'sobran', 'sobra')} ${pos}. <b>${n}</b> no es divisible entre ${k}.`,
