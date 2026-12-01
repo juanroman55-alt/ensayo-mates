@@ -154,6 +154,7 @@ export function runCirculo(k, env, opts = {}) {
     let answered = false;
     let busy = false;
     let circle = null;
+    let tableOpen = false;
 
     const danceDone = () => dIdx >= ds.length;
     const needsDance = mode !== 'apply';
@@ -162,7 +163,7 @@ export function runCirculo(k, env, opts = {}) {
 
     const card = frame(
       `<p class="q" id="instr"></p><div id="digits"></div><div id="stage"></div>
-       <div class="count" id="count" aria-live="polite"></div><div id="controls"></div><div id="fb"></div>`,
+       <div class="count" id="count" aria-live="polite"></div><div id="controls"></div><div id="tbl"></div><div id="fb"></div>`,
       '',
     );
     const $ = (s) => card.querySelector(s);
@@ -196,7 +197,7 @@ export function runCirculo(k, env, opts = {}) {
 
     function renderControls() {
       const c = $('#controls');
-      if (answered) { c.innerHTML = ''; return; }
+      if (answered) { c.innerHTML = ''; $('#tbl').innerHTML = ''; return; }
       let html = '';
       const dancing = !danceDone() && circleVisible();
       if (dancing && mode === 'discover') {
@@ -207,8 +208,11 @@ export function runCirculo(k, env, opts = {}) {
       if (askVisible()) {
         html += `<div class="row"><button data-act="ans" data-v="1">${t('yes')}</button><button data-act="ans" data-v="0">${t('no')}</button></div>`;
         if (hint < 3) html += `<div class="row"><button class="soft" data-act="hint">${t('hintBtn')}</button></div>`;
+        // Apoyo, no pista: la tabla completa, sin marcar ningún número.
+        if (mode === 'apply') html += `<div class="row"><button class="soft" data-act="table" aria-expanded="${tableOpen}">${t('tableBtn', k, tableOpen)}</button></div>`;
       }
       c.innerHTML = html;
+      $('#tbl').innerHTML = mode === 'apply' && tableOpen && !answered ? tableStrip(k, 9 * ds.length) : '';
     }
 
     function renderHint(prefix = '') {
@@ -276,6 +280,9 @@ export function runCirculo(k, env, opts = {}) {
         if (state.dead) return;
         render();
         if (hint) renderHint();
+      } else if (a === 'table') {
+        tableOpen = !tableOpen;
+        renderControls();
       } else if (a === 'hint') {
         hint = Math.min(3, hint + 1);
         render();

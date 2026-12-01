@@ -77,6 +77,7 @@ const DICT = {
     hintBtn: 'Pista',
     stepBtn: 'Fer un pas',
     tableAria: (k) => `Taula del ${k}`,
+    tableBtn: (k, open) => (open ? `Amagar la taula del ${k}` : `Veure la taula del ${k}`),
 
     // pont
     wings: 'Camerino',
@@ -191,6 +192,7 @@ const DICT = {
     hintBtn: 'Pista',
     stepBtn: 'Dar un paso',
     tableAria: (k) => `Tabla del ${k}`,
+    tableBtn: (k, open) => (open ? `Ocultar la tabla del ${k}` : `Ver la tabla del ${k}`),
 
     wings: 'Camerino',
     placeAria: 'Colocar una bailarina',
