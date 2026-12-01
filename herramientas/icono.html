@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Icono de Oli</title>
+<!--
+  Generador del icono de la app (app/icons/*.png). Se abre en Chrome y se hace una captura del SVG
+  al tamaño que toque (?s=512, ?s=192 o ?s=180). Lo hace el script herramientas/icono.mjs.
+  Diseño: la bailarina bajo tres focos (rosa, cian y dorado) y la palabra "Oli", con el punto de la i como un foco.
+-->
+<style>
+@font-face{font-family:Lexend;src:url(../app/fonts/lexend-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+html,body{margin:0;background:#120c1c}
+svg{display:block}
+</style>
+</head>
+<body>
+<svg id="icono" viewBox="0 0 512 512" width="512" height="512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fons" cx="50%" cy="18%" r="85%"><stop offset="0" stop-color="#33204f"/><stop offset=".62" stop-color="#120c1c"/></radialGradient>
+    <linearGradient id="fm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5fa8" stop-opacity=".42"/><stop offset="1" stop-color="#ff5fa8" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd8ff" stop-opacity=".36"/><stop offset="1" stop-color="#4fd8ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".40"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient>
+    <radialGradient id="terra"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="punt"><stop offset="0" stop-color="#fff4d6"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <filter id="brill" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <symbol id="ballarina" viewBox="0 0 60 100">
+      <path d="M25 27 Q13 14 24.5 3.5 M35 27 Q47 14 35.5 3.5" stroke="#f3e6f7" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="35.5" cy="7.5" r="3.6" fill="#f3e6f7"/>
+      <circle cx="30" cy="14.5" r="7" fill="#f3e6f7"/>
+      <path d="M27 51 L25.8 80 L26.6 96 M33 51 L34.2 80 L33.4 96" stroke="#f3e6f7" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M24.5 25 Q30 21.5 35.5 25 L33.6 46 L26.4 46 Z" fill="#ff5fa8"/>
+      <path d="M5 48 Q17 40 30 41.5 Q43 40 55 48 Q49 53.5 42.5 51 Q36.5 55.5 30 52.5 Q23.5 55.5 17.5 51 Q11 53.5 5 48 Z" fill="#ff5fa8" opacity=".95"/>
+      <path d="M11 46.5 Q30 39 49 46.5" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+  <rect width="512" height="512" fill="url(#fons)"/>
+  <!-- tres focos -->
+  <polygon points="-20,-20 50,-20 360,330 200,330" fill="url(#fm)"/>
+  <polygon points="462,-20 532,-20 312,330 152,330" fill="url(#fc)"/>
+  <polygon points="236,-30 276,-30 350,330 162,330" fill="url(#fo)"/>
+  <!-- el suelo iluminado -->
+  <ellipse cx="256" cy="318" rx="150" ry="26" fill="url(#terra)"/>
+  <ellipse cx="256" cy="318" rx="118" ry="18" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <!-- la bailarina -->
+  <use href="#ballarina" x="186" y="86" width="140" height="234"/>
+  <!-- Oli: el punto de la i es un foco -->
+  <text x="248" y="468" text-anchor="middle" font-family="Lexend" font-weight="800" font-size="148" letter-spacing="2" fill="#f8f1fb" filter="url(#brill)">Olı</text>
+  <circle id="foco-i" cx="0" cy="0" r="30" fill="url(#punt)"/>
+  <circle id="foco-i2" cx="0" cy="0" r="13" fill="#ffd27a"/>
+</svg>
+<script>
+  // Coloca el punto de la i (ı sin punto) justo encima de su palo, sea cual sea el ancho de la letra.
+  document.fonts.ready.then(() => {
+    const txt = document.querySelector('text');
+    const n = txt.getNumberOfChars();
+    const box = txt.getExtentOfChar(n - 1);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height * 0.18;
+    for (const id of ['foco-i', 'foco-i2']) { const c = document.getElementById(id); c.setAttribute('cx', x); c.setAttribute('cy', y); }
+    const s = +(new URLSearchParams(location.search).get('s') || 512);
+    const svg = document.getElementById('icono');
+    svg.setAttribute('width', s); svg.setAttribute('height', s);
+    document.body.dataset.llest = '1';
+  });
+</script>
+</body>
+</html>

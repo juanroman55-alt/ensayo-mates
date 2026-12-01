@@ -26,8 +26,8 @@ const DICT = {
   ca: {
     langName: 'Català',
     htmlLang: 'ca',
-    appName: 'Assaig',
-    subtitle: 'Nom provisional · Mates al teu ritme',
+    appName: 'Oli',
+    subtitle: 'Mates i llengua al teu ritme',
     homeBtn: 'Inici',
     count: (s) => `i-${s <= 9 ? NUM.ca[s] : s}`,
 
@@ -352,8 +352,8 @@ const DICT = {
   es: {
     langName: 'Castellano',
     htmlLang: 'es',
-    appName: 'Ensayo',
-    subtitle: 'Nombre provisional · Mates a tu ritmo',
+    appName: 'Oli',
+    subtitle: 'Mates y lengua a tu ritmo',
     homeBtn: 'Inicio',
     count: (s) => `y-${s <= 9 ? NUM.es[s] : s}`,
 

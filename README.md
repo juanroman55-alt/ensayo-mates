@@ -1,4 +1,4 @@
-# Ensayo
+# Oli
 
 Juegos para practicar matemáticas y lengua en casa. App web (PWA) sin cuentas, sin analítica y sin servicios externos: todo se guarda en el dispositivo.
 
