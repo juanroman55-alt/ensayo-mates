@@ -183,7 +183,7 @@ export function runCirculo(k, env, opts = {}) {
         if (level === 2) return t('hint2Dance', endPos);
         return t('hint3Dance', endPos);
       }
-      if (level === 1) return t('hint1Apply', k) + tableStrip(k, 0);
+      if (level === 1) return t('hint1Apply', k);
       if (level === 2) return t('hint2Apply');
       return t('hint3Apply', sumLine, tableStrip(k, sum), sum, divisible, k);
     }
