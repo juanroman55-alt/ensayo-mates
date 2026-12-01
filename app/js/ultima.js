@@ -110,52 +110,46 @@ export function runUltima(env, opts = {}) {
   /* ---------- la regla: tocar cada última cifra del 0 al 9 ---------- */
   function ruleScreen(st) {
     const { k } = st;
-    const marked = new Set(); // cifras que se ven marcadas ahora
-    const tapped = new Set(); // cifras distintas probadas en total (con 4 aparece la regla)
-    let last = null; // la última tocada: lleva un color especial
+    let seq = []; // cifras tocadas, en orden: forman un número
+    const lastSeen = new Set(); // últimas cifras distintas probadas (con 4 aparece la regla)
     const intro = t('ruleUIntro', k);
     const card = frame(
       `<p class="q" id="instr">${intro}</p>
        <div class="digitpad">${Array.from({ length: 10 }, (_, d) => `<button data-act="dig" data-d="${d}" aria-label="${t('digitAria', d)}">${d}</button>`).join('')}</div>
+       <div id="seq" class="seq" aria-live="polite"></div>
        <div id="fb" aria-live="polite"></div>`,
       plain(intro),
     );
     const fb = card.querySelector('#fb');
-    const rule = () => (tapped.size >= 4
+    const rule = () => (lastSeen.size >= 4
       ? `<div class="rule">${t('ruleUBox', k)}</div><div class="row"><button class="primary" data-act="next">${t('understood')}</button></div>` : '');
 
     function paint() {
+      const lastD = seq[seq.length - 1];
       card.querySelectorAll('[data-act="dig"]').forEach((el) => {
         const d = +el.dataset.d;
-        el.classList.toggle('good', marked.has(d) && leftover(d, k) === 0);
-        el.classList.toggle('no', marked.has(d) && leftover(d, k) !== 0);
-        el.classList.toggle('last', d === last);
-        el.setAttribute('aria-pressed', d === last);
+        el.classList.toggle('sel', seq.includes(d) && d !== lastD);
+        el.classList.toggle('last', d === lastD);
       });
+      // El número formado, con la última cifra en dorado.
+      card.querySelector('#seq').innerHTML = seq.length
+        ? `<div class="big digits" role="img" aria-label="${seq.join('')}">${seq.map((d, j) => `<span class="${j === seq.length - 1 ? 'cur' : ''}">${d}</span>`).join('')}</div>` : '';
     }
 
     state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'dig') {
         const d = +b.dataset.d;
-        if (d === last) {
-          // Tocar otra vez la última la deja sin resalte, para probar otra cifra.
-          marked.delete(d);
-          last = null;
-          paint();
-          fb.innerHTML = rule();
-          spoken = intro;
-          return;
-        }
-        const r = leftover(d, k);
-        last = d;
-        marked.add(d);
-        tapped.add(d);
+        // Tocar una cifra que ya está marcada reinicia el número (empieza uno nuevo con esa cifra).
+        if (seq.includes(d)) seq = [];
+        seq.push(d);
+        lastSeen.add(d);
         paint();
+        const r = leftover(d, k);
         if (r === 0) audio.chord(); else audio.note(d);
         const msg = r === 0 ? t('digitOk', d, k) : t('digitNo', d, k, r);
         fb.innerHTML = `<div class="fb ${r === 0 ? 'ok' : 'hint'}">${msg}${rule()}</div>`;
-        spoken = plain(msg) + (tapped.size >= 4 ? ` ${plain(t('ruleUBox', k))}` : '');
+        spoken = `${seq.join('')}. ${plain(msg)}${lastSeen.size >= 4 ? ` ${plain(t('ruleUBox', k))}` : ''}`;
       } else if (a === 'next') {
         advance();
       }
