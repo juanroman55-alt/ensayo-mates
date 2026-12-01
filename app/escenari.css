@@ -484,3 +484,7 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .fileta.solta.gran{max-width:none;margin:0 auto;padding:6px}
 .fileta.solta.gran svg{width:30px;height:50px}
 .primers-llista{text-align:center;font-weight:800;line-height:1.8;color:var(--focus)}
+.files-p{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:10px 6px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--vora)}
+.fileta.mini{gap:0;padding:2px 3px;border-radius:7px}
+.fileta.mini svg{width:12px;height:20px}
+.fileta.mini.sobra{outline-width:2px}

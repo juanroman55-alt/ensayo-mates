@@ -60,6 +60,7 @@ export function runPrimers(env) {
   /* =================== un número: ¿primo o compuesto? =================== */
   function primeItem({ n, frame, last = false, nextLabel = null, onDone }) {
     const tested = new Map(); // primo → lo divide
+    let lastP = 0; // el último primo probado: sus filas de bailarinas se ven
     let hint = 0;
     let almost = false;
     let missed = false;
@@ -68,7 +69,7 @@ export function runPrimers(env) {
     const p0 = smallestFactor(n);
     const root = paint(frame(`<h1>${t('pr3Title', n)}</h1><p class="text">${t('prItemInstr')}</p>
       <div class="numero" role="img" aria-label="${n}">${String(n).split('').map((d) => `<span>${d}</span>`).join('')}</div>
-      <div id="tests"></div><div id="log" aria-live="polite"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`),
+      <div id="tests"></div><div id="rows"></div><div id="log" aria-live="polite"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`),
     `${t('pr3Title', n)} ${t('prItemInstr')}`);
     const $ = (q) => root.querySelector(q);
     const okText = () => (prime ? t('prOkPrime', n) : t('prOkComp', n, p0, n / p0));
@@ -84,6 +85,13 @@ export function runPrimers(env) {
         const glow = hint >= 2 && !answered && !prime && p === p0 && r === undefined;
         return `<button type="button" class="${r === true ? 'divideix' : r === false ? 'nodiv' : ''} ${glow ? 'glow' : ''}" data-act="test" data-p="${p}" ${answered ? 'disabled' : ''}>${p}</button>`;
       }).join('')}</div>`;
+      // Las n bailarinas en filas de p: cada fila es un grupito; las que sobran, aparte en dorado.
+      if (lastP) {
+        const { rows, left } = rowsOf(n, lastP);
+        const color = n % lastP === 0 ? 'var(--be)' : BLUE;
+        const fila = (m, extra = '') => `<div class="fileta mini ${extra}">${Array.from({ length: m }, () => dancerSvg(extra ? GOLD : color)).join('')}</div>`;
+        $('#rows').innerHTML = `<div class="files-p" role="img" aria-label="${testLine(lastP)}">${Array.from({ length: rows }, () => fila(lastP)).join('')}${left ? fila(left, 'sobra') : ''}</div>`;
+      } else $('#rows').innerHTML = '';
       $('#log').innerHTML = tested.size ? `<ul class="proves">${[...tested.keys()].map((p) => `<li class="${n % p === 0 ? 'si' : 'no'}">${testLine(p)}</li>`).join('')}</ul>` : '';
       $('#fb').innerHTML = hint && !answered ? pista(hint, t('prHintNames'), hintText(), almost).html : '';
       $('#ctrl').innerHTML = answered
@@ -98,6 +106,7 @@ export function runPrimers(env) {
       if (a === 'test' && !answered) {
         const p = +b.dataset.p;
         tested.set(p, n % p === 0);
+        lastP = p;
         audio.note(n % p === 0 ? 7 : 1, 0.3);
         render();
         announce(testLine(p));
