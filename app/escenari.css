@@ -178,3 +178,29 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .numero.seq{font-size:3em;min-height:1.2em}
 .numero.seq>*{color:var(--be)}
 .numero.seq>*:last-child{background:rgba(242,181,68,.16);box-shadow:0 0 0 3px var(--or);color:var(--focus)}
+
+/* ---------- la coreografía: elenco, tarjetas de grupo y el porqué ---------- */
+.elenc{display:flex;justify-content:center;align-items:flex-end;gap:14px}
+.elenc figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.elenc svg{width:44px;height:74px;display:block}
+.elenc figcaption{font-size:1.05em;font-weight:700}
+.grupbtns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:8px 2px;
+  border-radius:18px;border:1px solid var(--vora);background:var(--panell);line-height:1.1}
+.gb b{font-size:1.5em}
+.gb small{font-size:.68em;color:var(--apagat)}
+.gb .punt{width:10px;height:10px;border-radius:50%;margin-bottom:2px}
+.gb.on{background:var(--or);border-color:var(--or);color:#22142f;box-shadow:0 0 0 3px var(--text)}
+.gb.on small{color:#22142f}
+.gb.si{background:var(--be-suau);border-color:var(--be);color:var(--be)}
+.gb.no{opacity:.45}
+.gb[disabled]{cursor:default}
+.perque{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.perque li{display:flex;gap:10px;align-items:baseline;font-size:.9em;line-height:1.45;color:var(--suau)}
+.perque li b.k{min-width:1.8em;font-size:1.1em;color:var(--text)}
+.perque li .marca{font-weight:700;min-width:1em}
+.perque li.si .marca{color:var(--be)}
+.perque li.no{opacity:.75}
+.botons-taula{display:flex;gap:10px}
+.botons-taula>*{flex:1}
+.botons-taula .boto{white-space:nowrap;font-size:.9em;padding:0 6px}

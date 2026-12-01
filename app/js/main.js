@@ -113,8 +113,8 @@ async function startAcentos(mode) {
 
 function startCoreo() {
   leave();
-  homeBtn.hidden = false;
-  active = runCoreo({ app, settings, restart: () => startCoreo() });
+  homeBtn.hidden = true; // el tema trae su propia barra con el botón de volver
+  active = runCoreo({ app, settings, home });
 }
 
 function startMapa() {
