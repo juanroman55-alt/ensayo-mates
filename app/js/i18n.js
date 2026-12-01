@@ -9,6 +9,13 @@ const NUM = {
 const yn = (b, y, n) => (b ? y : n);
 
 // Últimas cifras que hacen divisible un número entre 2, 5 y 10.
+// Por qué 10 bailarinas nunca dejan sobrantes: se reparten justas en parejas, en 2 grupos de 5 o en 1 grupo de 10.
+const WHY = {
+  ca: { 2: 'en parelles, sense que en sobri cap', 5: 'en 2 grups de 5, sense que en sobri cap', 10: 'en 1 grup de 10, sense que en sobri cap' },
+  es: { 2: 'en parejas, sin que sobre ninguna', 5: 'en 2 grupos de 5, sin que sobre ninguna', 10: 'en 1 grupo de 10, sin que sobre ninguna' },
+};
+const why = (l, k) => WHY[l][k] || WHY[l][2];
+
 const LAST = {
   ca: { 2: '0, 2, 4, 6 o 8', 5: '0 o 5', 10: '0' },
   es: { 2: '0, 2, 4, 6 u 8', 5: '0 o 5', 10: '0' },
@@ -133,8 +140,8 @@ const DICT = {
     bridgeAgainU: "Torna a veure la introducció de l'última xifra",
     tensAria: (tens) => `${tens} files de 10 ballarines`,
     audIntro: (n, k, tens, u) => `Hi ha <b>${n}</b> ballarines: ${tens} ${yn(tens > 1, 'files', 'fila')} de 10 ja fetes, repartides en grups de ${k}, i <b>${u}</b> de soltes. Fes grups de <b>${k}</b> amb les soltes: toca'n una al camerino.`,
-    audEndZero: (k, u) => `No en sobra cap! <b>Les files de 10 sempre es reparteixen en grups de ${k}</b> sense deixar ningú, així que només importen les ${u} soltes: la <b>darrera xifra</b>.`,
-    audEndLeft: (k, u, r) => `${yn(r > 1, 'Sobren', 'Sobra')} <b>${r}</b>! <b>Les files de 10 sempre es reparteixen en grups de ${k}</b> sense deixar ningú, així que només importen les ${u} soltes: la <b>darrera xifra</b>.`,
+    audEndZero: (k, u) => `No en sobra cap! Mira les files de 10: ja estaven en grups de ${k} i no sobrava ningú. Només les ${u} soltes podien sobrar, per això només mires la <b>darrera xifra</b>.`,
+    audEndLeft: (k, u, r) => `${yn(r > 1, 'Sobren', 'Sobra')} <b>${r}</b>! Mira les files de 10: ja estaven en grups de ${k} i no sobrava ningú. Només les ${u} soltes podien sobrar, per això només mires la <b>darrera xifra</b>.`,
     ruleUIntro: (k) => `Només cal mirar la <b>darrera xifra</b>. Toca cada xifra del 0 al 9 i mira si un número que acaba així es pot repartir en grups de <b>${k}</b>.`,
     digitAria: (d) => `Acaba en ${d}`,
     otherNumber: 'Un altre número',
@@ -142,9 +149,9 @@ const DICT = {
     digitNo: (d, k, r) => `Acaba en <b>${d}</b>: ${yn(r > 1, 'sobren', 'sobra')} <b>${r}</b>. <b>No</b> és divisible per ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>darrera xifra</b>. Si és <b>${LAST.ca[k] || LAST.ca[2]}</b>, el número és divisible per ${k}.`,
     groupsAria: (full, k, r) => `${full} grups de ${k} i ${r} fora dels grups`,
-    hintU1: (k) => `<strong>Pista 1 · recorda</strong> Només importa la <b>darrera xifra</b> (la daurada). Les files de 10 sempre es reparteixen en grups de ${k}: només les ballarines soltes poden sobrar.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La darrera xifra és <b>${d}</b>: ${d === 0 ? 'no hi ha cap ballarina solta' : `són ${d} ballarines soltes`}. Aquí les tens en grups de ${k}. Quantes queden fora d'un grup?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · gairebé</strong> Amb ${d} ballarines en grups de ${k}: ${r === 0 ? 'no en sobra cap' : `${yn(r > 1, 'en sobren', 'en sobra')} <b>${r}</b>`}. <b>Si no en sobra cap, sí que és divisible. Si en sobra alguna, no.</b> Ara decideix tu.`,
+    hintU1: (d, k) => `<strong>Pista 1 · recorda</strong> Només has de mirar la darrera xifra, la daurada: el <b>${d}</b>.<br>Per què? Perquè 10 ballarines sempre es poden posar ${why('ca', k)}. Per això les altres xifres no importen: només importa el que queda a la dreta.`,
+    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> ${d === 0 ? "La darrera xifra és <b>0</b>: no hi ha cap ballarina solta." : `Tens <b>${d}</b> ballarines soltes (la darrera xifra).`}<br>Posa-les en grups de ${k}. Les que queden amb la ratlla discontínua no tenen grup. Quantes són?`,
+    hintU3: (d, k, r) => `<strong>Pista 3 · gairebé</strong> ${r === 0 ? 'No en sobra cap.' : `${yn(r > 1, 'En sobren', 'En sobra')} <b>${r}</b>.`}<br>Si no en sobra cap, el número <b>sí</b> és divisible per ${k}. Si en sobra alguna, <b>no</b> ho és.<br>Ara decideix tu.`,
     explU: (n, d, k, r) => (r === 0
       ? `La darrera xifra és ${d}: no en sobra cap. <b>${n}</b> sí que és divisible per ${k}.`
       : `La darrera xifra és ${d}: ${yn(r > 1, 'sobren', 'sobra')} ${r}. <b>${n}</b> no és divisible per ${k}.`),
@@ -268,8 +275,8 @@ const DICT = {
     bridgeAgainU: 'Ver otra vez la introducción de la última cifra',
     tensAria: (tens) => `${tens} filas de 10 bailarinas`,
     audIntro: (n, k, tens, u) => `Hay <b>${n}</b> bailarinas: ${tens} ${yn(tens > 1, 'filas', 'fila')} de 10 ya hechas, repartidas en grupos de ${k}, y <b>${u}</b> sueltas. Haz grupos de <b>${k}</b> con las sueltas: toca una en el camerino.`,
-    audEndZero: (k, u) => `¡No sobra ninguna! <b>Las filas de 10 siempre se reparten en grupos de ${k}</b> sin dejar a nadie, así que solo importan las ${u} sueltas: la <b>última cifra</b>.`,
-    audEndLeft: (k, u, r) => `¡${yn(r > 1, 'Sobran', 'Sobra')} <b>${r}</b>! <b>Las filas de 10 siempre se reparten en grupos de ${k}</b> sin dejar a nadie, así que solo importan las ${u} sueltas: la <b>última cifra</b>.`,
+    audEndZero: (k, u) => `¡No sobra ninguna! Mira las filas de 10: ya estaban en grupos de ${k} y no sobraba nadie. Solo las ${u} sueltas podían sobrar, por eso solo miras la <b>última cifra</b>.`,
+    audEndLeft: (k, u, r) => `¡${yn(r > 1, 'Sobran', 'Sobra')} <b>${r}</b>! Mira las filas de 10: ya estaban en grupos de ${k} y no sobraba nadie. Solo las ${u} sueltas podían sobrar, por eso solo miras la <b>última cifra</b>.`,
     ruleUIntro: (k) => `Solo hay que mirar la <b>última cifra</b>. Toca cada cifra del 0 al 9 y mira si un número que termina así se puede repartir en grupos de <b>${k}</b>.`,
     digitAria: (d) => `Termina en ${d}`,
     otherNumber: 'Otro número',
@@ -277,9 +284,9 @@ const DICT = {
     digitNo: (d, k, r) => `Termina en <b>${d}</b>: ${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>. <b>No</b> es divisible entre ${k}.`,
     ruleUBox: (k) => `Regla del ${k}: mira la <b>última cifra</b>. Si es <b>${LAST.es[k] || LAST.es[2]}</b>, el número es divisible entre ${k}.`,
     groupsAria: (full, k, r) => `${full} grupos de ${k} y ${r} fuera de los grupos`,
-    hintU1: (k) => `<strong>Pista 1 · recuerda</strong> Solo importa la <b>última cifra</b> (la dorada). Las filas de 10 siempre se reparten en grupos de ${k}: solo las bailarinas sueltas pueden sobrar.`,
-    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> La última cifra es <b>${d}</b>: ${d === 0 ? 'no hay ninguna bailarina suelta' : `son ${d} bailarinas sueltas`}. Aquí las tienes en grupos de ${k}. ¿Cuántas quedan fuera de un grupo?`,
-    hintU3: (d, k, r) => `<strong>Pista 3 · casi</strong> Con ${d} bailarinas en grupos de ${k}: ${r === 0 ? 'no sobra ninguna' : `${yn(r > 1, 'sobran', 'sobra')} <b>${r}</b>`}. <b>Si no sobra ninguna, sí es divisible. Si sobra alguna, no.</b> Ahora decide tú.`,
+    hintU1: (d, k) => `<strong>Pista 1 · recuerda</strong> Solo tienes que mirar la última cifra, la dorada: el <b>${d}</b>.<br>¿Por qué? Porque 10 bailarinas siempre se pueden poner ${why('es', k)}. Por eso las otras cifras no importan: solo importa lo que queda a la derecha.`,
+    hintU2: (d, k) => `<strong>Pista 2 · mira</strong> ${d === 0 ? 'La última cifra es <b>0</b>: no hay ninguna bailarina suelta.' : `Tienes <b>${d}</b> bailarinas sueltas (la última cifra).`}<br>Ponlas en grupos de ${k}. Las que quedan con la raya discontinua no tienen grupo. ¿Cuántas son?`,
+    hintU3: (d, k, r) => `<strong>Pista 3 · casi</strong> ${r === 0 ? 'No sobra ninguna.' : `${yn(r > 1, 'Sobran', 'Sobra')} <b>${r}</b>.`}<br>Si no sobra ninguna, el número <b>sí</b> es divisible entre ${k}. Si sobra alguna, <b>no</b> lo es.<br>Ahora decide tú.`,
     explU: (n, d, k, r) => (r === 0
       ? `La última cifra es ${d}: no sobra ninguna. <b>${n}</b> sí es divisible entre ${k}.`
       : `La última cifra es ${d}: ${yn(r > 1, 'sobran', 'sobra')} ${r}. <b>${n}</b> no es divisible entre ${k}.`),

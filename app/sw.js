@@ -1,5 +1,5 @@
 // Service worker: la app funciona sin conexión. Sube VERSION (y APP_VERSION en js/version.js) cada vez que cambies un archivo.
-const VERSION = 'ensayo-v29';
+const VERSION = 'ensayo-v30';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/main.js', './js/circulo.js', './js/circulo-logic.js', './js/ultima.js', './js/ultima-logic.js', './js/circle.js',

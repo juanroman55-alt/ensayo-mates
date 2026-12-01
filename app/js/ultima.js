@@ -193,7 +193,7 @@ export function runUltima(env, opts = {}) {
     );
     const $ = (s) => card.querySelector(s);
 
-    const hintHtml = (level) => (level === 1 ? t('hintU1', k) : level === 2 ? t('hintU2', d, k) + groupsHtml(d, k) : t('hintU3', d, k, r) + groupsHtml(d, k));
+    const hintHtml = (level) => (level === 1 ? t('hintU1', d, k) : level === 2 ? t('hintU2', d, k) + groupsHtml(d, k) : t('hintU3', d, k, r) + groupsHtml(d, k));
 
     function render() {
       $('#instr').innerHTML = answered ? t('result', n, divisible, k) : t('instrAsk', n, k, true);
