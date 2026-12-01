@@ -59,7 +59,6 @@ export function runCirculo(k, env, opts = {}) {
     app.innerHTML = `<div class="bar"><span>${t('progress', i + 1, steps.length)}</span><div class="prog"><i style="width:${pct}%"></i></div>
       <button class="say" data-act="read" aria-label="${t('listen')}">${SPK}</button></div><div class="card">${inner}</div>`;
     window.scrollTo(0, 0);
-    if (settings.read) setTimeout(() => !state.dead && speak(spoken), 300);
     return app.querySelector('.card');
   }
 
@@ -68,6 +67,8 @@ export function runCirculo(k, env, opts = {}) {
     const st = steps[i];
     if (!st) return finish();
     ({ bridge: bridgeScreen, q: questionScreen, rule: ruleScreen })[st.kind](st);
+    // Lectura automática en el mismo toque que abre la pantalla: Safari no deja arrancar la voz un rato después.
+    if (settings.read && spoken) speak(spoken);
   }
 
   function advance() { i += 1; show(); }
