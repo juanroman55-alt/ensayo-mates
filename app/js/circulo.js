@@ -307,20 +307,32 @@ export function runCirculo(k, env, opts = {}) {
     let phase = 0;
     let busy = false;
     let circle = null;
+    let tableOpen = false;
+    // Apoyo para comprobar el resultado: la tabla completa, sin marcar ningún número. Al terminar se enseña ya marcada.
+    const drawTable = () => {
+      $('#tblbtn').innerHTML = phase < 2
+        ? `<div class="row"><button class="soft" data-act="table" aria-expanded="${tableOpen}">${t('tableBtn', k, tableOpen)}</button></div>` : '';
+      $('#tbl').innerHTML = phase < 2 && tableOpen ? tableStrip(k, 9 * ds.length) : '';
+    };
 
     const card = frame(
       `<p class="q" id="instr">${t('ruleIntro', n)}</p>
        <div class="big digits" role="img" aria-label="${n}">${ds.map((d) => `<span>${d}</span>`).join('')}</div>
        <div id="sumline" class="sumline"></div><div id="stage"></div><div class="count" id="count" aria-live="polite"></div>
-       <div id="controls"><div class="row"><button class="primary" data-act="sum">${t('sumBtn')}</button></div></div><div id="fb"></div>`,
+       <div id="controls"><div class="row"><button class="primary" data-act="sum">${t('sumBtn')}</button></div></div>
+       <div id="tblbtn"></div><div id="tbl"></div><div id="fb"></div>`,
       t('ruleSpoken', n),
     );
     const $ = (s) => card.querySelector(s);
+    drawTable();
 
     state.onClick = async (b) => {
       const a = b.dataset.act;
       if (busy) return;
-      if (a === 'sum' && phase === 0) {
+      if (a === 'table') {
+        tableOpen = !tableOpen;
+        drawTable();
+      } else if (a === 'sum' && phase === 0) {
         phase = 1;
         $('#sumline').innerHTML = `${ds.join(' + ')} = <b>${sum}</b>`;
         $('#controls').innerHTML = `<div class="row"><button class="primary" data-act="dance">${t('danceSum', sum)}</button></div>`;
@@ -330,6 +342,7 @@ export function runCirculo(k, env, opts = {}) {
         phase = 2;
         busy = true;
         $('#controls').innerHTML = '';
+        drawTable();
         await circle.hop(sum, { delay: 110, onStep: (s) => { $('#count').textContent = t('count', s); } });
         busy = false;
         if (state.dead) return;

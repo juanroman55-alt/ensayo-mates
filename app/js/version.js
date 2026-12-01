@@ -1,2 +1,2 @@
 // Debe coincidir con VERSION en sw.js (lo comprueba un test).
-export const APP_VERSION = 20;
+export const APP_VERSION = 21;
