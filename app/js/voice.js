@@ -71,7 +71,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       if (u.done) return;
       u.done = true;
       trace.ended = true;
-      if (next) setTimeout(next, 120);
+      if (next) setTimeout(() => { if (current === u) next(); }, 120); // si ya hay otra frase, este hilo queda anulado
     };
     u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
     u.onend = () => {
@@ -141,14 +141,16 @@ export function chunks(text, max = 80) {
 
 function speakChunks(list, lang, rate) {
   const [first, ...rest] = list;
-  const next = rest.length ? () => { if (current && !current.ours) speakChunks(rest, lang, rate); } : null;
+  const next = rest.length ? () => speakChunks(rest, lang, rate) : null;
   speak(first, lang, rate, { next });
 }
 
 export function say(text, lang = getLang(), rate = defaultRate) {
   if (!hasTTS || !text) return;
   try {
-    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    // Solo hay algo que cancelar si una frase nuestra sigue sonando. El indicador `speaking` de Safari a veces
+    // queda en true con la frase ya terminada, y cancelar en vano estropea la siguiente.
+    const busy = (speechSynthesis.speaking || speechSynthesis.pending) && !!current && !current.done && !current.ours;
     const wait = notBefore - Date.now();
     if (wait > 0) {
       if (current) current.ours = true; // lo anterior queda anulado; aún no suena nada que cancelar
@@ -157,7 +159,8 @@ export function say(text, lang = getLang(), rate = defaultRate) {
     } else if (busy) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
-      setTimeout(() => speakChunks(chunks(text), lang, rate), 400);
+      const mine = current = { ours: false };
+      setTimeout(() => { if (current === mine) speakChunks(chunks(text), lang, rate); }, 900);
     } else {
       speakChunks(chunks(text), lang, rate);
     }
