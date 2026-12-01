@@ -4,8 +4,8 @@
 //   La tiara (poner la tilde en la vocal correcta o dejarla en el joyero)
 // Solo se usan palabras del idioma activo: castellano y catalán no se mezclan. Todo texto sale de i18n.js.
 import * as audio from './audio.js';
-import { say, stop, plain } from './voice.js';
-import { pickWords, pickLearn, stressVariant, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
+import { say, sayParts, hasTTS, stop, plain } from './voice.js';
+import { pickWords, pickLearn, exaggerate, vowelSlots, isAccentSpot, ACCENTED } from './acentos-logic.js';
 import { store, recordResult, dueWords } from './store.js';
 import { t, getLang } from './i18n.js';
 
@@ -28,9 +28,9 @@ export async function loadWords() {
 const markWord = (w) => esc(w.word).replace(new RegExp(`(${ACCENTED.source})`), '<em>$1</em>');
 
 /** Sílabas como botones de colores alternos. opts: on (índice resaltado), counts, dim (índices), glow, disabled. */
-function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, action = 'syl' } = {}) {
+function sylRow(w, { on = -1, counts = false, dim = [], glow = -1, disabled = false, lit = -1, big = -1, bars = false, action = 'syl' } = {}) {
   return `<div class="syl" role="group">${w.syl.map((s, i) => `<button class="${i === on ? 'on' : ''} ${dim.includes(i) ? 'dim' : ''} ${i === glow ? 'glow' : ''} ${i === lit ? 'lit' : ''} ${i === lit && i === big ? 'strong' : ''}"
-    data-act="${action}" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small></button>`).join('')}</div>`;
+    data-act="${action}" data-i="${i}" ${disabled ? 'disabled' : ''}>${esc(s)}<small>${counts ? w.n - i : t('count', i + 1)}</small>${bars ? `<span class="barwrap" aria-hidden="true"><i class="bar2 ${i === w.t ? 'tall' : ''}"></i></span>` : ''}</button>`).join('')}</div>`;
 }
 
 /**
@@ -102,39 +102,53 @@ export function runAcentos(mode, env, list) {
   function advance() { i += 1; show(); }
   function back() { if (i <= 0) return; stop(); i -= 1; show(); }
 
-  const hearRow = (w, withPulse) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button>${withPulse ? `<button class="soft" data-act="pulse">${t('acPulseBtn')}</button>` : ''}</div>`;
+  const hearRow = (withExag) => `<div class="row"><button class="say" data-act="word">${SPK} ${t('acWordBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button>${withExag ? `<button class="primary" data-act="exag">${SPK} ${t('acExagBtn')}</button>` : ''}</div>`;
+  /**
+   * El golpe fuerte exagerado: cada sílaba suelta (la fuerte, más alta, larga y fuerte) y al final la palabra normal.
+   * onPart(k) avisa de la sílaba que suena (k = -1 cuando suena la palabra entera); onDone() al terminar.
+   */
+  function playDemo(w, { onPart, onDone }) {
+    if (!hasTTS) { // sin voz del sistema: pulsos, con el fuerte más grave
+      const gap = 0.8;
+      audio.beats(w.n, { strong: w.t, gap });
+      let k = 0;
+      const tick = () => {
+        if (state.dead) return;
+        if (k < w.n) { onPart(k); k += 1; setTimeout(tick, reduced() ? 0 : gap * 1000); } else { onPart(-1); onDone(); }
+      };
+      tick();
+      return;
+    }
+    const parts = [...exaggerate(w), { text: w.word, pitch: 1, volume: 1 }];
+    sayParts(parts, lang, { onPart: (k) => onPart(k < w.n ? k : -1), onDone });
+  }
 
   /* ---------- Aprender cómo suena el golpe fuerte (de lo concreto a la regla) ---------- */
   function learnScreen(st) {
     const { w } = st;
-    let heard = false;
+    let heard = false; // terminó la demostración
+    let shown = false; // ya empezó: las barras se ven y no se quitan
     let busy = false;
     const where = t('acLearnWhere')[w.p];
     const card = frame(`<p class="q" id="instr">${t('acLearnQ')}</p><div id="sylbox"></div>
       <div class="row"><button class="primary" data-act="demo">${SPK} ${t('acLearnBtn')}</button><button class="soft" data-act="slow">${t('acSlowBtn')}</button></div><div id="fb"></div>`, t('acLearnQ'));
     const $ = (sel) => card.querySelector(sel);
     function render(lit = -1) {
-      $('#sylbox').innerHTML = sylRow(w, { on: heard ? w.t : -1, lit, big: w.t, disabled: true });
+      $('#sylbox').innerHTML = sylRow(w, { on: heard ? w.t : -1, lit, big: w.t, bars: shown, disabled: true });
       $('#fb').innerHTML = heard ? `<div class="fb ok">${t('acLearnSays', esc(w.syl[w.t]), where)}<div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>` : '';
     }
     render();
 
-    state.onClick = async (b) => {
+    state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'slow') return speakSlow(w.word);
       if (a === 'demo') {
         if (busy) return undefined;
         busy = true;
-        speak(w.word); // dentro del toque, para que Safari la deje hablar
-        await sleep(reduced() ? 0 : 1600);
-        if (state.dead) return undefined;
-        const gap = 0.8;
-        audio.beats(w.n, { strong: w.t, gap }); // aquí el fuerte sí suena distinto, y se agranda
-        for (let k = 0; k < w.n; k++) { render(k); await sleep(reduced() ? 0 : gap * 1000); if (state.dead) return undefined; }
-        heard = true;
-        render();
-        spoken = plain($('#fb').textContent);
-        busy = false;
+        playDemo(w, {
+          onPart: (k) => { shown = true; if (!state.dead) render(k); },
+          onDone: () => { busy = false; heard = true; if (!state.dead) { render(); spoken = plain($('#fb').textContent); } },
+        });
       } else if (a === 'next') {
         advance();
       }
@@ -148,49 +162,47 @@ export function runAcentos(mode, env, list) {
     let hint = 0;
     let answered = false;
     let busy = false;
-    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p>${hearRow(w, true)}<p class="mini" id="pulseinfo"></p><div id="sylbox"></div><div id="varbox"></div><div id="fb"></div>`, t('cpStrongQ'));
+    let heard = false; // ¿ya ha oído la versión exagerada? Entonces se enseñan las barras
+    const card = frame(`<p class="q" id="instr">${t('cpStrongQ')}</p><div id="hear"></div><div id="sylbox"></div><div id="fb"></div>`, t('cpStrongQ'));
     const $ = (s) => card.querySelector(s);
-    // Con 2 sílabas descartar una sería regalar la respuesta: se salta ese peldaño.
-    const level = () => (hint === 3 && w.n === 2 ? 4 : hint);
-    const wrongOnes = () => w.syl.map((_, k) => k).filter((k) => k !== w.t);
+    const pos = t('posNames');
 
     function render(lit = -1) {
-      const lv = level();
-      $('#pulseinfo').textContent = lv >= 2 ? t('cpPulse1') : t('cpPulse0');
-      const dim = lv === 3 ? [wrongOnes()[0]] : [];
-      $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, dim, glow: lv >= 4 && !answered ? w.t : -1, lit, big: lv >= 2 ? w.t : -1, disabled: answered });
-      // Desde el primer fallo: oír la palabra con el golpe movido a cada sílaba; solo una suena como la de verdad.
-      $('#varbox').innerHTML = hint >= 1 && !answered
-        ? `<p class="mini">${t('acVarHead')}</p><div class="varrow">${w.syl.map((sy, k) => `<button class="soft" data-act="var" data-i="${k}">${SPK} ${t('acVarBtn', esc(sy))}</button>`).join('')}</div>` : '';
-      const syl = w.syl[w.t];
-      const h = [null, t('cpHint1'), t('cpHint2'), t('cpHint3', w.syl[wrongOnes()[0]]), t('cpHint4', syl)][lv];
+      const bars = answered || (hint >= 2 && heard);
+      $('#hear').innerHTML = hearRow(hint >= 2 && !answered);
+      $('#sylbox').innerHTML = sylRow(w, { on: answered ? w.t : -1, glow: hint >= 4 && !answered ? w.t : -1, lit, big: w.t, bars: bars || lit >= 0, disabled: answered });
+      // Pista 3: sin oído. Con tilde, se mira cómo se escribe; sin tilde, se deduce del final de la palabra.
+      const h3 = w.has
+        ? t('cpHint3Word', markWord(w))
+        : t('cpHint3Rule', t('accDefault'), t('accEnds', esc(w.end)), pos[w.p]);
+      const h = [null, t('cpHint1'), t('cpHint2'), h3, t('cpHint4', w.syl[w.t])][hint];
       $('#fb').innerHTML = answered
         ? `<div class="fb ok"><b>${t('good')}</b> <span class="wordbig">${markWord(w)}</span><div class="row"><button class="primary" data-act="next">${t('next')}</button></div></div>`
-        : h ? `<div class="fb hint">${hint ? t('almost') : ''}${h}</div>` : '';
+        : h ? `<div class="fb hint">${t('almost')}${h}</div>` : '';
     }
     render();
 
-    state.onClick = async (b) => {
+    const demo = () => {
+      if (busy) return;
+      busy = true;
+      playDemo(w, {
+        onPart: (k) => { heard = true; if (!state.dead) render(k); }, // las barras se quedan hasta el final
+        onDone: () => { busy = false; if (!state.dead) render(); },
+      });
+    };
+
+    state.onClick = (b) => {
       const a = b.dataset.act;
       if (a === 'word') return speak(w.word);
       if (a === 'slow') return speakSlow(w.word);
-      if (a === 'var') return speak(stressVariant(w, +b.dataset.i));
-      if (a === 'pulse') {
-        if (busy) return undefined;
-        busy = true;
-        const gap = 0.75;
-        // Hasta la pista 2 todos los pulsos son iguales (marcar el fuerte sería dar la respuesta).
-        audio.beats(w.n, { gap, strong: level() >= 2 ? w.t : -1 });
-        for (let k = 0; k < w.n; k++) { render(k); await sleep(reduced() ? 0 : gap * 1000); if (state.dead) return undefined; }
-        render();
-        busy = false;
-      } else if (a === 'syl' && !answered) {
+      if (a === 'exag') return demo();
+      if (a === 'syl' && !answered) {
         const k = +b.dataset.i;
         if (k === w.t) {
           answered = true;
-          audio.beats(w.n, { strong: w.t, gap: 0.6 }); // ahora sí: el cop fuerte suena
           render();
           spoken = plain($('#fb').textContent);
+          demo(); // se refuerza: la sílaba fuerte suena exagerada y su barra crece
         } else {
           stat(w).miss = true;
           hint = Math.min(4, hint + 1);

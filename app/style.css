@@ -186,6 +186,7 @@ h2:first-child{margin-top:0}
 .vow.right{background:var(--oksoft);box-shadow:0 0 0 3px var(--ok) inset;color:var(--ok)}
 
 .syl button.lit.strong{transform:scale(1.22);transition:transform .15s}
-.varrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 2px}
-.varrow button{display:inline-flex;align-items:center;gap:6px}
-.varrow svg{width:18px;height:18px}
+
+.barwrap{display:flex;align-items:flex-end;height:44px;margin-top:6px}
+.bar2{display:block;width:22px;height:10px;border-radius:5px;background:var(--line);transition:height .25s,background .25s}
+.bar2.tall{height:42px;background:var(--gold)}

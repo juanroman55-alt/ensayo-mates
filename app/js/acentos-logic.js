@@ -86,22 +86,22 @@ export function vowelSlots(w) {
 /** ¿Es esa vocal (sílaba si, letra ci) donde va la tilde de la palabra? */
 export const isAccentSpot = (w, si, ci) => w.has && w.accSyl === si && w.accChar === ci;
 
-const ACUTE = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' };
-
 /**
- * La palabra dicha con el golpe en la sílaba k (se escribe con tilde en esa sílaba, y la voz la lee con fuerza ahí).
- * Para la sílaba tónica de verdad devuelve la palabra tal cual: es la única que suena "natural".
+ * La palabra sílaba a sílaba con la fuerte EXAGERADA: más alta, más lenta y más fuerte; las demás, graves, rápidas y bajitas.
+ * La voz del sistema casi no marca la sílaba fuerte en una palabra suelta, así que aquí se marca a la fuerza.
  */
-export function stressVariant(w, k) {
-  if (k === w.t) return w.word;
-  return w.syl.map((s, si) => {
-    if (si !== k) return s;
-    const chars = [...s];
-    let idx = chars.findIndex((c) => /[aeo]/i.test(c)); // en un diptongo, la vocal fuerte
-    if (idx < 0) idx = chars.map((c, i) => (/[iu]/i.test(c) ? i : -1)).filter((i) => i >= 0).pop();
-    if (idx >= 0) chars[idx] = ACUTE[chars[idx].toLowerCase()] ?? chars[idx];
-    return chars.join('');
-  }).join('');
+export function exaggerate(w) {
+  return w.syl.map((s, i) => {
+    const strong = i === w.t;
+    return {
+      text: strong ? w.accented[i] : s, // la fuerte conserva su tilde para que la vocal suene bien
+      strong,
+      rate: strong ? 0.5 : 1.15,
+      pitch: strong ? 1.7 : 0.55,
+      volume: strong ? 1 : 0.35,
+      quick: true,
+    };
+  });
 }
 
 /** Una palabra de cada clase (aguda, llana, esdrújula), cortas, para enseñar cómo suena el golpe fuerte. */

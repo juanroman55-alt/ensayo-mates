@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseWord, validateWord, pickWords, strip, vowelSlots, isAccentSpot, stressVariant, pickLearn } from '../app/js/acentos-logic.js';
+import { parseWord, validateWord, pickWords, strip, vowelSlots, isAccentSpot, exaggerate, pickLearn } from '../app/js/acentos-logic.js';
 
 const data = JSON.parse(fs.readFileSync(new URL('../app/data/palabras.json', import.meta.url), 'utf8'));
 
@@ -98,28 +98,22 @@ test('los datos de data/ están en la lista de archivos sin conexión', async ()
   }
 });
 
-test('stressVariant mueve el golpe a cada sílaba y deja la palabra real tal cual', () => {
-  const ACC = /[áéíóúàèò]/g;
+test('exaggerate marca una sola sílaba fuerte: más alta, más lenta y más fuerte que las demás', () => {
   for (const lang of ['es', 'ca']) {
     for (const h of data[lang]) {
       const w = parseWord(h, lang);
-      for (let k = 0; k < w.n; k++) {
-        const v = stressVariant(w, k);
-        if (k === w.t) { assert.equal(v, w.word, `${lang} ${h}: la tónica real queda igual`); continue; }
-        assert.equal((v.match(ACC) || []).length, 1, `${lang} ${h} k=${k}: una sola tilde (${v})`);
-        assert.equal(strip(v), w.bare, `${lang} ${h} k=${k}: mismas letras`);
-        // la tilde cae en la sílaba k
-        const before = w.syl.slice(0, k).join('').length;
-        const idx = [...v].findIndex((c) => ACC.test(c) && !(ACC.lastIndex = 0));
-        assert.ok(idx >= before && idx < before + w.syl[k].length, `${lang} ${h} k=${k}: tilde fuera de su sílaba (${v})`);
+      const parts = exaggerate(w);
+      assert.equal(parts.length, w.n);
+      assert.equal(parts.filter((p) => p.strong).length, 1, `${lang} ${h}`);
+      const [s] = parts.filter((p) => p.strong);
+      assert.equal(parts.indexOf(s), w.t);
+      for (const p of parts.filter((x) => !x.strong)) {
+        assert.ok(s.pitch > p.pitch + 0.5 && s.rate < p.rate - 0.4 && s.volume > p.volume + 0.4, `${lang} ${h}: poco contraste`);
+        assert.equal(p.text, w.syl[parts.indexOf(p)]); // las débiles, sin tilde
       }
+      assert.equal(s.text, w.accented[w.t]); // la fuerte, con su tilde si la tiene
     }
   }
-  assert.equal(stressVariant(parseWord('mú-si-ca', 'es'), 1), 'musíca');
-  assert.equal(stressVariant(parseWord('mú-si-ca', 'es'), 2), 'musicá');
-  assert.equal(stressVariant(parseWord('can-tar', 'ca'), 0), 'cántar');
-  assert.equal(stressVariant(parseWord('cua-der-no', 'es'), 0), 'cuáderno'); // en el diptongo, la vocal fuerte
-  assert.equal(stressVariant(parseWord('pi-rue-ta', 'es'), 1), 'pirueta'); // la tónica real queda igual
 });
 
 test('pickLearn da una palabra corta de cada clase', () => {

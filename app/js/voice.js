@@ -48,14 +48,18 @@ function cancelOurs() {
 // Duración mínima creíble de una frase: si acaba antes, Safari la ha cortado por su cuenta.
 const minDuration = (text, rate) => Math.max(600, (text.length * 30) / rate);
 
-function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } = {}) {
+function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null, pitch = 1, volume = 1, quick = false, onStart = null } = {}) {
   try {
+    const base = { pitch, volume, quick, onStart };
+    const minDur = quick ? 80 : minDuration(text, rate); // una sílaba suelta dura poco: no es un corte
     load();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = `${lang}-ES`;
     const v = useVoice ? findVoice(lang) : null;
     if (v) u.voice = v;
     u.rate = rate;
+    u.pitch = pitch;
+    u.volume = volume;
     trace.voice = v ? v.name : '';
     trace.local = v ? v.localService : null;
     trace.started = false;
@@ -64,7 +68,7 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
 
     const retry = (opts) => {
       u.ours = true;
-      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...opts, attempt: attempt + 1, next }); }, 250);
+      setTimeout(() => { if (current === u) speak(text, lang, rate, { ...base, ...opts, attempt: attempt + 1, next }); }, 250);
     };
     // Trozo terminado de verdad: se pasa al siguiente (si lo hay).
     const finish = () => {
@@ -73,11 +77,11 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
       trace.ended = true;
       if (next) setTimeout(() => { if (current === u) next(); }, 120); // si ya hay otra frase, este hilo queda anulado
     };
-    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); } };
+    u.onstart = () => { if (current === u) { trace.started = true; u.t0 = Date.now(); if (onStart) onStart(); } };
     u.onend = () => {
       if (current !== u || u.ours) return;
       // ¿Acabó demasiado pronto? Safari a veces corta la frase: se repite una vez.
-      if (attempt < 2 && u.t0 && Date.now() - u.t0 < minDuration(text, rate)) return retry({ useVoice });
+      if (attempt < 2 && u.t0 && Date.now() - u.t0 < minDur) return retry({ useVoice });
       finish();
     };
     u.onerror = (e) => {
@@ -100,14 +104,14 @@ function speak(text, lang, rate, { useVoice = true, attempt = 0, next = null } =
         if (Date.now() - t1 > 1800 && attempt < 1 && !lastError) {
           clearInterval(timer);
           cancelOurs();
-          setTimeout(() => speak(text, lang, rate, { useVoice: false, attempt: attempt + 1, next }), 400);
+          setTimeout(() => speak(text, lang, rate, { ...base, useVoice: false, attempt: attempt + 1, next }), 400);
         }
         return undefined;
       }
       if (!talking) {
         // Empezó y ya no suena: ¿terminó de verdad o la cortaron?
         clearInterval(timer);
-        if (attempt < 2 && Date.now() - u.t0 < minDuration(text, rate)) retry({ useVoice });
+        if (attempt < 2 && Date.now() - u.t0 < minDur) retry({ useVoice });
         else finish();
       }
       return undefined;
@@ -145,8 +149,8 @@ function speakChunks(list, lang, rate) {
   speak(first, lang, rate, { next });
 }
 
-export function say(text, lang = getLang(), rate = defaultRate) {
-  if (!hasTTS || !text) return;
+/** Arranca una locución (`fn`) respetando la espera del primer toque y el respiro que Safari necesita tras cancelar. */
+function launch(fn) {
   try {
     // Solo hay algo que cancelar si una frase nuestra sigue sonando. El indicador `speaking` de Safari a veces
     // queda en true con la frase ya terminada, y cancelar en vano estropea la siguiente.
@@ -155,18 +159,42 @@ export function say(text, lang = getLang(), rate = defaultRate) {
     if (wait > 0) {
       if (current) current.ours = true; // lo anterior queda anulado; aún no suena nada que cancelar
       const mine = current = { ours: false };
-      setTimeout(() => { if (current === mine) speakChunks(chunks(text), lang, rate); }, wait);
+      setTimeout(() => { if (current === mine) fn(); }, wait);
     } else if (busy) {
       // En Safari, speak() justo después de cancel() se pierde: hay que dejar un respiro.
       cancelOurs();
       const mine = current = { ours: false };
-      setTimeout(() => { if (current === mine) speakChunks(chunks(text), lang, rate); }, 900);
+      setTimeout(() => { if (current === mine) fn(); }, 900);
     } else {
-      speakChunks(chunks(text), lang, rate);
+      fn();
     }
   } catch (e) {
     lastError = String(e && e.message ? e.message : e);
   }
+}
+
+export function say(text, lang = getLang(), rate = defaultRate) {
+  if (!hasTTS || !text) return;
+  launch(() => speakChunks(chunks(text), lang, rate));
+}
+
+/**
+ * Una locución en trozos, cada uno con su velocidad, tono y volumen (para exagerar la sílaba fuerte).
+ * parts: [{ text, rate?, pitch?, volume?, quick? }] · onPart(k) al empezar cada trozo · onDone() al terminar.
+ */
+export function sayParts(parts, lang = getLang(), { onPart = null, onDone = null } = {}) {
+  if (!hasTTS || !parts.length) return;
+  const run = (k) => {
+    const p = parts[k];
+    speak(p.text, lang, p.rate ?? defaultRate, {
+      pitch: p.pitch ?? 1,
+      volume: p.volume ?? 1,
+      quick: !!p.quick,
+      onStart: onPart ? () => onPart(k) : null,
+      next: k === parts.length - 1 ? onDone : () => run(k + 1),
+    });
+  };
+  launch(() => run(0));
 }
 
 export function stop() {
