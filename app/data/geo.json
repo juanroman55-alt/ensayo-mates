@@ -1080,7 +1080,36 @@
             "fisterra",
             "cadis",
             "tarifa"
-          ]
+          ],
+          "travessa": [
+            "biscaia",
+            "estaca",
+            "fisterra",
+            "cadis",
+            "tarifa"
+          ],
+          "via": {
+            "estaca>fisterra": [
+              [
+                48,
+                20
+              ]
+            ],
+            "fisterra>cadis": [
+              [
+                14,
+                120
+              ],
+              [
+                14,
+                200
+              ],
+              [
+                34,
+                256
+              ]
+            ]
+          }
         },
         {
           "id": "accmed",
@@ -1095,7 +1124,21 @@
             "alacant",
             "nau",
             "valencia"
-          ]
+          ],
+          "travessa": [
+            "valencia",
+            "nau",
+            "alacant",
+            "gata"
+          ],
+          "via": {
+            "alacant>gata": [
+              [
+                254,
+                230
+              ]
+            ]
+          }
         },
         {
           "id": "catalunya",
@@ -1117,7 +1160,25 @@
             "kroses",
             "salou",
             "sjordi"
-          ]
+          ],
+          "travessa": [
+            "kcreus",
+            "kroses",
+            "salou",
+            "sjordi"
+          ],
+          "via": {
+            "kroses>salou": [
+              [
+                338,
+                200
+              ],
+              [
+                262,
+                262
+              ]
+            ]
+          }
         }
       ],
       "els": {

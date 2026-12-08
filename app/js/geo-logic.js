@@ -234,3 +234,31 @@ export const PROFILES = {
 };
 export const profX = (P, k) => lerp(P.X, k);
 export const profY = (P, h) => 190 - (h / P.hmax) * 140;
+
+/* ---------- La travessia d'Oli capitana: rumbs entre caps i golfs ---------- */
+// Los mapas tienen la misma escala en x e y alrededor de 40° N, así que el ángulo en el mapa es el rumbo real.
+export const RUMBS = ['n', 'ne', 'e', 'se', 's', 'so', 'o', 'no'];
+/** Rumbo de a a b en grados (0 = norte, 90 = este), con coordenadas del mapa (y hacia abajo). */
+export function bearing([x1, y1], [x2, y2]) {
+  return ((Math.atan2(x2 - x1, -(y2 - y1)) * 180) / Math.PI + 360) % 360;
+}
+/** Los rumbos que se aceptan: el de su sector y, si cae a menos de `tol` grados de la frontera, también el vecino. */
+export function rumbsFor(deg, tol = 8) {
+  const i = Math.round(deg / 45) % 8;
+  const d = ((deg - i * 45 + 540) % 360) - 180;
+  const ok = [RUMBS[i]];
+  if (22.5 - Math.abs(d) < tol) ok.push(RUMBS[(i + (d > 0 ? 1 : 7)) % 8]);
+  return ok;
+}
+/** Los tramos de una travessia: [{from, to, ok: [rumbs], path: [[x,y]...]}] (path pasa por `via` para no cruzar tierra). */
+export function legsOf(M, mapName, stage) {
+  const at = (id) => M[mapName].accidents[id];
+  const out = [];
+  for (let i = 0; i < stage.travessa.length - 1; i += 1) {
+    const from = stage.travessa[i];
+    const to = stage.travessa[i + 1];
+    const via = (stage.via || {})[`${from}>${to}`] || [];
+    out.push({ from, to, ok: rumbsFor(bearing(at(from), at(to))), path: [at(from), ...via, at(to)] });
+  }
+  return out;
+}

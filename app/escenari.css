@@ -521,9 +521,10 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .mapa .serra.encesa{filter:drop-shadow(0 0 4px var(--c))}
 .mapa .costa{fill:none;stroke:var(--c);stroke-width:2;stroke-opacity:.4;stroke-linecap:round}
 .mapa .costa.encesa{stroke-width:5;stroke-opacity:1;filter:drop-shadow(0 0 4px var(--c))}
-.mapa .riu{fill:none;stroke:#b9d7ff;stroke-opacity:.55;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s}
-.mapa .riu.ences{stroke:var(--c);stroke-opacity:1;stroke-width:3;filter:drop-shadow(0 0 3px var(--c))}
-.mapa .riu.flux{stroke:var(--c);stroke-opacity:1;stroke-width:3.4}
+/* los ríos siempre en azul (decisión del abuelo, dic. 2026); el vertiente se ve en el mar que se enciende */
+.mapa .riu{fill:none;stroke:#6fb4ff;stroke-opacity:.7;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s}
+.mapa .riu.ences{stroke:#2f9bff;stroke-opacity:1;stroke-width:3;filter:drop-shadow(0 0 3px #4fb6ff)}
+.mapa .riu.flux{stroke:#2f9bff;stroke-opacity:1;stroke-width:3.4}
 .mapa .cim{fill:#e9dcff;stroke:#22142f;stroke-width:1}
 .mapa .cim.ences{fill:var(--focus);filter:drop-shadow(0 0 5px var(--focus))}
 .mapa .ciutat{fill:var(--focus);stroke:#22142f;stroke-width:1}
