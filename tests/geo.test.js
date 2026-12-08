@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf, nameOptions,
   findOptions, stageOfEl, buildRound, orderList, countsOf, lookAlike, knownAt,
-  TALL_W, TALL_X, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx, PROFILES, CAT_DOWN, profX,
+  TALL_W, TALL_X, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx, PROFILES, CAT_DOWN, profX, legsOf, rumbsFor, RUMBS,
 } from '../app/js/geo-logic.js';
 
 const G = JSON.parse(fs.readFileSync(new URL('../app/data/geo.json', import.meta.url), 'utf8')).jocs;
@@ -274,4 +274,27 @@ test('el tall de Catalunya: unitats reals, del mar al Pirineu, depresiones más 
   const [x1, y1, x2, y2] = P.line;
   for (const [x, y] of [[x1, y1], [x2, y2]]) assert.ok(x > 0 && x < M.catalunya.w && y > 0 && y < M.catalunya.h);
   for (const st of C.etapes) if (st.ordre === 'tallcat') assert.ok(knownAt(C, st).filter((id) => P.slots[id]).length >= 2, st.id);
+});
+
+test("les travessies de Costes: totes les parades de l'etapa, rumbs clars i camins dins del mapa", () => {
+  const C = G.costes;
+  const trips = C.etapes.filter((e) => e.travessa);
+  assert.equal(trips.length, 3);
+  for (const st of trips) {
+    const map = mapOf(C, st);
+    assert.ok(st.ordre && st.ordre.startsWith('rumb'), st.id);
+    assert.deepEqual([...st.travessa].sort(), [...st.els].sort(), `${st.id}: la ruta passa per tots els seus caps i golfs`);
+    for (const leg of legsOf(M, map, st)) {
+      assert.ok(leg.ok.length >= 1 && leg.ok.length <= 2 && leg.ok.every((r) => RUMBS.includes(r)), `${leg.from}>${leg.to}`);
+      for (const [x, y] of leg.path) assert.ok(x >= 0 && x <= M[map].w && y >= 0 && y <= M[map].h, `${leg.from}>${leg.to}: punt fora del mapa`);
+    }
+    for (const k of Object.keys(st.via || {})) { const [a, b] = k.split('>'); assert.ok(st.travessa.indexOf(b) === st.travessa.indexOf(a) + 1, k); }
+  }
+  // revisió de didàctica: del golf de Cadis a l'Estret el rumb és sud-est
+  const atl = C.etapes.find((e) => e.id === 'accatl');
+  assert.deepEqual(legsOf(M, 'espanya', atl).find((l) => l.from === 'cadis').ok, ['se']);
+  // la tolerància: 20° és nord (lluny de la frontera), 21° accepta també nord-est
+  assert.deepEqual(rumbsFor(10), ['n']);
+  assert.deepEqual(rumbsFor(20), ['n', 'ne']);
+  assert.deepEqual(rumbsFor(350), ['n']);
 });

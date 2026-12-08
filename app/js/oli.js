@@ -208,8 +208,8 @@ export function escenaCim({ w = 400, label = '', vb = '0 50 400 200' } = {}) {
 export function medalla(kind, x, y, r = 11) {
   const id = (uid += 1);
   // centro (cabeza y hombros) de cada figura; se ve una zona de unos 64 de ancho
-  const [cx, cy] = kind === 'escalada' ? [240, 102] : [214, 134];
-  const fig = kind === 'escalada' ? figEscalada() : figCaiac();
+  const [cx, cy] = { escalada: [240, 102], capitana: [218, 124] }[kind] || [214, 134];
+  const fig = { escalada: figEscalada, capitana: figCapitana }[kind] ? { escalada: figEscalada, capitana: figCapitana }[kind]() : figCaiac();
   const k = (2 * r) / 64;
   return `<g class="oli-medalla" transform="translate(${f(x)} ${f(y)})"><defs><clipPath id="md${id}"><circle r="${f(r - 1)}"/></clipPath></defs>
     <circle r="${f(r + 3)}" fill="#ffcf4a" opacity=".3"/><circle r="${f(r)}" fill="#7a3a7e" stroke="#ffcf4a" stroke-width="${f(r / 6)}"/>

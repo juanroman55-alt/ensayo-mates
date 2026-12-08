@@ -637,3 +637,10 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .g-grup.ences .nom-sil .w>span{color:#22142f}
 .g-tall-mini .mapa-caixa{max-width:240px}
 .g-tall-mini .nota{text-align:center;margin:10px 0 6px}
+/* la rosa dels vents (Costes): tres per tres, amb els noms sencers */
+.g-rosa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.g-rumb{min-height:56px;padding:6px 4px;border-radius:16px;border:2px solid var(--vora);background:var(--panell);color:var(--text);font:700 .92em Lexend,system-ui;transition:opacity .3s,background .3s}
+.g-rumb.ences{background:var(--c2);border-color:var(--c2);color:#22142f}
+.g-rumb.fosca{opacity:.25}
+.g-rosa-c{display:grid;place-items:center}
+.g-rosa-c svg{width:58px;height:58px}

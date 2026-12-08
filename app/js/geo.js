@@ -18,7 +18,7 @@ import { medalla, escenaCaiac, escenaEscalada, escenaCim, escenaCapitana, escena
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf,
   nameOptions, findOptions, stageOfEl, buildRound, orderList, countsOf, knownAt,
-  PROFILES, CAT_DOWN, lerp, profX, profY,
+  PROFILES, CAT_DOWN, lerp, profX, profY, RUMBS, legsOf,
 } from './geo-logic.js';
 
 let cache = null;
@@ -224,7 +224,7 @@ export function runGeo(env, data, gameId) {
   }
 
   /* =================== Aprèn (las escenas de cada juego) =================== */
-  const SCENES = { rius: 5, serralades: 4, catalunya: 4, costes: 3 }[gameId];
+  const SCENES = { rius: 5, serralades: 4, catalunya: 4, costes: 4 }[gameId];
   function learn(i) {
     const frame = (inner) => screen({
       back: backRound(t('ceBackAria')),
@@ -240,7 +240,7 @@ export function runGeo(env, data, gameId) {
       rius: [scSeas, scSlope, scLong, scTraits, scCheck],
       serralades: [scMeseta, scTall, scGroups, scCheck],
       catalunya: [scGroups, scProfile, scGroups, scCheck],
-      costes: [scCoastTypes, scCapGolf, scCheck],
+      costes: [scCoastTypes, scCapGolf, scRosa, scCheck],
     }[gameId];
     scenes[i](frame, next, i);
   }
@@ -718,6 +718,134 @@ export function runGeo(env, data, gameId) {
     };
   }
 
+  /* --- Costes: la travessia d'Oli capitana. De cap en cap i de golf en golf, triant el rumb --- */
+  // Los rumbos salen de las coordenadas reales (geo-logic: bearing, rumbsFor); si un tramo cae entre dos rumbos,
+  // valen los dos. El barco navega por puntos de paso en el mar para no cruzar tierra.
+  const ROSA = ['no', 'n', 'ne', 'o', null, 'e', 'so', 's', 'se'];
+  const rosaSvg = (r) => {
+    const a = r ? RUMBS.indexOf(r) * 45 : 0;
+    return `<svg viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="#170f29" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>
+      <text y="-17" text-anchor="middle" font-size="10" font-weight="700" fill="var(--focus)" font-family="Lexend,system-ui">N</text>
+      <g transform="rotate(${a})"><path d="M0 -14 L7 8 L0 4 L-7 8 Z" fill="${r ? 'var(--c2)' : 'rgba(255,255,255,.5)'}"/></g></svg>`;
+  };
+  function scRosa(frame, next) {
+    tapAll({
+      frame, next, keys: RUMBS, head: t('gRosaTitle'), instr: t('gRosaInstr'), doneText: t('gRosaDone'),
+      render: (seen, last) => `<div class="g-rosa">${ROSA.map((r) => (r ? `<button type="button" class="g-rumb ${seen.has(r) ? 'ences' : ''}" data-act="grp" data-id="${r}">${t(`gRumb_${r}`)}</button>`
+        : `<div class="g-rosa-c">${rosaSvg(last)}</div>`)).join('')}</div>`,
+      onTap: (r) => `<p class="destaca">${t(`gRumb_${r}`)}</p><p class="text">${t(`gRumbSay_${r}`)}</p>`,
+    });
+  }
+
+  function itemTravessa(it, s, frame, onDone) {
+    const st = game.etapes.find((e) => e.ordre === it.id);
+    const mapName = mapOf(game, st);
+    const view = viewOf(M, mapName, st);
+    const legs = legsOf(M, mapName, st);
+    const A = M[mapName].accidents;
+    let k = 0;
+    let hint = 0;
+    let missed = false;
+    let sailing = false;
+    let litTo = false;
+    const off = new Set();
+    const done = [st.travessa[0]];
+    const trail = [];
+    const q = t(`gOrderQ_${it.id}`);
+    const root = paint(frame(`<h1>${q}</h1><p class="text" id="ask"></p><div id="map"></div><div id="rosa"></div>
+      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
+    const $ = (x) => root.querySelector(x);
+    const fin = () => k >= legs.length;
+    function drawMapT(at) {
+      const lit = Object.fromEntries(done.map((id) => [id, colorOf(id)]));
+      if (litTo && !fin()) lit[legs[k].to] = FOCUS;
+      $('#map').innerHTML = drawMap({ ids: st.travessa, lit, mapName, view, labels: done, extra: { lines: trail, oliAt: [at[0], at[1], 'capitana'] }, aria: q });
+    }
+    function ui() {
+      const L = legs[k];
+      $('#ask').innerHTML = fin() ? '' : t('gRumbQ', nameHtml(L.from), nameHtml(L.to));
+      $('#rosa').innerHTML = fin() ? '' : `<div class="g-rosa">${ROSA.map((r) => (r ? `<button type="button" class="g-rumb ${off.has(r) ? 'fosca' : ''}" data-act="rumb" data-r="${r}" ${off.has(r) || sailing ? 'disabled' : ''}>${t(`gRumb_${r}`)}</button>`
+        : `<div class="g-rosa-c">${rosaSvg(null)}</div>`)).join('')}</div>`;
+      $('#ctrl').innerHTML = fin() ? resultBox(t('good'), `<p>${t(`gOrderOk_${it.id}`)}</p>`) : '';
+    }
+    function giveHint(almost) {
+      const L = legs[k];
+      hint = Math.min(3, hint + 1);
+      if (hint >= 2) litTo = true;
+      if (hint === 3) {
+        const keep = new Set(L.ok);
+        if (keep.size < 2) keep.add(RUMBS[(RUMBS.indexOf(L.ok[0]) + 1) % 8]);
+        RUMBS.filter((r) => !keep.has(r)).forEach((r) => off.add(r));
+      }
+      const text = hint === 1 ? t(`gOrderH1_${it.id}`) : hint === 2 ? `${t(`gOrderH2_${it.id}`)} ${txt(L.to, 'zona')}` : t('gH3Two');
+      const h = pista(hint, text, almost);
+      $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+      drawMapT(A[L.from]);
+      ui();
+      announce(h.speech);
+    }
+    /** El barco recorre el camino (con los puntos de paso). Sin animación si se pide menos movimiento. */
+    async function sail(path) {
+      const g = root.querySelector('.oli-medalla');
+      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!g || reduce) return;
+      const seg = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
+      const total = seg.reduce((a, b) => a + b, 0) || 1;
+      const ms = Math.max(900, Math.min(2200, total * 9));
+      const t0 = Date.now();
+      await new Promise((resolve) => {
+        const step = () => {
+          if (state.dead) { resolve(); return; }
+          const qq = Math.min(1, (Date.now() - t0) / ms);
+          let d = (1 - (1 - qq) * (1 - qq)) * total;
+          let i = 0;
+          while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i += 1; }
+          const u = seg[i] ? Math.min(1, d / seg[i]) : 1;
+          const x = path[i][0] + (path[i + 1][0] - path[i][0]) * u;
+          const y = path[i][1] + (path[i + 1][1] - path[i][1]) * u;
+          g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+          if (qq < 1) requestAnimationFrame(step); else resolve();
+        };
+        requestAnimationFrame(step);
+      });
+    }
+    drawMapT(A[legs[0].from]);
+    ui();
+    $('#fb').innerHTML = `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+    state.onClick = async (b) => {
+      const a = b.dataset.act;
+      if (a === 'rumb' && !fin() && !sailing) {
+        const L = legs[k];
+        if (L.ok.includes(b.dataset.r)) {
+          sailing = true;
+          audio.melody([0, 2, 4, 7], 0.18);
+          $('#fb').innerHTML = `<p class="destaca">${t('gRumbOk')}</p>`;
+          ui();
+          announce(`${t('gRumbOk')} ${t(`gRumb_${b.dataset.r}`)}.`);
+          await sail(L.path);
+          if (state.dead) return;
+          for (let i = 0; i < L.path.length - 1; i += 1) trail.push([...L.path[i], ...L.path[i + 1]]);
+          done.push(L.to);
+          motif(L.to);
+          k += 1;
+          hint = 0;
+          litTo = false;
+          off.clear();
+          sailing = false;
+          drawMapT(A[L.to]);
+          ui();
+          $('#fb').innerHTML = fin() ? '' : `<p class="text"><b>${nameOf(L.to)}.</b> ${txt(L.to, 'ancora')}</p><button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+          announce(fin() ? `${nameOf(L.to)}. ${t(`gOrderOk_${it.id}`)}` : `${nameOf(L.to)}. ${txt(L.to, 'ancora')}`);
+        } else {
+          missed = true;
+          off.add(b.dataset.r);
+          giveHint(true);
+        }
+      } else if (a === 'hint' && !fin() && !sailing) giveHint(false);
+      else if (a === 'next' && fin()) onDone(missed);
+    };
+  }
+
   /* =================== explorar una etapa: tocar cada elemento nuevo =================== */
   function explore(si) {
     const s = STAGES[si];
@@ -842,7 +970,7 @@ export function runGeo(env, data, gameId) {
         i += 1;
         if (i < items.length) show(); else end();
       };
-      const run = { grup: gameId === 'rius' || (gameId === 'catalunya' && it.type === 'grup' && el(it.id).capa === 'rius') ? itemDescens : itemGroup, onEs: itemFind, nom: itemName, ordre: PROFILES[it.id] ? itemTall : itemOrder }[it.type];
+      const run = { grup: gameId === 'rius' || (gameId === 'catalunya' && it.type === 'grup' && el(it.id).capa === 'rius') ? itemDescens : itemGroup, onEs: itemFind, nom: itemName, ordre: PROFILES[it.id] ? itemTall : String(it.id).startsWith('rumb') ? itemTravessa : itemOrder }[it.type];
       run(it, s, frame, onDone);
       state.back = () => portada();
     }

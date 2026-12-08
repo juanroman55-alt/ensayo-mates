@@ -1109,7 +1109,8 @@
                 256
               ]
             ]
-          }
+          },
+          "ordre": "rumbatl"
         },
         {
           "id": "accmed",
@@ -1138,7 +1139,8 @@
                 230
               ]
             ]
-          }
+          },
+          "ordre": "rumbmed"
         },
         {
           "id": "catalunya",
@@ -1178,7 +1180,8 @@
                 262
               ]
             ]
-          }
+          },
+          "ordre": "rumbcat"
         }
       ],
       "els": {
