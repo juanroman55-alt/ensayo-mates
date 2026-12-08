@@ -17,6 +17,9 @@
 
 /* Mientras dura el tema, la pantalla es el escenario entero: sin la cabecera de la app. */
 body.escena{background:var(--nit);color-scheme:dark}
+/* sin el menú de imagen al mantener el dedo (iPhone) ni arrastrar las imágenes; sin seleccionar texto al tocar botones y mapas */
+body.escena img,body.escena svg,body.escena image{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+body.escena button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 body.escena > header{display:none}
 body.escena main#app{max-width:none;padding:0;margin:0}
 

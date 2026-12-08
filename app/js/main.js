@@ -267,6 +267,12 @@ function reveal() {
 
 homeBtn.addEventListener('click', () => goMenu());
 
+// Al dejar el dedo apretado sobre una imagen o un mapa, Chrome (Android) abría su menú de «Descargar, Imprimir, Compartir…».
+// En la app no hace falta: se anula, salvo en los campos de texto (para poder pegar).
+document.addEventListener('contextmenu', (e) => {
+  if (!(e.target instanceof Element) || !e.target.closest('input, textarea')) e.preventDefault();
+});
+
 applySettings();
 goCover();
 
