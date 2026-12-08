@@ -13,6 +13,7 @@ import { runMcm } from './mcm.js';
 import { runPrimers } from './primers.js';
 import { runProblemes, loadProblems } from './problemes.js';
 import { runAcentos, loadWords } from './acentos.js';
+import { runGeo, loadGeo } from './geo.js';
 import { subjectById, gameById } from './cataleg.js';
 import { coverHtml, menuHtml, subjectHtml, settingsHtml, adultHtml } from './inici.js';
 import { t, setLang, getLang, DEFAULT_LANG } from './i18n.js';
@@ -125,6 +126,7 @@ function startGame(id) {
   else if (game.kind === 'criba') active = runPrimers({ app, settings, home: back });
   else if (game.kind === 'problemes') startProblemes(back);
   else if (game.kind === 'acentos') startAcentos(subject, back);
+  else if (game.kind === 'geo') startGeo(game.arg, back);
 }
 
 /** El juego de problemas carga antes sus enunciados (data/problemes.json). */
@@ -141,6 +143,24 @@ async function startProblemes(back) {
   } catch {
     if (mine !== token) return;
     app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>
+      <button class="boto principal" type="button" data-nav="menu">${t('menuKicker')}</button></div></main>`;
+  }
+}
+
+/** Los juegos de Socials cargan antes su contenido y sus mapas (data/geo.json y data/mapes.json). */
+async function startGeo(gameId, back) {
+  const mine = token;
+  inGame = true;
+  homeBtn.hidden = true;
+  document.body.classList.add('escena');
+  app.innerHTML = '<main class="pantalla"></main>';
+  try {
+    const data = await loadGeo();
+    if (mine !== token) return;
+    active = runGeo({ app, settings, home: back }, data, gameId);
+  } catch {
+    if (mine !== token) return;
+    app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('gLoadFail')}</p>
       <button class="boto principal" type="button" data-nav="menu">${t('menuKicker')}</button></div></main>`;
   }
 }

@@ -1,0 +1,181 @@
+// Lógica pura del tema de Socials (sin DOM): nombres y sílabas, posiciones de las bombolles,
+// las rondas de práctica y los distractores. El contenido está en data/geo.json y los mapas en data/mapes.json.
+
+/** Nombre limpio: «Gua-dal-qui-vir» → «Guadalquivir»; el ~ es un guion de verdad (Costero~Catalana). */
+export const plainName = (s) => s.replace(/-/g, '').replace(/~/g, '-');
+
+/** Palabras y sílabas: «Sis-te-ma Cen-tral» → [['Sis','te','ma'],['Cen','tral']]. */
+export const syllables = (s) => s.split(' ').map((w) => w.split('-').map((x) => x.replace(/~/g, '-')));
+
+/** La primera sílaba (para la pista «Comença per…»). */
+export const firstSyllable = (s) => syllables(s)[0][0];
+
+/** Las etapas del juego, más el «assaig general» (todo junto) al final. */
+export function stagesOf(game) {
+  const all = game.etapes.flatMap((e) => e.els);
+  return [...game.etapes, { id: 'assaig', els: all, assaig: true }];
+}
+
+export const mapOf = (game, stage) => (stage && stage.mapa) || game.mapa;
+
+/** El grupo al que se puede preguntar por este elemento (o null si no tiene grupo en este juego). */
+export function groupsFor(game, el) {
+  if (!el.grup) return null;
+  const capa = el.capa === 'depressions' ? 'serralades' : el.capa;
+  const gs = game.grups[capa];
+  return gs && gs.includes(el.grup) ? gs : null;
+}
+
+/**
+ * Dónde va la bombolla de un elemento, en coordenadas del mapa.
+ * purpose: 'src' para el nacimiento de un río; si no, el centro del elemento.
+ */
+export function elementAt(M, mapName, id, el, purpose = '') {
+  const m = M[mapName];
+  if (el.at) return el.at;
+  if (el.capa === 'rius') {
+    const info = m.riusInfo[id];
+    return purpose === 'src' ? info.src : info.mid;
+  }
+  if (el.capa === 'serralades') return m.serraladesLabel[id];
+  if (el.capa === 'depressions') return m.depressionsLabel[id];
+  if (el.capa === 'unitats') return m.unitatsLabel[id];
+  if (el.capa === 'costes') return m.costesLabel[id];
+  if (el.capa === 'cims') {
+    if (m.cims[id]) return m.cims[id];
+    if (m.canaries && m.canaries.cims[id]) {
+      // el recuadro de las Canarias está abajo a la izquierda (geo-mapa.js lo dibuja en 6, h − alto − 6)
+      const [x, y] = m.canaries.cims[id];
+      return [6 + x, m.h - m.canaries.h - 6 + y];
+    }
+  }
+  throw new Error(`sense posició: ${id}`);
+}
+
+/** La vista (zoom) de una etapa: [x, y, ancho, alto] en coordenadas del mapa. */
+export const viewOf = (M, mapName, stage) => (stage && stage.vista) || [0, 0, M[mapName].w, M[mapName].h];
+
+/** Posición en % dentro de la vista. */
+export function pctIn(view, [x, y]) {
+  const r = (n) => Math.round(n * 10) / 10;
+  return [r(((x - view[0]) / view[2]) * 100), r(((y - view[1]) / view[3]) * 100)];
+}
+
+/** Lo que se parecen dos nombres a la vista (para no poner juntos Segre y Segura al principio). */
+export function lookAlike(a, b) {
+  const pa = plainName(a).toLowerCase();
+  const pb = plainName(b).toLowerCase();
+  let s = 0;
+  if (pa[0] === pb[0]) s += 2;
+  if (pa.slice(0, 2) === pb.slice(0, 2)) s += 2;
+  if (Math.abs(pa.length - pb.length) <= 1) s += 1;
+  if (firstSyllable(a).toLowerCase() === firstSyllable(b).toLowerCase()) s += 2;
+  return s;
+}
+
+const shuffle = (arr, rng) => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/**
+ * Dos nombres más para «Com es diu?»: de la misma capa (y del mismo mapa) y que no se parezcan al correcto
+ * (inicial y longitud distintas). Devuelve los 3 ids barajados.
+ */
+export function nameOptions(game, id, lang, { rng = Math.random, n = 3, pool = null } = {}) {
+  const el = game.els[id];
+  const same = (pool || Object.keys(game.els)).filter((k) => k !== id && game.els[k].capa === el.capa);
+  const scored = shuffle(same, rng).map((k) => ({ k, s: lookAlike(el.nom[lang], game.els[k].nom[lang]) }));
+  scored.sort((a, b) => a.s - b.s);
+  const picked = [];
+  for (const { k } of scored) {
+    if (picked.length >= n - 1) break;
+    if (picked.every((p) => lookAlike(game.els[p].nom[lang], game.els[k].nom[lang]) < 4)) picked.push(k);
+  }
+  for (const { k } of scored) if (picked.length < n - 1 && !picked.includes(k)) picked.push(k);
+  return shuffle([id, ...picked], rng);
+}
+
+/**
+ * Las bombolles de «On és?»: el elemento y otros de su misma capa (como mucho `max`), primero los de la etapa.
+ */
+export function findOptions(game, stage, id, { rng = Math.random, max = 5, pool = null } = {}) {
+  const el = game.els[id];
+  const inStage = stage.els.filter((k) => k !== id && game.els[k].capa === el.capa);
+  const others = (pool || Object.keys(game.els)).filter((k) => k !== id && !inStage.includes(k) && game.els[k].capa === el.capa
+    && mapOf(game, stageOfEl(game, k)) === mapOf(game, stageOfEl(game, id)));
+  const pick = [...shuffle(inStage, rng), ...shuffle(others, rng)].slice(0, max - 1);
+  return [id, ...pick];
+}
+
+/** Lo que ya se conoce al practicar la etapa `stage`: sus elementos y los de las etapas anteriores (en el assaig, todo). */
+export function knownAt(game, stage) {
+  if (stage.assaig) return Object.keys(game.els);
+  const i = game.etapes.findIndex((e) => e.id === stage.id);
+  return game.etapes.slice(0, i + 1).flatMap((e) => e.els);
+}
+
+/** La etapa (de las de verdad) a la que pertenece un elemento. */
+export function stageOfEl(game, id) {
+  return game.etapes.find((e) => e.els.includes(id)) || game.etapes[0];
+}
+
+/**
+ * La ronda de una etapa: 8 ejercicios en orden fijo y previsible:
+ * «A quin grup?» ×3 → «On és?» ×3 → «Com es diu?» ×2 (si la etapa tiene «ordre», el último es ordenar).
+ * `due`: ejercicios de etapas anteriores que toca repasar ([{type, id}]); entran como mucho 2.
+ * Los elementos sin grupo (cimas, costas de España…) no tienen «A quin grup?»: se cambian por «On és?».
+ */
+export function buildRound(game, stage, { due = [], rng = Math.random, size = 8 } = {}) {
+  const els = stage.els;
+  const pickFrom = (list, k) => {
+    const out = [];
+    let pool = [];
+    while (out.length < k && list.length) {
+      if (!pool.length) pool = shuffle(list, rng);
+      out.push(pool.pop());
+    }
+    return out;
+  };
+  const withGroup = els.filter((id) => groupsFor(game, game.els[id]));
+  const plan = [];
+  const nGroup = withGroup.length ? 3 : 0;
+  const nName = stage.ordre ? 1 : 2;
+  const nFind = size - nGroup - nName - (stage.ordre ? 1 : 0);
+  for (const id of pickFrom(withGroup, nGroup)) plan.push({ type: 'grup', id });
+  // «On és?» y «Com es diu?»: que salgan elementos distintos de los del grupo si se puede
+  const used = new Set(plan.map((p) => p.id));
+  const rest = [...els.filter((id) => !used.has(id)), ...els.filter((id) => used.has(id))];
+  const finds = rest.slice(0, nFind);
+  while (finds.length < nFind) finds.push(...pickFrom(els, nFind - finds.length));
+  for (const id of finds) plan.push({ type: 'onEs', id });
+  for (const id of pickFrom(els.filter((x) => !finds.includes(x)).length ? els.filter((x) => !finds.includes(x)) : els, nName)) plan.push({ type: 'nom', id });
+  if (stage.ordre) plan.push({ type: 'ordre', id: stage.ordre });
+  // El repaso sustituye ejercicios del mismo tipo (o de «On és?»), como mucho 2.
+  for (const d of due.slice(0, 2)) {
+    if (!game.els[d.id] && d.type !== 'ordre') continue;
+    const type = d.type === 'grup' && !groupsFor(game, game.els[d.id]) ? 'onEs' : d.type;
+    let slot = -1;
+    for (let i = plan.length - 1; i >= 0; i -= 1) if (plan[i].type === type && !plan[i].review) { slot = i; break; }
+    if (slot < 0) continue;
+    plan[slot] = { type, id: d.id, review: true };
+  }
+  return plan;
+}
+
+/** Los elementos de un «ordre»: las cimas de más alta a más baja, o las costas de norte a sur. */
+export function orderList(game, kind) {
+  if (kind === 'cims') {
+    return Object.keys(game.els).filter((k) => game.els[k].capa === 'cims' && game.els[k].alcada)
+      .sort((a, b) => game.els[b].alcada - game.els[a].alcada);
+  }
+  if (kind === 'costes') return game.etapes.find((e) => e.ordre === 'costes').els.slice();
+  return [];
+}
+
+/** Los tiempos de ballet de un río (1 a 8): su longitud convertida en música. */
+export const countsOf = (el) => Math.max(1, Math.min(8, el.temps || 1));

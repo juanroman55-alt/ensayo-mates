@@ -1,0 +1,181 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf, nameOptions,
+  findOptions, stageOfEl, buildRound, orderList, countsOf, lookAlike,
+} from '../app/js/geo-logic.js';
+
+const G = JSON.parse(fs.readFileSync(new URL('../app/data/geo.json', import.meta.url), 'utf8')).jocs;
+const M = JSON.parse(fs.readFileSync(new URL('../app/data/mapes.json', import.meta.url), 'utf8'));
+const LAYER = { rius: 'rius', serralades: 'serralades', depressions: 'depressions', unitats: 'unitats', costes: 'costes' };
+
+test('cada elemento tiene nombre, ancla y zona en catalán y castellano, y está dibujado en su mapa', () => {
+  for (const [gid, game] of Object.entries(G)) {
+    for (const st of game.etapes) {
+      const map = mapOf(game, st);
+      for (const id of st.els) {
+        const el = game.els[id];
+        assert.ok(el, `${gid}: falta ${id}`);
+        for (const k of ['nom', 'ancora', 'zona']) for (const l of ['ca', 'es']) assert.ok(el[k] && el[k][l], `${gid}.${id}.${k}.${l}`);
+        if (LAYER[el.capa]) assert.ok(M[map][el.capa][id], `${gid}.${id}: no hi és a ${map}.${el.capa}`);
+        if (el.capa === 'cims') assert.ok(M[map].cims[id] || (M[map].canaries && M[map].canaries.cims[id]), `${gid}.${id}: cim sense punt`);
+        assert.ok(elementAt(M, map, id, el).every(Number.isFinite));
+      }
+    }
+    // todos los elementos están en alguna etapa, y en una sola
+    const all = game.etapes.flatMap((e) => e.els);
+    assert.equal(new Set(all).size, all.length, `${gid}: element repetit en etapes`);
+    assert.deepEqual([...new Set(all)].sort(), Object.keys(game.els).sort(), `${gid}: element sense etapa`);
+  }
+});
+
+test('ninguna etapa presenta más de 5 elementos nuevos (revisión psicopedagógica)', () => {
+  for (const [gid, game] of Object.entries(G)) for (const st of game.etapes) assert.ok(st.els.length <= 5, `${gid}.${st.id}: ${st.els.length}`);
+});
+
+test('las bombolles de cada etapa no se pisan en un iPhone (≥ 46 px) ni quedan en el borde', () => {
+  for (const [gid, game] of Object.entries(G)) {
+    for (const st of game.etapes) {
+      const map = mapOf(game, st);
+      const v = viewOf(M, map, st);
+      const k = 338 / v[2]; // ancho útil del mapa en un iPhone de 390 px
+      const pts = st.els.map((id) => [id, elementAt(M, map, id, game.els[id])]);
+      for (let i = 0; i < pts.length; i += 1) {
+        const [x, y] = pts[i][1];
+        assert.ok(x > v[0] && x < v[0] + v[2] && y > v[1] && y < v[1] + v[3], `${gid}.${st.id}.${pts[i][0]} fora de la vista`);
+        for (let j = i + 1; j < pts.length; j += 1) {
+          const d = Math.hypot(pts[i][1][0] - pts[j][1][0], pts[i][1][1] - pts[j][1][1]) * k;
+          assert.ok(d >= 46, `${gid}.${st.id}: ${pts[i][0]} i ${pts[j][0]} a ${d.toFixed(0)} px`);
+        }
+      }
+    }
+  }
+});
+
+test('los grupos son correctos y existen en su juego', () => {
+  const vessant = { mino: 'atlantic', duero: 'atlantic', tajo: 'atlantic', guadiana: 'atlantic', guadalquivir: 'atlantic',
+    ebre: 'mediterrani', xuquer: 'mediterrani', turia: 'mediterrani', segura: 'mediterrani',
+    navia: 'cantabric', nalon: 'cantabric', nervion: 'cantabric', bidasoa: 'cantabric' };
+  for (const [id, g] of Object.entries(vessant)) assert.equal(G.rius.els[id].grup, g, id);
+  assert.equal(G.catalunya.els.garona.grup, 'atl');
+  for (const id of ['segre', 'nogpal', 'nogrib', 'ebre']) assert.equal(G.catalunya.els[id].grup, 'conca', id);
+  for (const id of ['muga', 'fluvia', 'ter', 'tordera', 'besos', 'llobregat', 'francoli']) assert.equal(G.catalunya.els[id].grup, 'internes', id);
+  for (const id of ['central', 'toledo']) assert.equal(G.serralades.els[id].grup, 'dins');
+  for (const id of ['galaic', 'cantabrica', 'iberic', 'morena']) assert.equal(G.serralades.els[id].grup, 'vora');
+  for (const id of ['pirineus', 'betics', 'costaneres', 'debre', 'dguadalquivir']) assert.equal(G.serralades.els[id].grup, 'fora');
+  assert.equal(G.costes.els.garraf.grup, 'alta');
+  assert.equal(G.costes.els.brava.grup, 'alta');
+  for (const [gid, game] of Object.entries(G)) {
+    for (const [id, el] of Object.entries(game.els)) if (el.grup) assert.ok(groupsFor(game, el), `${gid}.${id}: grup ${el.grup} sense llista`);
+  }
+});
+
+test('alturas de las cimas (las de los libros: IGN e ICGC)', () => {
+  const h = Object.fromEntries(Object.entries(G.catalunya.els).filter(([, e]) => e.alcada).map(([k, e]) => [k, e.alcada]));
+  assert.deepEqual(h, { estats: 3143, pedraforca: 2506, montseny: 1706, montserrat: 1236 });
+  assert.match(G.serralades.els.teide.ancora.ca, /3\.715 m/);
+  assert.match(G.serralades.els.mulhacen.ancora.ca, /3\.479 m/);
+  assert.match(G.serralades.els.aneto.ancora.ca, /3\.404 m/);
+  assert.deepEqual(orderList(G.catalunya, 'cims'), ['estats', 'pedraforca', 'montseny', 'montserrat']);
+  assert.deepEqual(orderList(G.costes, 'costes'), ['brava', 'maresme', 'garraf', 'daurada', 'ebre']);
+});
+
+test('nombres y sílabas', () => {
+  assert.equal(plainName('Gua-dal-qui-vir'), 'Guadalquivir');
+  assert.equal(plainName('Cor-di-lle-ra Cos-te-ro~Ca-ta-la-na'), 'Cordillera Costero-Catalana');
+  assert.deepEqual(syllables('Sis-te-ma Cen-tral'), [['Sis', 'te', 'ma'], ['Cen', 'tral']]);
+  assert.equal(firstSyllable('Gua-dal-qui-vir'), 'Gua');
+  // las sílabas no pierden letras
+  for (const game of Object.values(G)) for (const el of Object.values(game.els)) for (const l of ['ca', 'es']) {
+    assert.equal(syllables(el.nom[l]).map((w) => w.join('')).join(' '), plainName(el.nom[l]));
+  }
+  assert.equal(countsOf(G.rius.els.tajo), 8);
+  assert.equal(countsOf(G.rius.els.nalon), 1);
+});
+
+test('«Com es diu?»: 3 nombres distintos de la misma capa, y nunca Segre con Segura de distractor', () => {
+  for (let r = 0; r < 200; r += 1) {
+    for (const [gid, game] of Object.entries(G)) {
+      for (const id of Object.keys(game.els)) {
+        const pool = Object.keys(game.els).filter((k) => mapOf(game, stageOfEl(game, k)) === mapOf(game, stageOfEl(game, id)));
+        const opts = nameOptions(game, id, 'ca', { pool });
+        assert.ok(opts.includes(id));
+        assert.equal(new Set(opts).size, opts.length, `${gid}.${id}`);
+        for (const o of opts) assert.equal(game.els[o].capa, game.els[id].capa);
+      }
+    }
+  }
+  assert.ok(lookAlike('Se-gre', 'Se-gu-ra') >= 4);
+  for (let r = 0; r < 100; r += 1) {
+    const opts = nameOptions(G.catalunya, 'nogpal', 'ca');
+    assert.ok(!opts.includes('nogrib'), 'les dues Nogueres juntes');
+  }
+});
+
+test('«On és?»: como mucho 5 puntos, el correcto entre ellos y todos de su capa', () => {
+  for (const game of Object.values(G)) for (const st of game.etapes) for (const id of st.els) {
+    const o = findOptions(game, st, id);
+    assert.ok(o.length <= 5 && o.includes(id));
+    for (const k of o) assert.equal(game.els[k].capa, game.els[id].capa);
+  }
+});
+
+test('la ronda: 8 ejercicios en orden fijo (grupo → dónde → nombre), con como mucho 2 de repaso', () => {
+  const order = { grup: 0, onEs: 1, nom: 2, ordre: 3 };
+  for (const [gid, game] of Object.entries(G)) {
+    for (const st of stagesOf(game)) {
+      for (let r = 0; r < 50; r += 1) {
+        const prev = game.etapes.find((e) => e.id !== st.id) || st;
+        const due = prev.els.slice(0, 3).map((id) => ({ type: 'nom', id }));
+        const round = buildRound(game, st, { due });
+        assert.equal(round.length, 8, `${gid}.${st.id}`);
+        for (let i = 1; i < round.length; i += 1) assert.ok(order[round[i - 1].type] <= order[round[i].type], `${gid}.${st.id}: ordre ${round.map((x) => x.type)}`);
+        for (const it of round) {
+          if (it.type === 'ordre') continue;
+          assert.ok(game.els[it.id], it.id);
+          if (it.type === 'grup') assert.ok(groupsFor(game, game.els[it.id]));
+          if (!it.review) assert.ok(st.els.includes(it.id));
+        }
+        assert.ok(round.filter((x) => x.review).length <= 2);
+        assert.equal(round.some((x) => x.type === 'ordre'), !!st.ordre);
+      }
+    }
+  }
+});
+
+test('textos de la interfaz: cada juego, etapa, grupo y pregunta tiene su texto en los dos idiomas', async () => {
+  const { DICTIONARIES } = await import('../app/js/i18n.js');
+  const need = new Set();
+  for (const [gid, game] of Object.entries(G)) {
+    for (const k of ['gGame_', 'gDesc_', 'gIntro_']) need.add(k + gid);
+    for (const st of stagesOf(game)) need.add(`gSt_${gid}_${st.id}`);
+    for (const [capa, gs] of Object.entries(game.grups)) {
+      need.add(`gGrupQ_${gid}_${capa}`);
+      need.add(`gH1_${gid}_${capa}`);
+      for (const g of gs) { need.add(`gGrp_${capa}_${g}`); need.add(`gGrpSub_${capa}_${g}`); }
+    }
+    for (const el of Object.values(game.els)) need.add(`gNameQ_${el.capa}`);
+    for (const st of game.etapes) if (st.ordre) for (const k of ['gOrderQ_', 'gOrderOk_', 'gOrderH1_', 'gOrderH2_', 'gOrderLabel_']) need.add(k + st.ordre);
+    need.add(`gCheckQ_${gid}`);
+  }
+  for (const k of need) for (const l of ['ca', 'es']) assert.ok(k in DICTIONARIES[l], `${l}: falta ${k}`);
+});
+
+test('el contenido en catalán no lleva castellano reconocible (y al revés)', () => {
+  const es = [/\by\b/, /\bestá\b/, /\bmuy\b/, /\bcordillera\b/i, /\bdonde\b/, /\bpasa por\b/];
+  const ca = [/\bi\b/, /\bés\b/, /\bserralada\b/i, /\bpassa per\b/];
+  for (const game of Object.values(G)) for (const [id, el] of Object.entries(game.els)) {
+    for (const k of ['ancora', 'zona']) {
+      for (const re of es) assert.ok(!re.test(el[k].ca), `ca ${id}.${k}: ${el[k].ca}`);
+      for (const re of ca) assert.ok(!re.test(el[k].es), `es ${id}.${k}: ${el[k].es}`);
+    }
+  }
+});
+
+test('los mapas: España y Cataluña con sus capas', () => {
+  assert.equal(M.espanya.w, 390);
+  for (const k of ['terra', 'altres', 'rius', 'serralades', 'meseta', 'depressions', 'costes', 'mars']) assert.ok(M.espanya[k], k);
+  for (const k of ['terra', 'altres', 'rius', 'unitats', 'cims', 'ciutats', 'costes', 'mars']) assert.ok(M.catalunya[k], k);
+  for (const d of Object.values(M.espanya.rius)) assert.match(d, /^M[\d. L-]+$/);
+});

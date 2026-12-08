@@ -30,6 +30,20 @@ export const SUBJECTS = [
     ],
   },
   {
+    id: 'soc', name: 'subjSoc', lang: null, color: 'var(--c10)', sign: '≋',
+    topics: [
+      {
+        id: 'relleu', name: 'topicGeo',
+        games: [
+          { id: 'geo-rius', name: 'gGame_rius', desc: 'gDesc_rius', kind: 'geo', arg: 'rius', color: 'var(--c2)' },
+          { id: 'geo-serralades', name: 'gGame_serralades', desc: 'gDesc_serralades', kind: 'geo', arg: 'serralades', color: 'var(--c9)' },
+          { id: 'geo-catalunya', name: 'gGame_catalunya', desc: 'gDesc_catalunya', kind: 'geo', arg: 'catalunya', color: 'var(--c10)' },
+          { id: 'geo-costes', name: 'gGame_costes', desc: 'gDesc_costes', kind: 'geo', arg: 'costes', color: 'var(--c5)' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'cat', name: 'subjCat', lang: 'ca', color: 'var(--c3)', sign: 'À',
     topics: [
       {
@@ -54,7 +68,7 @@ export const SUBJECTS = [
 ];
 
 /** Los tipos de juego que main.js sabe abrir. */
-export const KINDS = ['cercle', 'ultima', 'mapa', 'coreo', 'criba', 'mcd', 'mcm', 'problemes', 'acentos'];
+export const KINDS = ['cercle', 'ultima', 'mapa', 'coreo', 'criba', 'mcd', 'mcm', 'problemes', 'acentos', 'geo'];
 
 export const subjectById = (id) => SUBJECTS.find((s) => s.id === id);
 export const gameById = (id) => {

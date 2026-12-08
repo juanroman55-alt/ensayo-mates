@@ -1,0 +1,1059 @@
+// Socials · «El relleu i les aigües» (dic. 2026). Un solo motor para los cuatro juegos del tema:
+//   rius        La gira dels rius: los ríos de España por vessants (la ballarina los recorre a tiempos de ballet)
+//   serralades  L'escenari de la Meseta: serralades, depressions i cims
+//   catalunya   Catalunya de prop: unitats de relleu, el tall (relevé i plié), rius i cims
+//   costes      Les costes: alta o baixa, d'Espanya i de Catalunya
+// Cada juego: Aprèn (escenas propias) → la gira por etapas (cada etapa, ≤ 5 elementos nuevos: primero se exploran
+// tocándolos y después se practican 8 ejercicios) → Repassa (cajas de Leitner). Revisado por un experto en didáctica
+// de las ciencias sociales y por uno de psicopedagogía (referencia/socials-diseno.md).
+// Sin reloj ni castigo; pistas graduadas en tres niveles; ella siempre hace el último toque. La voz es opcional.
+// Contenido en data/geo.json, mapas en data/mapes.json, textos de la interfaz en i18n.js.
+import * as audio from './audio.js';
+import { say, plain } from './voice.js';
+import { store, recordResult } from './store.js';
+import { t, getLang } from './i18n.js';
+import { screen, backRound, backPill, lightsRow } from './escenari.js';
+import { mapSvg, mapBox, bubbles, GROUP_COLOR, groupColor, riverFlow, travel } from './geo-mapa.js';
+import {
+  plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf,
+  nameOptions, findOptions, stageOfEl, buildRound, orderList, countsOf, knownAt,
+} from './geo-logic.js';
+
+let cache = null;
+/** Carga el contenido y los mapas (una sola vez). */
+export async function loadGeo() {
+  if (cache) return cache;
+  const [g, m] = await Promise.all([fetch('data/geo.json'), fetch('data/mapes.json')]);
+  if (!g.ok || !m.ok) throw new Error('geo.json / mapes.json');
+  cache = { jocs: (await g.json()).jocs, mapes: await m.json() };
+  return cache;
+}
+
+const FOCUS = 'var(--focus)';
+const ROUND = 8;
+// Motivo musical de cada grupo (índices de la escala pentatónica de audio.js): suena al acertar.
+const MOTIF = {
+  cantabric: [5, 7, 8], atlantic: [0, 2, 4, 2], mediterrani: [4, 3, 5, 7],
+  conca: [2, 4, 6], internes: [4, 3, 5, 7], atl: [0, 2, 4, 2],
+  dins: [3, 4, 5], vora: [1, 3, 5], fora: [6, 4, 2],
+  pirineus: [6, 7, 8], central: [2, 3, 2], mediterrani_u: [3, 5, 4],
+  alta: [7, 5, 7], baixa: [2, 1, 0],
+};
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+/** 3143 → «3.143» (punto de miles, como en los libros). */
+const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** env: { app, settings, home() } · data: { jocs, mapes } · gameId: rius | serralades | catalunya | costes */
+export function runGeo(env, data, gameId) {
+  const { app, settings } = env;
+  const lang = getLang();
+  const M = data.mapes;
+  const game = data.jocs[gameId];
+  const STAGES = stagesOf(game);
+  const state = { dead: false, onClick: () => {}, back: () => {} };
+  let spoken = '';
+  const speak = (text) => say(text, lang);
+  const announce = (text) => { spoken = plain(text); if (settings.read && spoken) speak(spoken); };
+  document.body.classList.add('escena');
+  const title = t(`gGame_${gameId}`);
+
+  /* ---------------- ayudas ---------------- */
+  const el = (id) => game.els[id];
+  const nameOf = (id) => plainName(el(id).nom[lang]);
+  /** El nombre con las sílabas en colores alternos (y las palabras bien separadas). */
+  const nameHtml = (id, cls = '') => `<span class="nom-sil ${cls}">${syllables(el(id).nom[lang]).map((w) =>
+    `<span class="w">${w.map((s) => `<span>${s}</span>`).join('')}</span>`).join(' ')}</span>`;
+  const txt = (id, k) => (el(id)[k] ? el(id)[k][lang] : '');
+  const grpName = (capa, g) => t(`gGrp_${capa === 'depressions' ? 'serralades' : capa}_${g}`);
+  const grpSub = (capa, g) => t(`gGrpSub_${capa === 'depressions' ? 'serralades' : capa}_${g}`);
+  const colorOf = (id) => (el(id).grup ? groupColor(el(id).capa, el(id).grup) : FOCUS);
+  const motif = (id) => audio.melody(MOTIF[el(id).capa === 'unitats' && el(id).grup === 'mediterrani' ? 'mediterrani_u' : el(id).grup] || [0, 2, 4], 0.22);
+
+  function paint(html, speech) {
+    spoken = plain(speech || '');
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+    if (settings.read && spoken) speak(spoken);
+    return app.querySelector('.pantalla');
+  }
+  function pista(level, text, almost) {
+    const label = t('ceHintLabel', level, t('gHintNames')[level - 1]);
+    return {
+      html: `<div class="pista"><span class="etiqueta">${label}</span><p>${almost ? `<b>${t('ceAlmost')}</b> ` : ''}${text}</p></div>`,
+      speech: plain(`${label}. ${almost ? `${t('ceAlmost')} ` : ''}${text}`),
+    };
+  }
+  const resultBox = (head, body, label = t('next')) => `<div class="resultat"><span class="titol">${head}</span>${body}
+    <button class="boto principal" type="button" data-act="next">${label}</button></div>`;
+
+  /* ---------------- progreso ---------------- */
+  const progress = () => ({ learned: false, stages: {}, ...(store.get('geo', {})[gameId] || {}) });
+  function saveProgress(p) { const all = store.get('geo', {}); all[gameId] = p; store.set('geo', all); }
+  const stageDone = (p, s) => !!(p.stages[s.id] && p.stages[s.id].rounds > 0);
+  const unlocked = (p, i) => i === 0 || STAGES.slice(0, Math.min(i, STAGES.length - 1)).every((s) => s.assaig || stageDone(p, s));
+  const nextStage = (p) => {
+    const i = STAGES.findIndex((s, j) => !s.assaig && !stageDone(p, s) && unlocked(p, j));
+    return i < 0 ? STAGES.length - 1 : i;
+  };
+  const stageName = (s) => t(`gSt_${gameId}_${s.id}`);
+
+  function dueList(max = 99) {
+    const leitner = store.get('leitner', {});
+    return Object.values(leitner).filter((x) => x.geo === gameId && x.box <= 2 && (game.els[x.id] || x.type === 'ordre'))
+      .sort((a, b) => a.box - b.box || a.last - b.last).slice(0, max);
+  }
+  const mastered = () => {
+    const leitner = store.get('leitner', {});
+    const out = new Set();
+    for (const x of Object.values(leitner)) if (x.geo === gameId && x.box >= 3 && game.els[x.id]) out.add(x.id);
+    return out;
+  };
+
+  /* ---------------- el mapa ---------------- */
+  /**
+   * El mapa de una pantalla. ids: los elementos que se dibujan · lit: {id: color} los encendidos ·
+   * bubs: bombolles · seas: {mar: 'on'|'lit'} · labels: [id] nombres escritos en el mapa · mapName/view.
+   */
+  function drawMap({ ids = [], lit = {}, bubs = [], seas = null, labels = [], mapName = game.mapa, view = null, extra = {}, aria = '' }) {
+    const m = M[mapName];
+    const capas = new Set(ids.map((id) => el(id).capa));
+    const o = { view, aria, ...extra };
+    o.seaNames = { cantabric: t('gSea_cantabric'), atlantic: t('gSea_atlantic'), mediterrani: t('gSea_mediterrani') };
+    o.seas = seas || Object.fromEntries(Object.keys(m.mars || {}).map((k) => [k, 'on']));
+    const item = (id) => ({ id, lit: !!lit[id], color: lit[id] });
+    const pick = (capa) => ids.filter((id) => el(id).capa === capa);
+    o.rivers = [...(o.rivers || []), ...pick('rius').map(item)];
+    if (capas.has('serralades') || capas.has('depressions')) {
+      o.meseta = o.meseta || 'on';
+      o.ranges = pick('serralades').map((id) => ({ ...item(id), color: lit[id] || 'rgba(210,190,255,.9)' }));
+      o.depressions = pick('depressions').map((id) => ({ ...item(id), color: lit[id] || 'var(--c9)' }));
+    }
+    if (capas.has('unitats')) {
+      o.units = Object.keys(m.unitats).map((u) => ({ id: u, lit: !!lit[u], color: lit[u] && lit[u] !== true ? lit[u] : undefined }));
+    }
+    o.coasts = pick('costes').map((id) => ({ ...item(id), color: lit[id] || '#fff' }));
+    o.peaks = pick('cims').map(item);
+    if (ids.includes('teide')) o.canaries = true;
+    if (mapName === 'catalunya') o.cities = true;
+    o.labels = [...(o.labels || []), ...labels.map((id) => {
+      const [x, y] = elementAt(M, mapName, id, el(id));
+      const z = m.w / (view || [0, 0, m.w])[2];
+      return { x, y: y - 27 / z, text: nameOf(id), size: 13 / z };
+    })];
+    if (mapName === 'catalunya' && m.ciutats) {
+      const [bx, by] = m.ciutats.barcelona;
+      o.labels.push({ x: bx + 5, y: by + 13, text: t('gHere'), anchor: 'start', color: 'var(--focus)', size: 11 });
+    }
+    const v = view || [0, 0, m.w, m.h];
+    return mapBox(mapSvg(M, mapName, o), bubbles(bubs, v));
+  }
+  /** La vista de un elemento: la de su etapa (zoom en las zonas pequeñas). */
+  const viewFor = (id) => { const st = stageOfEl(game, id); return { mapName: mapOf(game, st), view: viewOf(M, mapOf(game, st), st) }; };
+  /** Los elementos que se ven en el mapa mientras se trabaja con `id`: los de su misma capa en el juego y mapa. */
+  function context(id) {
+    const { mapName } = viewFor(id);
+    const capa = el(id).capa;
+    const same = Object.keys(game.els).filter((k) => mapOf(game, stageOfEl(game, k)) === mapName
+      && (el(k).capa === capa || (capa === 'serralades' && el(k).capa === 'depressions') || (capa === 'depressions' && el(k).capa === 'serralades')));
+    return same;
+  }
+
+  /* =================== portada: el cartel de la gira =================== */
+  function portada() {
+    const p = progress();
+    const due = dueList().length;
+    const ni = nextStage(p);
+    const done = mastered();
+    // El cartel: la capa de la primera etapa, más todo lo que ya domina (encendido para siempre).
+    const capa0 = el(game.etapes[0].els[0]).capa;
+    const ids = Object.keys(game.els).filter((id) => mapOf(game, stageOfEl(game, id)) === game.mapa && (el(id).capa === capa0 || done.has(id)));
+    const lit = Object.fromEntries([...done].filter((id) => ids.includes(id)).map((id) => [id, colorOf(id)]));
+    const rows = STAGES.map((s, i) => {
+      const ok = unlocked(p, i);
+      const fet = !s.assaig && stageDone(p, s);
+      return `<button class="data ${fet ? 'feta' : ''} ${i === ni ? 'ara' : ''}" type="button" data-act="stage" data-i="${i}" ${ok ? '' : 'disabled'}>
+        <span class="n">${fet ? '✓' : i + 1}</span><span class="nom"><b>${stageName(s)}</b><small>${s.assaig ? t('gAssaigSub') : s.els.map(nameOf).join(' · ')}</small></span></button>`;
+    }).join('');
+    paint(screen({
+      back: backPill(t('ceHome')),
+      inner: `<p class="etapa">${t('gKicker')}</p>
+        <h1>${title}</h1>
+        <p class="text">${t(`gIntro_${gameId}`)}</p>
+        ${drawMap({ ids, lit, aria: t('gPosterAria') })}
+        <div class="parts">
+          <button class="part ${p.learned ? '' : 'ara'}" type="button" data-act="learn"><span class="n ${p.learned ? 'feta' : ''}">1</span><b>${t('ceLearn')}</b><small>${t('gIdea')}</small></button>
+          <button class="part ${p.learned ? 'ara' : ''}" type="button" data-act="practice"><span class="n">2</span><b>${t('cePractice')}</b><small>${stageName(STAGES[ni])}</small></button>
+          <button class="part" type="button" data-act="review"><span class="n">3</span><b>${t('ceReview')}</b><small>${t('cePending', due)}</small></button>
+        </div>
+        <h2 class="gira-t">${t('gTour')}</h2>
+        <div class="gira">${rows}</div>
+        <span class="empenta"></span>
+        <button class="boto principal" type="button" data-act="${p.learned ? 'practice' : 'learn'}">${p.learned ? t('ceGoPractice') : t('ceStart')}</button>`,
+    }), `${title}. ${t(`gIntro_${gameId}`)}`);
+    state.back = () => env.home();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'learn') learn(0);
+      else if (a === 'practice') startStage(nextStage(progress()));
+      else if (a === 'stage') startStage(+b.dataset.i);
+      else if (a === 'review') reviewList();
+    };
+  }
+
+  /** Empezar una etapa: la primera vez se exploran sus elementos; después, la práctica. */
+  function startStage(i) {
+    const s = STAGES[i];
+    const p = progress();
+    if (!s.assaig && !(p.stages[s.id] && p.stages[s.id].explored)) explore(i);
+    else practice(i);
+  }
+
+  /* =================== Aprèn (las escenas de cada juego) =================== */
+  const SCENES = { rius: 5, serralades: 3, catalunya: 4, costes: 2 }[gameId];
+  function learn(i) {
+    const frame = (inner) => screen({
+      back: backRound(t('ceBackAria')),
+      lights: lightsRow(SCENES, i, t('ceSceneAria', i + 1, SCENES)),
+      inner: `<p class="etapa">${t('ceSceneLabel', i + 1)}</p>${inner}`,
+    });
+    state.back = () => (i > 0 ? learn(i - 1) : portada());
+    const next = () => {
+      if (i + 1 < SCENES) learn(i + 1);
+      else { const p = progress(); p.learned = true; saveProgress(p); startStage(nextStage(p)); }
+    };
+    const scenes = {
+      rius: [scSeas, scSlope, scLong, scTraits, scCheck],
+      serralades: [scMeseta, scGroups, scCheck],
+      catalunya: [scGroups, scProfile, scGroups, scCheck],
+      costes: [scCoastTypes, scCheck],
+    }[gameId];
+    scenes[i](frame, next, i);
+  }
+
+  /** Una escena de «tocar cada cosa»: cuando se han tocado todas aparece la conclusión. */
+  function tapAll({ frame, head, instr, render, keys, onTap, doneText, next, speechDone }) {
+    const seen = new Set();
+    let last = null;
+    const root = paint(frame(`<h1>${head}</h1><p class="text">${instr}</p><div id="stage"></div><div id="card" aria-live="polite"></div>
+      <span class="empenta"></span><div id="ctrl"></div>`), `${head}. ${instr}`);
+    const $ = (q) => root.querySelector(q);
+    function draw() {
+      $('#stage').innerHTML = render(seen, last);
+      $('#card').innerHTML = last ? onTap(last) : '';
+      $('#ctrl').innerHTML = seen.size >= keys.length ? resultBox(t('good'), `<p>${doneText}</p>`) : '';
+    }
+    draw();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if ((a === 'pick' || a === 'grp') && keys.includes(b.dataset.id)) {
+        last = b.dataset.id;
+        const first = !seen.has(last);
+        seen.add(last);
+        audio.note(keys.indexOf(last) * 2, 0.35);
+        draw();
+        if (seen.size >= keys.length && first) announce(`${plain(onTap(last))} ${speechDone || doneText}`);
+        else announce(onTap(last));
+      } else if (a === 'next') next();
+    };
+  }
+
+  /* --- La gira dels rius --- */
+  function scSeas(frame, next) {
+    const m = M.espanya;
+    const keys = ['cantabric', 'atlantic', 'mediterrani'];
+    tapAll({
+      frame, next, keys, head: t('gR1Title'), instr: t('gR1Instr'), doneText: t('gR1Done'),
+      render: (seen) => drawMap({
+        seas: Object.fromEntries(keys.map((k) => [k, seen.has(k) ? 'lit' : 'on'])),
+        bubs: keys.map((k) => ({ id: k, at: m.mars[k].label.map((v, j) => v + (k === 'atlantic' ? [16, 0][j] : [0, 16][j])), color: GROUP_COLOR[k], cls: seen.has(k) ? 'triada' : '', aria: t(`gSea_${k}`) })),
+        aria: t('gR1Title'),
+      }),
+      onTap: (k) => `<p class="destaca" style="color:${GROUP_COLOR[k]}">${t(`gSea_${k}`)}</p>`,
+    });
+  }
+
+  function scSlope(frame, next) {
+    let dropped = false;
+    const root = paint(frame(`<h1>${t('gR2Title')}</h1><p class="text">${t('gR2Instr')}</p>
+      <div class="escenari pla">${slopeSvg()}</div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`),
+    `${t('gR2Title')}. ${t('gR2Instr')}`);
+    const $ = (q) => root.querySelector(q);
+    const ctrl = () => {
+      $('#ctrl').innerHTML = dropped ? resultBox(t('good'), `<p>${t('gR2Done')}</p>`)
+        : `<button class="boto principal" type="button" data-act="drop">${t('gR2Btn')}</button>`;
+    };
+    ctrl();
+    state.onClick = async (b) => {
+      if (b.dataset.act === 'drop' && !dropped) {
+        b.disabled = true;
+        await rollDrop(root.querySelector('.pendent'));
+        if (state.dead) return;
+        dropped = true;
+        audio.melody(MOTIF.atlantic, 0.25);
+        ctrl();
+        announce(t('gR2Done'));
+      } else if (b.dataset.act === 'next') next();
+    };
+  }
+
+  /** Comparar bailando: el Nalón (1 tiempo) y el Tajo (8). Ella da cada tiempo con un toque. */
+  function scLong(frame, next) {
+    const pair = ['nalon', 'tajo'];
+    let k = 0; // río actual
+    let c = 0; // tiempos dados
+    let flow = null;
+    const done = [];
+    const root = paint(frame(`<h1>${t('gR3Title')}</h1><p class="text" id="ask"></p><div id="map"></div>
+      <p class="compte" id="count" aria-live="polite"></p><span class="empenta"></span><div id="ctrl"></div>`), t('gR3Title'));
+    const $ = (q) => root.querySelector(q);
+    const lit = () => Object.fromEntries(done.map((id) => [id, colorOf(id)]));
+    function drawAll() {
+      $('#map').innerHTML = drawMap({ ids: pair, lit: lit(), seas: { cantabric: done.includes('nalon') ? 'lit' : 'on', atlantic: done.includes('tajo') ? 'lit' : 'on', mediterrani: 'on' }, aria: t('gR3Title') });
+    }
+    function ui() {
+      const id = pair[k];
+      $('#ask').innerHTML = k < pair.length ? t('gR3Ask', nameHtml(id)) : t('gR3Done');
+      $('#ctrl').innerHTML = k < pair.length
+        ? `<button class="boto principal balla" type="button" data-act="beat">${t('gDanceBtn', c + 1)}</button>`
+        : resultBox(t('good'), `<p>${t('gR3Rule')}</p>`);
+    }
+    drawAll();
+    ui();
+    state.onClick = async (b) => {
+      const a = b.dataset.act;
+      if (a === 'beat' && k < pair.length) {
+        const id = pair[k];
+        const n = countsOf(el(id));
+        if (!flow) flow = riverFlow(root, id, colorOf(id));
+        c += 1;
+        audio.note(c - 1, 0.3);
+        $('#count').textContent = t('count', c);
+        b.disabled = true;
+        await flow.go(c / n);
+        if (state.dead) return;
+        if (c >= n) {
+          flow.end();
+          flow = null;
+          done.push(id);
+          motif(id);
+          $('#count').textContent = t('gBeats', nameOf(id), n);
+          announce(t('gBeats', nameOf(id), n));
+          k += 1;
+          c = 0;
+          drawAll();
+        }
+        ui();
+        if (k >= pair.length) announce(`${t('gR3Done')} ${t('gR3Rule')}`);
+      } else if (a === 'next') next();
+    };
+  }
+
+  function scTraits(frame, next) {
+    const keys = ['cantabric', 'atlantic', 'mediterrani'];
+    tapAll({
+      frame, next, keys, head: t('gR4Title'), instr: t('gR4Instr'), doneText: t('gR4Done'),
+      render: (seen) => `<div class="trets">${keys.map((k) => `<button type="button" class="tret ${seen.has(k) ? 'obert' : ''}" data-act="grp" data-id="${k}" style="--c:${GROUP_COLOR[k]}">
+        <b>${t(`gSea_${k}`)}</b>${seen.has(k) ? `<span>${t(`gTrait_${k}`)}</span>` : `<small>${t('gTapToSee')}</small>`}</button>`).join('')}</div>`,
+      onTap: () => '',
+    });
+  }
+
+  /* --- L'escenari de la Meseta --- */
+  function scMeseta(frame, next) {
+    let step = 0; // 0: tocar la Meseta · 1: tocar el Sistema Central · 2: hecho
+    const m = M.espanya;
+    const root = paint(frame(`<h1>${t('gS1Title')}</h1><p class="text" id="ask"></p><div id="map"></div><div id="card" aria-live="polite"></div>
+      <span class="empenta"></span><div id="ctrl"></div>`), `${t('gS1Title')}. ${t('gS1Ask1')}`);
+    const $ = (q) => root.querySelector(q);
+    function draw() {
+      const bub = step === 0 ? [{ id: 'meseta', at: m.mesetaLabel, color: FOCUS, aria: t('gMeseta') }]
+        : step === 1 ? [{ id: 'central', at: elementAt(M, 'espanya', 'central', el('central')), color: GROUP_COLOR.dins, aria: nameOf('central') }] : [];
+      const labels = step >= 2 ? [{ x: m.mesetaLabel[0] - 10, y: m.mesetaLabel[1] - 52, text: t('gSubN') }, { x: m.mesetaLabel[0] - 10, y: m.mesetaLabel[1] + 18, text: t('gSubS') }] : [];
+      $('#map').innerHTML = drawMap({
+        ids: step >= 1 ? ['central'] : [], lit: step >= 2 ? { central: GROUP_COLOR.dins } : {},
+        extra: { meseta: step >= 1 ? 'lit' : 'on', labels }, bubs: bub, aria: t('gS1Title'),
+      });
+      $('#ask').innerHTML = step === 0 ? t('gS1Ask1') : step === 1 ? t('gS1Ask2') : '';
+      $('#card').innerHTML = step >= 1 ? `<p class="text">${t('gS1Card1')}</p>${step >= 2 ? `<p class="text">${t('gS1Card2')}</p>` : ''}` : '';
+      $('#ctrl').innerHTML = step >= 2 ? resultBox(t('good'), `<p>${t('gS1Done')}</p>`) : '';
+    }
+    draw();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'pick' && step < 2) {
+        step += 1;
+        audio.melody(step === 1 ? [0, 2, 4] : [4, 5, 7], 0.2);
+        draw();
+        announce(step === 1 ? `${t('gS1Card1')} ${t('gS1Ask2')}` : `${t('gS1Card2')} ${t('gS1Done')}`);
+      } else if (a === 'next') next();
+    };
+  }
+
+  /** Grupos que se encienden al tocarlos (serralades: dins/vora/fora · Catalunya: unitats o rius). */
+  function scGroups(frame, next, i) {
+    const capa = gameId === 'serralades' ? 'serralades' : i === 0 ? 'unitats' : 'rius';
+    const keys = game.grups[capa];
+    const members = (g) => Object.keys(game.els).filter((id) => (el(id).capa === capa || (capa === 'serralades' && el(id).capa === 'depressions')) && el(id).grup === g);
+    const ids = Object.keys(game.els).filter((id) => el(id).capa === capa || (capa === 'serralades' && el(id).capa === 'depressions'));
+    const key = `${gameId}_${capa}`;
+    tapAll({
+      frame, next, keys, head: t(`gG_${key}_Title`), instr: t(`gG_${key}_Instr`), doneText: t(`gG_${key}_Done`),
+      render: (seen) => {
+        const lit = {};
+        for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
+        if (capa === 'unitats') for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
+        if (capa === 'unitats' && seen.size >= keys.length) lit.transversal = '#ffffff';
+        const labels = capa === 'unitats' && seen.size >= keys.length ? Object.keys(M.catalunya.unitats).filter((u) => game.els[u]) : [];
+        return `${drawMap({ ids, lit, labels, aria: t(`gG_${key}_Title`) })}
+          <div class="g-grups">${keys.map((g) => `<button type="button" class="g-grup ${seen.has(g) ? 'ences' : ''}" data-act="grp" data-id="${g}" style="--c:${groupColor(capa, g)}">
+            <b>${grpName(capa, g)}</b><small>${grpSub(capa, g)}</small></button>`).join('')}</div>`;
+      },
+      onTap: (g) => `<p class="text"><b>${grpName(capa, g)}:</b> ${members(g).map(nameOf).join(', ')}.</p>`,
+    });
+  }
+
+  /* --- Catalunya: el tall del mar al Pirineu (relevé i plié) --- */
+  function scProfile(frame, next) {
+    const steps = PROFILE;
+    let k = 0;
+    const root = paint(frame(`<h1>${t('gC2Title')}</h1><p class="text">${t('gC2Instr')}</p><div class="escenari pla" id="tall"></div>
+      <p class="compte frase" id="move" aria-live="polite"></p><div id="card"></div><span class="empenta"></span><div id="ctrl"></div>`), `${t('gC2Title')}. ${t('gC2Instr')}`);
+    const $ = (q) => root.querySelector(q);
+    function draw() {
+      $('#tall').innerHTML = profileSvg(steps, k);
+      const s = steps[k - 1];
+      $('#move').textContent = s ? t(s.up ? 'gRelleve' : 'gPlie') : '';
+      $('#card').innerHTML = s ? `<p class="text">${nameHtml(s.id)} · ${t(`gPlace_${s.id}`)}</p>` : '';
+      $('#ctrl').innerHTML = k < steps.length
+        ? `<button class="boto principal" type="button" data-act="step">${k === 0 ? t('gC2Start') : t('gC2Next')}</button>`
+        : resultBox(t('good'), `<p>${t('gC2Done')}</p>`);
+    }
+    draw();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'step' && k < steps.length) {
+        k += 1;
+        const s = steps[k - 1];
+        audio.note(s.up ? k + 2 : 1, 0.4);
+        draw();
+        announce(`${t(s.up ? 'gRelleve' : 'gPlie')}. ${nameOf(s.id)}, ${t(`gPlace_${s.id}`)}.${k === steps.length ? ` ${t('gC2Done')}` : ''}`);
+      } else if (a === 'next') next();
+    };
+  }
+
+  /* --- Les costes --- */
+  function scCoastTypes(frame, next) {
+    const keys = ['alta', 'baixa'];
+    tapAll({
+      frame, next, keys, head: t('gK1Title'), instr: t('gK1Instr'), doneText: t('gK1Done'),
+      render: (seen) => `<div class="costes-dib">${keys.map((k) => `<button type="button" class="dib ${seen.has(k) ? 'ences' : ''}" data-act="grp" data-id="${k}" style="--c:${GROUP_COLOR[k]}">
+        ${coastSvg(k)}<b>${grpName('costes', k)}</b></button>`).join('')}</div>`,
+      onTap: (k) => `<p class="text"><b>${grpName('costes', k)}:</b> ${grpSub('costes', k)}</p>`,
+    });
+  }
+
+  /** La comprobación táctil del final de Aprèn: «toca un… que…». */
+  function scCheck(frame, next) {
+    const C = CHECKS[gameId];
+    let tries = 0;
+    let ok = false;
+    const opts = C.opts;
+    const root = paint(frame(`<h1>${t(C.q)}</h1><div id="map"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), t(C.q));
+    const $ = (q) => root.querySelector(q);
+    const wrong = new Set();
+    function draw() {
+      if (C.drawings) {
+        $('#map').innerHTML = `<div class="costes-dib">${opts.map((k) => `<button type="button" class="dib ${ok && k === C.ok ? 'ences' : ''} ${wrong.has(k) ? 'fosca' : ''}" data-act="pick" data-id="${k}" style="--c:${GROUP_COLOR[k]}">${coastSvg(k)}</button>`).join('')}</div>`;
+      } else {
+        const mapName = mapOf(game, stageOfEl(game, opts[0]));
+        $('#map').innerHTML = drawMap({
+          ids: opts, mapName, lit: ok ? { [C.ok]: colorOf(C.ok) } : {},
+          labels: [...wrong, ...(ok ? [C.ok] : [])],
+          bubs: opts.map((id) => ({ id, at: elementAt(M, mapName, id, el(id)), cls: wrong.has(id) ? 'fosca' : ok && id === C.ok ? 'triada' : '', off: ok || wrong.has(id), aria: t('gPoint') })),
+          aria: t(C.q),
+        });
+      }
+      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${t(C.done)}</p>`, t('ceGotIt')) : '';
+    }
+    draw();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'pick' && !ok) {
+        const id = b.dataset.id;
+        if (id === C.ok) {
+          ok = true;
+          audio.chord();
+          $('#fb').innerHTML = '';
+          draw();
+          announce(`${t('good')} ${t(C.done)}`);
+        } else {
+          tries += 1;
+          wrong.add(id);
+          const h = pista(Math.min(tries, 2), t(C.hint), true);
+          $('#fb').innerHTML = h.html;
+          draw();
+          announce(h.speech);
+        }
+      } else if (a === 'next') next();
+    };
+  }
+
+  /* =================== explorar una etapa: tocar cada elemento nuevo =================== */
+  function explore(si) {
+    const s = STAGES[si];
+    const mapName = mapOf(game, s);
+    const view = viewOf(M, mapName, s);
+    const ids = s.els;
+    const seen = new Set();
+    let cur = null;
+    let flow = null;
+    let c = 0;
+    const dances = gameId === 'rius'; // los ríos de España se recorren bailando: longitud = tiempos
+    const frame = (inner) => screen({
+      back: backRound(t('ceBackAria')),
+      lights: lightsRow(ids.length, seen.size, t('gExploreAria', seen.size, ids.length)),
+      inner: `<p class="etapa">${t('gTour')} · ${stageName(s)}</p>${inner}`,
+    });
+    const root = paint(frame(`<h1>${t('gExploreTitle')}</h1><p class="text">${t('gExploreInstr')}</p><div id="map"></div>
+      <div id="card" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), `${stageName(s)}. ${t('gExploreInstr')}`);
+    const $ = (q) => root.querySelector(q);
+    const ctx = [...new Set([...ids.filter((id) => el(id).capa !== 'cims'), ...ids])];
+    function drawAll() {
+      const lit = Object.fromEntries([...seen].map((id) => [id, colorOf(id)]));
+      const seas = gameId === 'rius' ? Object.fromEntries(['cantabric', 'atlantic', 'mediterrani'].map((k) => [k, [...seen].some((id) => el(id).grup === k) ? 'lit' : 'on'])) : null;
+      $('#map').innerHTML = drawMap({
+        ids: ctx, lit, seas, mapName, view, labels: [...seen].filter((id) => id !== cur),
+        bubs: ids.filter((id) => !seen.has(id) || id === cur).map((id) => ({ id, at: elementAt(M, mapName, id, el(id)), color: id === cur ? colorOf(id) : FOCUS, cls: id === cur ? 'triada' : 'nova', aria: t('gPoint') })),
+        aria: stageName(s),
+      });
+    }
+    function card() {
+      if (!cur) { $('#card').innerHTML = ''; return; }
+      const e = el(cur);
+      const g = groupsFor(game, e);
+      $('#card').innerHTML = `<div class="fitxa" style="--c:${colorOf(cur)}">${nameHtml(cur, 'gran')}
+        ${g ? `<span class="xip">${grpName(e.capa, e.grup)}</span>` : ''}<p>${txt(cur, 'ancora')}</p>
+        ${dances && flow ? `<p class="compte" id="count">${c ? t('count', c) : ''}</p>` : ''}</div>`;
+    }
+    function ctrl() {
+      const all = seen.size >= ids.length && !flow;
+      $('#ctrl').innerHTML = flow ? `<button class="boto principal balla" type="button" data-act="beat">${t('gDanceBtn', c + 1)}</button>`
+        : all ? `<button class="boto principal" type="button" data-act="go">${t('gToPractice')}</button>` : '';
+    }
+    drawAll(); card(); ctrl();
+    state.back = () => portada();
+    state.onClick = async (b) => {
+      const a = b.dataset.act;
+      if (a === 'pick' && !flow) {
+        cur = b.dataset.id;
+        const first = !seen.has(cur);
+        if (dances && el(cur).capa === 'rius' && first) {
+          drawAll();
+          flow = riverFlow(root, cur, colorOf(cur));
+          c = 0;
+          card(); ctrl();
+          announce(`${nameOf(cur)}. ${txt(cur, 'ancora')} ${t('gDanceSay')}`);
+          return;
+        }
+        seen.add(cur);
+        audio.note(seen.size * 2, 0.35);
+        if (el(cur).grup) motif(cur);
+        drawAll(); card(); ctrl();
+        root.querySelector('.llums').outerHTML = lightsRow(ids.length, seen.size, t('gExploreAria', seen.size, ids.length));
+        announce(`${nameOf(cur)}. ${txt(cur, 'ancora')}`);
+      } else if (a === 'beat' && flow) {
+        const n = countsOf(el(cur));
+        c += 1;
+        audio.note(c - 1, 0.3);
+        b.disabled = true;
+        const cnt = root.querySelector('#count');
+        if (cnt) cnt.textContent = t('count', c);
+        await flow.go(c / n);
+        if (state.dead) return;
+        if (c >= n) {
+          flow.end();
+          flow = null;
+          seen.add(cur);
+          motif(cur);
+          drawAll(); card(); ctrl();
+          root.querySelector('.llums').outerHTML = lightsRow(ids.length, seen.size, t('gExploreAria', seen.size, ids.length));
+          announce(t('gBeats', nameOf(cur), n));
+          const cn = root.querySelector('#count');
+          if (cn) cn.textContent = t('gBeats', nameOf(cur), n);
+        } else ctrl();
+      } else if (a === 'go') {
+        const p = progress();
+        p.stages[s.id] = { ...(p.stages[s.id] || { rounds: 0 }), explored: true };
+        saveProgress(p);
+        practice(si);
+      }
+    };
+  }
+
+  /* =================== Practica =================== */
+  function practice(si, { plan = null, review = false } = {}) {
+    const s = STAGES[si] || STAGES[STAGES.length - 1];
+    const due = review ? [] : dueList(6).filter((d) => !s.els.includes(d.id)).map((d) => ({ type: d.type, id: d.id }));
+    const items = plan || buildRound(game, s, { due });
+    const repeated = new Set();
+    let i = 0;
+    let first = 0;
+    const counted = items.length;
+    const okIds = [];
+    function show() {
+      const it = items[i];
+      const frame = (inner) => screen({
+        back: backRound(t('ceBackAria')),
+        lights: lightsRow(items.length, i, t('mdStepAria', i + 1, items.length)),
+        inner: `<p class="etapa">${review ? t('ceReview') : `${stageName(s)}`}${it.again ? ` · ${t('gAgain')}` : ''}</p>${inner}`,
+      });
+      const onDone = (missed) => {
+        if (!it.again) {
+          if (!missed) first += 1;
+          recordResult(`g:${gameId}:${it.type}:${it.id}`, `${title} · ${it.type === 'ordre' ? t(`gOrderLabel_${it.id}`) : nameOf(it.id)}`,
+            { geo: gameId, type: it.type, id: it.id }, { missed, firstTry: !missed });
+          // lo que falla vuelve una vez al final de la ronda (sin contar)
+          if (missed && !repeated.has(`${it.type}:${it.id}`)) { repeated.add(`${it.type}:${it.id}`); items.push({ ...it, again: true }); }
+        }
+        if (it.type !== 'ordre' && !okIds.includes(it.id)) okIds.push(it.id);
+        i += 1;
+        if (i < items.length) show(); else end();
+      };
+      const run = { grup: itemGroup, onEs: itemFind, nom: itemName, ordre: itemOrder }[it.type];
+      run(it, s, frame, onDone);
+      state.back = () => portada();
+    }
+    function end() {
+      const p = progress();
+      if (!review && STAGES[si]) {
+        p.stages[s.id] = { explored: true, ...(p.stages[s.id] || {}), rounds: ((p.stages[s.id] || {}).rounds || 0) + 1 };
+        saveProgress(p);
+      }
+      finale(okIds, { first, total: counted, review });
+    }
+    show();
+  }
+
+  /** Pantalla del final: la coreografía de luces (lo trabajado se enciende al ritmo) y la pausa. */
+  function finale(ids, { first, total, review }) {
+    const mapName = game.mapa;
+    const onMap = ids.filter((id) => mapOf(game, stageOfEl(game, id)) === mapName);
+    const root = paint(screen({
+      back: backPill(title),
+      inner: `<h1>${t('endTitle')}</h1>
+        <p class="text">${t('gEnd', first, total)}</p>
+        <div id="show">${drawMap({ ids: context(onMap[0] || Object.keys(game.els)[0]).filter((x) => mapOf(game, stageOfEl(game, x)) === mapName), aria: t('gShowAria') })}</div>
+        <p class="nota">${t('gPause')}</p>
+        <span class="empenta"></span>
+        <button class="boto secundari" type="button" data-act="show">${t('gShowBtn')}</button>
+        <div class="fila">
+          ${!review && dueList().length ? `<button class="boto secundari" type="button" data-act="review">${t('ceToReview', dueList().length)}</button>` : ''}
+          <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
+        </div>`,
+    }), `${t('endTitle')} ${t('gEnd', first, total)} ${t('gPause')}`);
+    state.back = () => portada();
+    let playing = false;
+    async function show() {
+      if (playing) return;
+      playing = true;
+      const svg = root.querySelector('#show');
+      for (const [j, id] of onMap.entries()) {
+        if (state.dead) return;
+        const path = svg.querySelector(`.riu[data-riu="${id}"]`);
+        if (path) { path.style.setProperty('--c', colorOf(id)); path.classList.add('ences'); }
+        audio.note(j * 2 % 9, 0.3);
+        await sleep(380);
+      }
+      // las otras capas: se encienden todas a la vez
+      svg.innerHTML = drawMap({ ids: context(onMap[0] || Object.keys(game.els)[0]).filter((x) => mapOf(game, stageOfEl(game, x)) === mapName), lit: Object.fromEntries(onMap.map((id) => [id, colorOf(id)])), aria: t('gShowAria') });
+      audio.chord();
+      playing = false;
+    }
+    if (onMap.length) setTimeout(() => { if (!state.dead) show(); }, 500);
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'show') show();
+      else if (a === 'review') reviewList();
+      else if (a === 'theme') portada();
+    };
+  }
+
+  /* --- «A quin grup?»: tocar el mar, la posición o el tipo --- */
+  function itemGroup(it, s, frame, onDone) {
+    const id = it.id;
+    const e = el(id);
+    const gs = groupsFor(game, e);
+    const { mapName, view } = viewFor(id);
+    let hint = 0;
+    let missed = false;
+    let ok = false;
+    const off = new Set();
+    const q = t(`gGrupQ_${gameId}_${e.capa === 'depressions' ? 'serralades' : e.capa}`, nameOf(id));
+    const root = paint(frame(`<h1>${q}</h1><div class="nom-gran">${nameHtml(id, 'gran')}</div><div id="map"></div><div id="grups"></div>
+      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
+    const $ = (x) => root.querySelector(x);
+    function draw() {
+      const ids = context(id);
+      const seas = gameId === 'rius' ? Object.fromEntries(['cantabric', 'atlantic', 'mediterrani'].map((k) => [k, ok && k === e.grup ? 'lit' : 'on'])) : null;
+      $('#map').innerHTML = drawMap({ ids, mapName, view, seas, lit: { [id]: ok ? colorOf(id) : FOCUS }, aria: q });
+      $('#grups').innerHTML = `<div class="g-grups">${gs.map((g) => `<button type="button" class="g-grup ${ok && g === e.grup ? 'ences' : ''} ${off.has(g) ? 'fosca' : ''}"
+        data-act="grp" data-g="${g}" style="--c:${groupColor(e.capa, g)}" ${ok || off.has(g) ? 'disabled' : ''}><b>${grpName(e.capa, g)}</b><small>${grpSub(e.capa, g)}</small></button>`).join('')}</div>`;
+      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}</p>`) : '';
+    }
+    const hintText = () => (hint === 1 ? t(`gH1_${gameId}_${e.capa === 'depressions' ? 'serralades' : e.capa}`) : hint === 2 ? txt(id, 'zona') : t('gH3Two'));
+    function giveHint(almost) {
+      hint = Math.min(3, hint + 1);
+      if (hint === 3) { const w = gs.filter((g) => g !== e.grup && !off.has(g)); if (w.length > 1) off.add(w[0]); }
+      const h = pista(hint, hintText(), almost);
+      $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+      draw();
+      announce(h.speech);
+      if (hint === 2 && e.capa === 'rius' && gameId === 'rius') travel(root, id, { counts: 2, color: FOCUS, isDead: () => state.dead || ok });
+    }
+    draw();
+    $('#fb').innerHTML = `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'grp' && !ok) {
+        if (b.dataset.g === e.grup) {
+          ok = true;
+          motif(id);
+          $('#fb').innerHTML = '';
+          draw();
+          if (e.capa === 'rius' && M[mapName].rius[id]) travel(root, id, { counts: Math.min(3, countsOf(e)), color: colorOf(id), isDead: () => state.dead });
+          announce(`${t('good')} ${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}`);
+        } else {
+          missed = true;
+          off.add(b.dataset.g);
+          giveHint(true);
+        }
+      } else if (a === 'hint' && !ok) giveHint(false);
+      else if (a === 'next') onDone(missed);
+    };
+  }
+
+  /* --- «On és?»: tocar el punto del mapa --- */
+  function itemFind(it, s, frame, onDone) {
+    const id = it.id;
+    const e = el(id);
+    const st = stageOfEl(game, id);
+    const { mapName, view } = viewFor(id);
+    const opts = findOptions(game, st, id, { pool: knownAt(game, s) });
+    let hint = 0;
+    let missed = false;
+    let ok = false;
+    const off = new Set();
+    const named = new Set(); // los que tocó por error: se ve su nombre (el error informa)
+    const q = e.pregunta ? e.pregunta[lang] : t('gFindQ');
+    const root = paint(frame(`<h1>${q}</h1>${e.pregunta ? '' : `<div class="nom-gran">${nameHtml(id, 'gran')}</div>`}<div id="map"></div>
+      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), e.pregunta ? q : `${q} ${nameOf(id)}`);
+    const $ = (x) => root.querySelector(x);
+    function draw() {
+      const lit = ok ? { [id]: colorOf(id) } : {};
+      for (const w of named) lit[w] = 'rgba(255,255,255,.5)';
+      $('#map').innerHTML = drawMap({
+        ids: [...new Set([...context(id), ...opts])], mapName, view, lit, labels: [...named, ...(ok ? [id] : [])],
+        bubs: opts.map((k) => ({ id: k, at: elementAt(M, mapName, k, el(k)), cls: ok && k === id ? 'triada' : off.has(k) ? 'fosca' : '', off: ok || off.has(k), aria: t('gPoint') })),
+        aria: q,
+      });
+      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${t('gFindOk', nameOf(id))} ${txt(id, 'ancora')}</p>`) : '';
+    }
+    const hintText = () => (hint === 1 ? txt(id, 'zona') : hint === 2 ? t('gH2Three') : t('gH3Two'));
+    function giveHint(almost) {
+      hint = Math.min(3, hint + 1);
+      const keep = hint === 2 ? 3 : hint === 3 ? 2 : 99;
+      const live = opts.filter((k) => !off.has(k));
+      for (const k of live.filter((x) => x !== id).slice(Math.max(0, keep - 1))) off.add(k);
+      const h = pista(hint, hintText(), almost);
+      $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+      draw();
+      announce(h.speech);
+    }
+    draw();
+    $('#fb').innerHTML = `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'pick' && !ok) {
+        const k = b.dataset.id;
+        if (k === id) {
+          ok = true;
+          audio.chord();
+          if (el(id).grup) setTimeout(() => motif(id), 500);
+          $('#fb').innerHTML = '';
+          draw();
+          announce(`${t('good')} ${t('gFindOk', nameOf(id))} ${txt(id, 'ancora')}`);
+        } else {
+          missed = true;
+          named.add(k);
+          off.add(k);
+          const msg = t('gThisIs', nameOf(k));
+          hint = Math.min(3, hint + 1);
+          const keep = hint === 2 ? 3 : hint === 3 ? 2 : 99;
+          const live = opts.filter((x) => !off.has(x));
+          for (const x of live.filter((y) => y !== id).slice(Math.max(0, keep - 1))) off.add(x);
+          const h = pista(hint, `${msg} ${hintText()}`, false);
+          $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+          draw();
+          announce(h.speech);
+        }
+      } else if (a === 'hint' && !ok) giveHint(false);
+      else if (a === 'next') onDone(missed);
+    };
+  }
+
+  /* --- «Com es diu?»: el elemento se enciende y se elige su nombre entre 3 --- */
+  function itemName(it, s, frame, onDone) {
+    const id = it.id;
+    const e = el(id);
+    const { mapName, view } = viewFor(id);
+    const pool = knownAt(game, s).filter((k) => mapOf(game, stageOfEl(game, k)) === mapName);
+    const opts = nameOptions(game, id, lang, { pool });
+    let hint = 0;
+    let missed = false;
+    let ok = false;
+    const off = new Set();
+    const q = t(`gNameQ_${e.capa}`);
+    const root = paint(frame(`<h1>${q}</h1><div id="map"></div><div id="opts"></div>
+      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
+    const $ = (x) => root.querySelector(x);
+    function draw() {
+      $('#map').innerHTML = drawMap({ ids: context(id), mapName, view, lit: { [id]: ok ? colorOf(id) : FOCUS }, labels: ok ? [id] : [], aria: q });
+      $('#opts').innerHTML = `<div class="noms">${opts.map((k) => `<div class="opcio ${off.has(k) ? 'fosca' : ''} ${ok && k === id ? 'ences' : ''}">
+        <button type="button" class="nom-b" data-act="name" data-id="${k}" ${ok || off.has(k) ? 'disabled' : ''}>${nameHtml(k)}</button>
+        <button type="button" class="rodo petit" data-act="sayname" data-id="${k}" aria-label="${t('listen')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>`).join('')}</div>`;
+      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${t('gNameOk', nameOf(id))} ${txt(id, 'ancora')}</p>`) : '';
+    }
+    const hintText = () => (hint === 1 ? t('gFirstSyl', firstSyllable(e.nom[lang])) : hint === 2 ? txt(id, 'ancora') : t('gH3Two'));
+    function giveHint(almost) {
+      hint = Math.min(3, hint + 1);
+      if (hint === 3) { const w = opts.filter((k) => k !== id && !off.has(k)); if (w.length > 1) off.add(w[0]); }
+      const h = pista(hint, hintText(), almost);
+      $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
+      draw();
+      announce(h.speech);
+    }
+    draw();
+    $('#fb').innerHTML = `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'sayname') speak(nameOf(b.dataset.id));
+      else if (a === 'name' && !ok) {
+        if (b.dataset.id === id) {
+          ok = true;
+          audio.chord();
+          $('#fb').innerHTML = '';
+          draw();
+          announce(`${t('good')} ${t('gNameOk', nameOf(id))} ${txt(id, 'ancora')}`);
+        } else {
+          missed = true;
+          off.add(b.dataset.id);
+          giveHint(true);
+        }
+      } else if (a === 'hint' && !ok) giveHint(false);
+      else if (a === 'next') onDone(missed);
+    };
+  }
+
+  /* --- Ordenar: cimas de más alta a más baja (barras a escala) o costas de norte a sur (en columna) --- */
+  function itemOrder(it, s, frame, onDone) {
+    const kind = it.id;
+    const order = orderList(game, kind);
+    const st = game.etapes.find((x) => x.ordre === kind) || s;
+    const mapName = mapOf(game, st);
+    const shown = kind === 'cims' ? order.slice().sort(() => 0.5 - Math.random()) : order.slice().sort(() => 0.5 - Math.random());
+    const placed = [];
+    let missed = false;
+    let hint = 0;
+    const q = t(`gOrderQ_${kind}`);
+    const root = paint(frame(`<h1>${q}</h1><div id="map"></div><div id="ord"></div><div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
+    const $ = (x) => root.querySelector(x);
+    const max = kind === 'cims' ? Math.max(...order.map((k) => el(k).alcada)) : 1;
+    function draw() {
+      const done = placed.length >= order.length;
+      const nextId = order[placed.length];
+      if (kind === 'costes') {
+        $('#map').innerHTML = drawMap({ ids: order, mapName, lit: Object.fromEntries(placed.map((k) => [k, colorOf(k)])), labels: placed, aria: q });
+        $('#ord').innerHTML = `<div class="columna">${shown.map((k) => `<button type="button" class="nom-b ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
+          ${placed.includes(k) ? `<span class="pos">${placed.indexOf(k) + 1}</span>` : ''}${nameHtml(k)}</button>`).join('')}</div>`;
+      } else {
+        $('#map').innerHTML = '';
+        $('#ord').innerHTML = `<div class="barres">${shown.map((k) => {
+          const h = Math.round((el(k).alcada / max) * 100);
+          return `<button type="button" class="barra-cim ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
+            <span class="pal" style="height:${h}%"></span><span class="nom">${nameHtml(k)}</span><small>${thousands(el(k).alcada)} m</small></button>`;
+        }).join('')}</div>`;
+      }
+      $('#ctrl').innerHTML = done ? resultBox(t('good'), `<p>${t(`gOrderOk_${kind}`)}</p>`) : '';
+    }
+    draw();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'ord') {
+        const k = b.dataset.id;
+        if (k === order[placed.length]) {
+          placed.push(k);
+          audio.note(kind === 'cims' ? 8 - placed.length * 2 : placed.length * 2, 0.4);
+          $('#fb').innerHTML = '';
+          draw();
+          if (placed.length >= order.length) { audio.chord(); announce(`${t('good')} ${t(`gOrderOk_${kind}`)}`); }
+          else announce(nameOf(k));
+        } else {
+          missed = true;
+          hint = Math.min(2, hint + 1);
+          const h = pista(hint, t(`gOrderH${hint}_${kind}`), true);
+          $('#fb').innerHTML = h.html;
+          draw();
+          announce(h.speech);
+        }
+      } else if (a === 'next') onDone(missed);
+    };
+  }
+
+  /* =================== Repassa =================== */
+  function reviewList() {
+    const due = dueList(ROUND);
+    const label = (x) => (x.type === 'ordre' ? t(`gOrderLabel_${x.id}`) : nameOf(x.id));
+    const body = due.length ? `
+      <p class="text">${t('gReviewIntro', due.length)}</p>
+      <div class="llista">${due.map((x) => {
+        const on = Math.max(0, Math.min(2, x.box - 1));
+        return `<div class="carta"><span class="num nom-c">${label(x)}</span>
+          <div class="info"><span>${t('ceBoxText', x.box)}</span><div class="domini" role="img" aria-label="${t('ceLightsAria', on, 2)}">${[0, 1].map((j) => `<i class="${j < on ? 'on' : ''}"></i>`).join('')}</div></div></div>`;
+      }).join('')}</div>
+      <p class="nota">${t('ceReviewNote')}</p>
+      <span class="empenta"></span>
+      <button class="boto principal" type="button" data-act="start">${t('ceReviewStart')}</button>`
+      : `<p class="text">${t('ceReviewNone')}</p><span class="empenta"></span>
+         <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>`;
+    paint(screen({ back: backPill(title), inner: `<p class="etapa">${t('ceReview')}</p><h1>${t('ceReviewTitle')}</h1>${body}` }),
+      `${t('ceReviewTitle')}. ${due.length ? t('gReviewIntro', due.length) : t('ceReviewNone')}`);
+    state.back = () => portada();
+    state.onClick = (b) => {
+      const a = b.dataset.act;
+      if (a === 'start') practice(STAGES.length - 1, { plan: due.map((x) => ({ type: x.type, id: x.id })), review: true });
+      else if (a === 'theme') portada();
+    };
+  }
+
+  portada();
+
+  return {
+    onClick: (b) => {
+      const a = b.dataset.act;
+      if (a === 'read') return speak(spoken);
+      if (a === 'back') return state.back();
+      return state.onClick(b);
+    },
+    dispose() {
+      state.dead = true;
+      document.body.classList.remove('escena');
+    },
+  };
+}
+
+/* =================== dibujos de Aprèn =================== */
+
+/** Las comprobaciones del final de Aprèn. */
+const CHECKS = {
+  rius: { q: 'gCheckQ_rius', opts: ['nalon', 'tajo', 'ebre'], ok: 'nalon', hint: 'gCheckH_rius', done: 'gCheckDone_rius' },
+  serralades: { q: 'gCheckQ_serralades', opts: ['central', 'cantabrica', 'betics'], ok: 'cantabrica', hint: 'gCheckH_serralades', done: 'gCheckDone_serralades' },
+  catalunya: { q: 'gCheckQ_catalunya', opts: ['garona', 'ter', 'segre'], ok: 'garona', hint: 'gCheckH_catalunya', done: 'gCheckDone_catalunya' },
+  costes: { q: 'gCheckQ_costes', opts: ['alta', 'baixa'], ok: 'baixa', hint: 'gCheckH_costes', done: 'gCheckDone_costes', drawings: true },
+};
+
+/** El tall de Catalunya, de Barcelona (mar) al Pirineu: serralada = relevé (puja), depressió = plié (baixa). */
+const PROFILE = [
+  { id: 'litoral', h: 512, up: true },
+  { id: 'depressio', h: 150, up: false },
+  { id: 'prelitoral', h: 1236, up: true },
+  { id: 'central', h: 420, up: false },
+  { id: 'prepirineu', h: 2506, up: true },
+  { id: 'pirineu', h: 3143, up: true },
+];
+
+function profileSvg(steps, k) {
+  const W = 390;
+  const H = 200;
+  const x0 = 46;
+  const dx = (W - x0 - 22) / steps.length;
+  const y = (h) => Math.round(172 - (h / 3143) * 140);
+  const pts = [[8, 176], [x0 - 10, 172], ...steps.map((s, i) => [Math.round(x0 + dx * (i + 0.5)), y(s.h)]), [W, y(2800)]];
+  const d = pts.map(([px, py], i) => {
+    if (i === 0) return `M${px} ${py}`;
+    const [qx, qy] = pts[i - 1];
+    const mx = (qx + px) / 2;
+    return `C${mx} ${qy} ${mx} ${py} ${px} ${py}`;
+  }).join(' ');
+  const cur = k ? pts[k + 1] : pts[1];
+  const marks = steps.map((s, i) => {
+    const [px, py] = pts[i + 2];
+    const on = i < k;
+    return `<circle cx="${px}" cy="${py}" r="${on ? 6 : 4}" fill="${on ? 'var(--focus)' : 'rgba(255,255,255,.35)'}"/>`;
+  }).join('');
+  return `<svg class="terra" viewBox="0 0 ${W} ${H}" role="img" aria-label="tall">
+    <rect x="0" y="174" width="${x0 - 6}" height="26" fill="rgba(255,176,84,.35)"/>
+    <text x="6" y="194" font-size="12" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">MAR</text>
+    <path d="${d} L${W} ${H} L0 ${H} Z" fill="rgba(166,139,255,.22)"/>
+    <path d="${d}" fill="none" stroke="var(--c9)" stroke-width="3" stroke-linecap="round"/>
+    ${marks}
+    <g transform="translate(${cur[0]} ${cur[1]})"><use href="#ballarina" x="-11" y="-38" width="22" height="37" style="color:var(--c3)"/></g>
+  </svg>`;
+}
+
+/** La Meseta inclinada: alta al este (Sistema Ibèric), baja al oeste (Atlàntic). La gota rueda hacia el oeste. */
+function slopeSvg() {
+  return `<svg class="terra" viewBox="0 0 390 210" role="img" aria-label="Meseta">
+    <rect x="0" y="168" width="70" height="42" fill="rgba(255,95,168,.35)"/>
+    <rect x="330" y="168" width="60" height="42" fill="rgba(255,176,84,.35)"/>
+    <text x="8" y="200" font-size="12" font-weight="700" fill="var(--c3)" font-family="Lexend,system-ui">ATLÀNTIC</text>
+    <text x="385" y="200" text-anchor="end" font-size="12" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">MED.</text>
+    <text x="8" y="22" font-size="12" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">← OEST</text>
+    <text x="385" y="22" text-anchor="end" font-size="12" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">EST →</text>
+    <path d="M0 170 L70 170 Q90 150 110 128 L270 82 Q285 40 300 40 Q318 40 330 100 L345 170 L390 170 L390 210 L0 210 Z" fill="rgba(166,139,255,.3)" stroke="var(--c9)" stroke-width="3"/>
+    <path class="pendent" d="M286 66 L270 80 L110 128 Q90 150 70 170 L20 172" fill="none" stroke="none"/>
+    <text x="190" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--focus)" font-family="Lexend,system-ui" transform="rotate(-16 190 96)">MESETA</text>
+    <text x="300" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">S. IBÈRIC</text>
+    <circle class="gota" cx="286" cy="62" r="8" fill="var(--c2)" stroke="#fff" stroke-width="2"/>
+  </svg>`;
+}
+
+/** La gota baja por la Meseta hasta el Atlántico. */
+async function rollDrop(path) {
+  if (!path) return;
+  const svg = path.ownerSVGElement;
+  const drop = svg.querySelector('.gota');
+  const total = typeof path.getTotalLength === 'function' ? path.getTotalLength() : 0;
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!total || reduce) {
+    drop.setAttribute('cx', '30');
+    drop.setAttribute('cy', '166');
+    return;
+  }
+  const t0 = Date.now();
+  const ms = 2600;
+  await new Promise((resolve) => {
+    const step = () => {
+      const q = Math.min(1, (Date.now() - t0) / ms);
+      const p = path.getPointAtLength(q * q * total);
+      drop.setAttribute('cx', p.x.toFixed(1));
+      drop.setAttribute('cy', (p.y - 6).toFixed(1));
+      if (q < 1) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/** Dibujo de una costa alta (penya-segat) o baixa (platja). */
+function coastSvg(k) {
+  if (k === 'alta') {
+    return `<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="0" y="0" width="160" height="110" fill="#1a1230"/>
+      <rect x="0" y="78" width="160" height="32" fill="rgba(79,216,255,.45)"/>
+      <path d="M70 110 L74 40 L84 26 L100 22 L160 18 L160 110 Z" fill="var(--c9)" opacity=".85"/>
+      <path d="M0 84 q10 -5 20 0 t20 0 t20 0 t20 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></svg>`;
+  }
+  return `<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="0" y="0" width="160" height="110" fill="#1a1230"/>
+    <rect x="0" y="78" width="160" height="32" fill="rgba(79,216,255,.45)"/>
+    <path d="M40 110 Q70 84 100 76 L160 70 L160 110 Z" fill="#ffe2a8" opacity=".85"/>
+    <path d="M0 84 q10 -5 20 0 t20 0 t20 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+    <circle cx="130" cy="28" r="12" fill="var(--focus)" opacity=".8"/></svg>`;
+}

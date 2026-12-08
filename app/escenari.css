@@ -488,3 +488,108 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .fileta.mini{gap:0;padding:2px 3px;border-radius:7px}
 .fileta.mini svg{width:12px;height:20px}
 .fileta.mini.sobra{outline-width:2px}
+
+/* ---------- Socials: los mapas (geo-mapa.js) ---------- */
+.mapa-caixa{position:relative;width:100%;max-width:520px;margin:0 auto;border-radius:20px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--vora),0 12px 40px rgba(0,0,0,.35)}
+.mapa{display:block;width:100%;height:auto}
+.mapa .aigua{fill:#170f29}
+.mapa .mar ellipse{opacity:.10;filter:blur(10px);transition:opacity .6s}
+.mapa .mar.ences ellipse{opacity:.6}
+.mapa .altres{fill:#2a2040}
+.mapa .terra{fill:#4b3768;stroke:rgba(255,255,255,.35);stroke-width:.7}
+.mapa .meseta{fill:rgba(255,210,122,.13);stroke:rgba(255,210,122,.55);stroke-width:1.2;stroke-dasharray:3 4;transition:fill .5s}
+.mapa .meseta.encesa{fill:rgba(255,210,122,.38)}
+.mapa .unitat{fill:var(--c);fill-opacity:.32;transition:fill-opacity .4s}
+.mapa .unitat.encesa{fill-opacity:.85}
+.mapa .unitat.fosca{fill-opacity:.12}
+.mapa .plana{fill:#fff;fill-opacity:.16}
+.mapa .serra{fill:none;stroke:var(--c);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.35;transition:stroke-opacity .4s}
+.mapa .serra.encesa{stroke-opacity:.95;filter:drop-shadow(0 0 5px var(--c))}
+.mapa .costa{fill:none;stroke:var(--c);stroke-width:2;stroke-opacity:.4;stroke-linecap:round}
+.mapa .costa.encesa{stroke-width:5;stroke-opacity:1;filter:drop-shadow(0 0 4px var(--c))}
+.mapa .riu{fill:none;stroke:#b9d7ff;stroke-opacity:.55;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s}
+.mapa .riu.ences{stroke:var(--c);stroke-opacity:1;stroke-width:3;filter:drop-shadow(0 0 3px var(--c))}
+.mapa .riu.flux{stroke:var(--c);stroke-opacity:1;stroke-width:3.4}
+.mapa .cim{fill:#e9dcff;stroke:#22142f;stroke-width:1}
+.mapa .cim.ences{fill:var(--focus);filter:drop-shadow(0 0 5px var(--focus))}
+.mapa .ciutat{fill:var(--focus);stroke:#22142f;stroke-width:1}
+.mapa .canaries rect{fill:#170f29;stroke:rgba(255,255,255,.25);stroke-dasharray:3 3}
+.mapa .nom-mar{font:700 11px Lexend,system-ui;letter-spacing:.14em;fill:var(--apagat);text-transform:uppercase}
+.mapa .nom-mar.ences{fill:var(--c)}
+.mapa .etiq{font:700 11px Lexend,system-ui;fill:var(--text);paint-order:stroke;stroke:#170f29;stroke-width:3px;stroke-linejoin:round}
+/* Las bombolles: lo que se toca. Sin números: un punto luminoso dentro de una zona táctil de 46 px. */
+.bombolla{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:2;display:grid;place-items:center;transition:opacity .3s,transform .2s}
+.bombolla i{width:24px;height:24px;border-radius:50%;background:var(--c,var(--text));border:3px solid #170f29;box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 12px var(--c,rgba(255,255,255,.5))}
+.bombolla.nova i{background:var(--focus);animation:batec 1.6s ease-in-out infinite}
+.bombolla.fosca{opacity:.2}
+.bombolla.triada i{transform:scale(1.25);box-shadow:0 0 0 3px var(--focus),0 0 18px var(--focus)}
+@keyframes batec{50%{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 0 9px rgba(255,210,122,.28)}}
+.mapa .depr{fill:var(--c);fill-opacity:.16;stroke:var(--c);stroke-opacity:.5;stroke-dasharray:4 4;stroke-width:1}
+.mapa .depr.encesa{fill-opacity:.6;stroke-opacity:1}
+
+/* nombres con sílabas en colores alternos */
+.nom-sil .w{white-space:nowrap}
+.nom-sil .w>span:nth-child(odd){color:var(--text)}
+.nom-sil .w>span:nth-child(even){color:var(--c2)}
+.nom-sil.gran{font-size:1.5em;font-weight:700;letter-spacing:.02em}
+.nom-gran{text-align:center;margin:-4px 0 2px}
+.fitxa{border:1px solid var(--vora);border-left:6px solid var(--c);background:var(--panell);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.fitxa p{margin:0;color:var(--suau);line-height:1.55;font-size:.95em}
+.fitxa .compte{margin:0}
+.xip{align-self:flex-start;font-size:.78em;font-weight:700;letter-spacing:.06em;color:#22142f;background:var(--c);border-radius:999px;padding:3px 12px}
+
+/* grupos (vessants, posición, tipo de costa): botones grandes con su color */
+.g-grups{display:flex;flex-direction:column;gap:10px}
+.g-grup{min-height:62px;border-radius:18px;border:2px solid var(--c);background:var(--panell);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 16px;text-align:left;transition:background .3s,opacity .3s}
+.g-grup b{font-size:1em;color:var(--text)}
+.g-grup small{font-size:.8em;color:var(--suau)}
+.g-grup.ences{background:var(--c)}.g-grup.ences b,.g-grup.ences small{color:#22142f}
+.g-grup.fosca{opacity:.3}
+.trets{display:flex;flex-direction:column;gap:10px}
+.tret{border-radius:18px;border:2px solid var(--c);background:var(--panell);padding:12px 16px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.tret b{color:var(--c)}
+.tret span{color:var(--text);line-height:1.5;font-size:.95em}
+.tret small{color:var(--apagat);font-size:.8em}
+
+/* «Com es diu?»: tres nombres, cada uno con su altavoz */
+.noms{display:flex;flex-direction:column;gap:10px}
+.opcio{display:flex;gap:8px;align-items:center;transition:opacity .3s}
+.opcio.fosca{opacity:.3}
+.nom-b{flex:1;min-height:58px;border-radius:18px;border:1px solid var(--vora);background:var(--panell);font-size:1.1em;font-weight:600;padding:6px 14px;text-align:left;position:relative}
+.opcio.ences .nom-b{border-color:var(--be);background:var(--be-suau)}
+.rodo.petit{width:44px;height:44px}
+.rodo.petit svg{width:20px;height:20px}
+.columna{display:flex;flex-direction:column;gap:8px}
+.columna .nom-b.posat{opacity:.55;border-color:var(--be)}
+.nom-b .pos{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--be);color:#22142f;font-size:.8em;margin-right:10px}
+.glow{box-shadow:0 0 0 3px var(--be),0 0 16px var(--be)!important}
+
+/* cimas en barras a escala */
+.barres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:270px;padding-top:8px}
+.barra-cim{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;border-radius:14px;padding:6px 2px}
+.barra-cim .pal{width:70%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#efe6ff,#8a70c4);box-shadow:0 0 12px rgba(166,139,255,.35)}
+.barra-cim .nom{font-size:.72em;font-weight:600;text-align:center;line-height:1.25}
+.barra-cim small{font-size:.7em;color:var(--apagat)}
+.barra-cim.posat .pal{background:var(--be)}
+
+/* la gira: las etapas como fechas de un cartel */
+.gira-t{font-size:1em;margin:6px 0 0;color:var(--focus);letter-spacing:.06em;text-transform:uppercase}
+.gira{display:flex;flex-direction:column;gap:8px}
+.data{display:flex;align-items:center;gap:12px;border-radius:16px;border:1px solid var(--vora);background:var(--panell);padding:10px 14px;text-align:left}
+.data .n{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.85em;background:rgba(255,255,255,.1)}
+.data .nom{display:flex;flex-direction:column;gap:2px;min-width:0}
+.data .nom b{font-size:.95em}
+.data .nom small{font-size:.75em;color:var(--apagat);line-height:1.35}
+.data.ara{border-color:var(--or);background:var(--or-suau)}.data.ara .n{background:var(--or);color:#22142f}
+.data.feta .n{background:var(--be);color:#22142f}
+.data:disabled{opacity:.35}
+
+/* dibujos de costa alta y baja */
+.costes-dib{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dib{border-radius:18px;border:2px solid var(--vora);background:var(--panell);padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;transition:opacity .3s}
+.dib svg{width:100%;height:auto;border-radius:12px}
+.dib.ences{border-color:var(--c);box-shadow:0 0 16px var(--c)}
+.dib.fosca{opacity:.3}
+.balla{background:var(--c3);color:#fff;box-shadow:0 8px 24px rgba(255,95,168,.35)}
+.carta .nom-c{font-size:.95em;font-weight:700}
