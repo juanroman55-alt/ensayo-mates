@@ -27,7 +27,7 @@ const DICT = {
     langName: 'Català',
     htmlLang: 'ca',
     appName: 'Oli',
-    subtitle: "1r d'ESO al teu ritme",
+    subtitle: "Primer d'ESO, al teu ritme",
     homeBtn: 'Inici',
     count: (s) => `i-${s <= 9 ? NUM.ca[s] : s}`,
 
@@ -245,7 +245,7 @@ const DICT = {
     uHintNames: ['recorda', 'mira', 'gairebé'],
 
     // portada, menú d'assignatures i ajustos
-    coverTag: "1r d'ESO, al teu ritme.",
+    coverTag: "Primer d'ESO, al teu ritme.",
     coverBtn: "Comença l'aventura",
     coverAria: 'Olivia sota els focus, fent el signe de la victòria amb les dues mans.',
     balletAria: "Una ballarina sota el focus, envoltada de llums d'escenari.",
@@ -818,7 +818,7 @@ const DICT = {
     langName: 'Castellano',
     htmlLang: 'es',
     appName: 'Oli',
-    subtitle: '1.º de ESO a tu ritmo',
+    subtitle: 'Primero de ESO, a tu ritmo',
     homeBtn: 'Inicio',
     count: (s) => `y-${s <= 9 ? NUM.es[s] : s}`,
 
@@ -1029,7 +1029,7 @@ const DICT = {
     uHintNames: ['recuerda', 'mira', 'casi'],
 
     // portada, menú de asignaturas y ajustes
-    coverTag: '1.º de ESO, a tu ritmo.',
+    coverTag: 'Primero de ESO, a tu ritmo.',
     coverBtn: 'Comienza la aventura',
     coverAria: 'Olivia bajo los focos, haciendo el signo de la victoria con las dos manos.',
     balletAria: 'Una bailarina bajo el foco, rodeada de luces de escenario.',

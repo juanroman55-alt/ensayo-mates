@@ -1,7 +1,7 @@
 {
   "name": "Oli",
   "short_name": "Oli",
-  "description": "Jocs per practicar 1r d'ESO a casa",
+  "description": "Jocs per practicar primer d'ESO a casa",
   "lang": "ca",
   "start_url": "./",
   "scope": "./",
