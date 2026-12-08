@@ -91,9 +91,9 @@ export function runGeo(env, data, gameId) {
   const progress = () => ({ learned: false, stages: {}, ...(store.get('geo', {})[gameId] || {}) });
   function saveProgress(p) { const all = store.get('geo', {}); all[gameId] = p; store.set('geo', all); }
   const stageDone = (p, s) => !!(p.stages[s.id] && p.stages[s.id].rounds > 0);
-  const unlocked = (p, i) => i === 0 || STAGES.slice(0, Math.min(i, STAGES.length - 1)).every((s) => s.assaig || stageDone(p, s));
   const nextStage = (p) => {
-    const i = STAGES.findIndex((s, j) => !s.assaig && !stageDone(p, s) && unlocked(p, j));
+    // Todas las etapas están abiertas (decisión del abuelo, dic. 2026); esta es la que se sugiere: la primera sin terminar.
+    const i = STAGES.findIndex((s) => !s.assaig && !stageDone(p, s));
     return i < 0 ? STAGES.length - 1 : i;
   };
   const stageName = (s) => t(`gSt_${gameId}_${s.id}`);
@@ -177,10 +177,9 @@ export function runGeo(env, data, gameId) {
     const ids = Object.keys(game.els).filter((id) => mapOf(game, stageOfEl(game, id)) === game.mapa && (el(id).capa === capa0 || done.has(id)));
     const lit = Object.fromEntries([...done].filter((id) => ids.includes(id)).map((id) => [id, colorOf(id)]));
     const rows = STAGES.map((s, i) => {
-      const ok = unlocked(p, i);
       const fet = !s.assaig && stageDone(p, s);
-      return `<button class="data ${fet ? 'feta' : ''} ${i === ni ? 'ara' : ''}" type="button" data-act="stage" data-i="${i}" ${ok ? '' : 'disabled'}>
-        <span class="n">${fet ? '✓' : i + 1}</span><span class="nom"><b>${stageName(s)}</b><small>${s.assaig ? t('gAssaigSub') : s.els.map(nameOf).join(' · ')}</small></span></button>`;
+      return `<button class="data ${fet ? 'feta' : ''} ${i === ni ? 'ara' : ''}" type="button" data-act="stage" data-i="${i}">
+        <span class="n">${fet ? '✓' : i + 1}</span><span class="nom"><b>${stageName(s)}</b><small>${s.assaig ? t('gAssaigSub') : s.els.map(nameOf).join(' · ')}</small>${i === ni ? `<em class="g-toca">${t('gNowTag')}</em>` : ''}</span></button>`;
     }).join('');
     paint(screen({
       back: backPill(t('ceHome')),
