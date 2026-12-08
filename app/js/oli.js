@@ -54,8 +54,8 @@ function head(x, y, { casc = false, gorra = false } = {}) {
       <path d="${T('M205 103 C211 100 219 101 224 106')}" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none"/>
       <path d="${T('M210 119 L208 132')}" stroke="${C.cascS}" stroke-width="1.4"/>`;
   }
-  return `${face}${hair}<path d="${T('M206 105 C211 102 219 103 224 108')}" stroke="${C.samarreta}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-    <circle cx="${f(x - 7)}" cy="${f(y - 26)}" r="7.5" fill="${C.cabell}"/><path d="M${f(x - 12)} ${f(y - 29)} q5 -4 10 0" stroke="${C.cabellL}" stroke-width="1.4" fill="none"/>`;
+  // cinta y coleta (no el moño alto de bailarina)
+  return `<path d="${T('M201 116 C190 120 185 134 189 150 C193 142 198 132 204 124 Z')}" fill="${C.cabell}"/>${face}${hair}<path d="${T('M206 105 C211 102 219 103 224 108')}" stroke="${C.samarreta}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
 }
 
 /** El filtro del contorno: luz cálida arriba a la derecha y neón cian abajo a la izquierda. */
@@ -130,17 +130,18 @@ function figEscalada() {
 
 // En la cima: arabesque con los brazos en port de bras (la celebración de Oli).
 function figCim() {
-  return `${limb([[196, 168, 12], [162, 166, 10], [128, 160, 7]], C.pantalo)}
-    <path d="M122 156 l-8 4 l10 3 z" fill="${C.sabata}"/>
-    ${limb([[206, 126, 8], [186, 126, 7], [166, 118, 6]], C.samarretaS)}${hand(164, 117, 4)}
-    ${limb([[202, 170, 12.5], [202, 204, 10.5], [202, 230, 8.5]], C.pantaloS)}
-    <path d="M194 228 l18 0 l2 7 l-21 0 z" fill="${C.sabata}"/>
+  // De pie en la cima con los dos brazos arriba (sin pasos de ballet: Socials es la aventura de Oli)
+  return `${limb([[201, 170, 12.5], [196, 202, 10.5], [192, 228, 8.5]], C.pantaloS)}
+    <path d="M182 226 l17 0 l2 7 l-20 0 z" fill="${C.sabata}"/>
+    ${limb([[202, 128, 8], [188, 104, 7], [180, 80, 6]], C.samarretaS)}${hand(179, 77, 4)}
+    ${limb([[213, 170, 12.5], [217, 202, 10.5], [221, 228, 8.5]], C.pantalo)}
+    <path d="M213 226 l18 0 l2 7 l-21 0 z" fill="${C.sabata}"/>
     <path d="M190 172 C188 150 194 130 202 122 C210 116 222 118 226 126 C228 144 220 162 214 174 Z" fill="${C.samarreta}"/>
     <path d="M216 120 C224 124 228 140 220 160 L212 172 C216 154 218 136 216 120 Z" fill="${C.samarretaS}"/>
     <path d="M188 166 C198 174 210 176 216 170 L214 180 C206 184 196 182 188 176 Z" fill="${C.arnes}"/>
-    ${limb([[214, 120, 8.5], [218, 110, 8]], C.pellS)}
-    ${head(222, 98)}
-    ${limb([[220, 124, 8], [240, 108, 7], [258, 90, 6]], C.samarreta)}${hand(260, 88, 4)}`;
+    ${limb([[211, 120, 8.5], [212, 110, 8]], C.pellS)}
+    ${head(213, 98)}
+    ${limb([[222, 126, 8], [236, 102, 7], [246, 78, 6]], C.samarreta)}${hand(247, 75, 4)}`;
 }
 
 // Capitana: de pie en la cubierta, una mano en el timón; chaqueta azul marino con botones dorados.

@@ -105,10 +105,10 @@ export function mapSvg(M, which, o = {}) {
   const rid = `rl${(clipN += 1)}`;
   const relief = o.relief === false || !RELIEF[which] ? '' : `<clipPath id="${rid}"><path d="${m.terra}"/></clipPath>
     <image class="relleu" href="${RELIEF[which]}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" clip-path="url(#${rid})"/>`;
-  const traveller = o.traveller ? medalla(o.traveller, 0, 0, 13) : '<use href="#ballarina" x="-7" y="-22" width="14" height="23" style="color:var(--pell)"/>';
+  const traveller = o.traveller ? medalla(o.traveller, 0, 0, 17) : '<use href="#ballarina" x="-7" y="-22" width="14" height="23" style="color:var(--pell)"/>';
   const lines = (o.lines || []).map(([x1, y1, x2, y2]) => `<path class="g-meridia" d="M${x1} ${y1}L${x2} ${y2}" style="stroke-width:${f(2.4 / zk)}"/>
     <circle class="g-meridia-p" cx="${x1}" cy="${y1}" r="${f(3.5 / zk)}"/><circle class="g-meridia-p" cx="${x2}" cy="${y2}" r="${f(3.5 / zk)}"/>`).join('');
-  const oliAt = o.oliAt ? medalla(o.oliAt[2], o.oliAt[0], o.oliAt[1], 13 / zk) : '';
+  const oliAt = o.oliAt ? medalla(o.oliAt[2], o.oliAt[0], o.oliAt[1], 17 / zk) : '';
   return `<svg class="mapa" viewBox="${view.join(' ')}" role="img" aria-label="${o.aria || ''}" style="--z:${f(m.w / view[2])}">
     <rect class="aigua" x="-20" y="-20" width="${m.w + 40}" height="${m.h + 40}"/>
     ${seas}
@@ -162,7 +162,12 @@ export function bubbles(items, view) {
 }
 
 /** El mapa con sus bombolles, dentro de un contenedor que las coloca. */
-export const mapBox = (svg, bubs = '', cls = '') => `<div class="mapa-caixa ${cls}">${svg}${bubs}</div>`;
+/** La caja del mapa. --ar es la proporción del viewBox: en la tablet apaisada limita el ancho para que el mapa quepa de alto. */
+export const mapBox = (svg, bubs = '', cls = '') => {
+  const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1];
+  const [, , w, h] = vb ? vb.split(/\s+/).map(Number) : [];
+  return `<div class="mapa-caixa ${cls}" ${w && h ? `style="--ar:${Math.round((w / h) * 1000) / 1000}"` : ''}>${svg}${bubs}</div>`;
+};
 
 /**
  * La ballarina sobre un río: flow.go(k) la lleva (y enciende el río detrás de ella) hasta la fracción k (0 a 1)

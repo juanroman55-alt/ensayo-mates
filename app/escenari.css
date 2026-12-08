@@ -648,3 +648,21 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .g-rosa-c svg{width:58px;height:58px}
 /* Socials es la aventura de Oli: sin el telón del escenario (decisión del abuelo, dic. 2026) */
 [data-assig="soc"] .bambolina,[data-assig="soc"] .costat{display:none}
+/* Tablet apaisada (Socials): el mapa a la izquierda, tan grande como quepa de alto, y la pregunta y los botones a la derecha.
+   La caja que envuelve el mapa (#map, la escena…) no cuenta (display:contents): el mapa y lo que lo acompaña entran en la rejilla.
+   El mapa empieza arriba; el título, la pregunta y los botones van a su derecha. La última fila es 1fr: así el mapa, que abarca varias filas,
+   no estira las de la derecha. */
+@media (min-width:900px) and (orientation:landscape){
+  [data-assig="soc"] main.pantalla{max-width:none}
+  [data-assig="soc"] .contingut,[data-assig="soc"] .barra{max-width:1120px}
+  [data-assig="soc"] .contingut:has(> .mapa-caixa, > * > .mapa-caixa){
+    display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:36px;row-gap:0;align-content:start;align-items:start}
+  [data-assig="soc"] .contingut > :has(> .mapa-caixa){display:contents}
+  [data-assig="soc"] .contingut:has(> .mapa-caixa, > * > .mapa-caixa) > *,
+  [data-assig="soc"] .contingut > :has(> .mapa-caixa) > *{grid-column:2;margin-bottom:14px}
+  [data-assig="soc"] .contingut .mapa-caixa{grid-column:1 !important;grid-row:1 / span 15;max-width:none;margin:0 0 14px;
+    width:min(640px,55vw,calc((100dvh - 200px) * var(--ar,1.36)))}
+  [data-assig="soc"] .contingut .oli-heroi{max-width:360px}
+  /* las cajas aún vacías (pista, resultado) no suman margen */
+  [data-assig="soc"] .contingut:has(> .mapa-caixa, > * > .mapa-caixa) > :empty{display:none}
+}

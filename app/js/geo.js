@@ -14,7 +14,7 @@ import { store, recordResult } from './store.js';
 import { t, getLang } from './i18n.js';
 import { screen, backRound, backPill, lightsRow } from './escenari.js';
 import { mapSvg, mapBox, bubbles, GROUP_COLOR, groupColor, riverFlow, travel } from './geo-mapa.js';
-import { medalla, escenaCaiac, escenaEscalada, escenaCim, escenaCapitana, escenaTriptic } from './oli.js';
+import { medalla, escenaCaiac, escenaEscalada, escenaCim, escenaCapitana } from './oli.js';
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf,
   nameOptions, findOptions, stageOfEl, buildRound, orderList, countsOf, knownAt,
@@ -34,7 +34,7 @@ export async function loadGeo() {
 const FOCUS = 'var(--focus)';
 /** Oli en cada juego: en caiac por los ríos y escaladora en las montañas (rediseño de dic. 2026). */
 const OLI_KIND = { rius: 'caiac', serralades: 'escalada', catalunya: 'caiac' };
-const OLI_HERO = { rius: escenaCaiac, serralades: escenaEscalada, catalunya: escenaTriptic, costes: escenaCapitana };
+const OLI_HERO = { rius: escenaCaiac, serralades: escenaEscalada, catalunya: escenaEscalada, costes: escenaCapitana };
 const OLI_END = { rius: escenaCaiac, serralades: escenaCim, catalunya: escenaCim, costes: escenaCapitana };
 const ROUND = 8;
 // Motivo musical de cada grupo (índices de la escala pentatónica de audio.js): suena al acertar.
@@ -164,6 +164,14 @@ export function runGeo(env, data, gameId) {
     if (mapName === 'catalunya' && m.ciutats) {
       const [bx, by] = m.ciutats.barcelona;
       o.labels.push({ x: bx + 5, y: by + 13, text: t('gHere'), anchor: 'start', color: 'var(--focus)', size: 11 });
+      // los otros cuadraditos son las capitales: con su nombre, en pequeño (antes no se sabía qué eran)
+      const CITY = { girona: 'Girona', lleida: 'Lleida', tarragona: 'Tarragona' };
+      for (const [k, name] of Object.entries(CITY)) {
+        const [cx, cy] = m.ciutats[k] || [];
+        // Tarragona, a la izquierda del punto: a la derecha toparía con el «Mar Mediterrani»
+        const left = k === 'tarragona';
+        if (cx !== undefined) o.labels.push({ x: cx + (left ? -5 : 5), y: cy + (left ? -6 : 13), text: name, anchor: left ? 'end' : 'start', color: 'var(--suau)', size: 10 });
+      }
     }
     const v = view || [0, 0, m.w, m.h];
     return mapBox(mapSvg(M, mapName, o), bubbles(bubs, v));
@@ -427,7 +435,7 @@ export function runGeo(env, data, gameId) {
         if (capa === 'rius') { if (last) for (const id of members(last)) lit[id] = groupColor(capa, last); }
         else for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
         if (capa === 'unitats') for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
-        if (capa === 'unitats' && seen.size >= keys.length) lit.transversal = '#ffffff';
+        if (capa === 'unitats' && seen.size >= keys.length) lit.transversal = '#d6d0df';
         const labels = capa === 'unitats' && seen.size >= keys.length ? Object.keys(M.catalunya.unitats).filter((u) => game.els[u]) : [];
         return `${drawMap({ ids, lit, labels, aria: t(`gG_${key}_Title`) })}
           <div class="g-grups">${keys.map((g) => `<button type="button" class="g-grup ${seen.has(g) ? 'ences' : ''}" data-act="grp" data-id="${g}" style="--c:${groupColor(capa, g)}">
@@ -655,7 +663,7 @@ export function runGeo(env, data, gameId) {
     const off = new Set();
     const q = t(seaMode ? 'gDescQ' : 'gDescQCat', nameOf(id));
     const root = paint(frame(`<h1>${q}</h1><div class="nom-gran">${nameHtml(id, 'gran')}</div><div id="map"></div><div id="grups"></div>
-      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
+      <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), `${nameOf(id)}. ${q}`);
     const $ = (x) => root.querySelector(x);
     const m = M.espanya;
     const seaOn = () => (seaMode ? Object.fromEntries(seasK.map((k) => [k, ok && k === e.grup ? 'lit' : 'on'])) : null);
@@ -680,7 +688,7 @@ export function runGeo(env, data, gameId) {
     }
     function ctrl() {
       $('#ctrl').innerHTML = flow ? `<button class="boto principal balla" type="button" data-act="beat">${t('gRowBtn', c + 1)}</button>`
-        : ok ? resultBox(t('good'), `<p>${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}</p>`) : '';
+        : ok ? resultBox(t('good'), `<p>${(nameOf(id) === grpName(e.capa, e.grup) ? `${nameOf(id)}.` : t('gGrupOk', nameOf(id), grpName(e.capa, e.grup)))} ${txt(id, 'ancora')}</p>`) : '';
     }
     const hintText = () => (hint === 1 ? t(`gH1_${gameId}_rius`) : hint === 2 ? txt(id, 'zona') : t('gH3Two'));
     function giveHint(almost) {
@@ -717,7 +725,7 @@ export function runGeo(env, data, gameId) {
           $('#fb').innerHTML = '';
           drawSea();
           ctrl();
-          announce(`${t('good')} ${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}`);
+          announce(`${t('good')} ${(nameOf(id) === grpName(e.capa, e.grup) ? `${nameOf(id)}.` : t('gGrupOk', nameOf(id), grpName(e.capa, e.grup)))} ${txt(id, 'ancora')}`);
         } else {
           missed = true;
           off.add(b.dataset.id);
@@ -1060,7 +1068,7 @@ export function runGeo(env, data, gameId) {
       $('#map').innerHTML = drawMap({ ids, mapName, view, seas, lit: { [id]: ok ? colorOf(id) : FOCUS }, aria: q });
       $('#grups').innerHTML = `<div class="g-grups">${gs.map((g) => `<button type="button" class="g-grup ${ok && g === e.grup ? 'ences' : ''} ${off.has(g) ? 'fosca' : ''}"
         data-act="grp" data-g="${g}" style="--c:${groupColor(e.capa, g)}" ${ok || off.has(g) ? 'disabled' : ''}><b>${grpName(e.capa, g)}</b><small>${grpSub(e.capa, g)}</small></button>`).join('')}</div>`;
-      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}</p>`) : '';
+      $('#ctrl').innerHTML = ok ? resultBox(t('good'), `<p>${(nameOf(id) === grpName(e.capa, e.grup) ? `${nameOf(id)}.` : t('gGrupOk', nameOf(id), grpName(e.capa, e.grup)))} ${txt(id, 'ancora')}</p>`) : '';
     }
     const hintText = () => (hint === 1 ? t(`gH1_${gameId}_${e.capa === 'depressions' ? 'serralades' : e.capa}`) : hint === 2 ? txt(id, 'zona') : t('gH3Two'));
     function giveHint(almost) {
@@ -1083,7 +1091,7 @@ export function runGeo(env, data, gameId) {
           $('#fb').innerHTML = '';
           draw();
           if (e.capa === 'rius' && M[mapName].rius[id]) travel(root, id, { counts: Math.min(3, countsOf(e)), color: colorOf(id), isDead: () => state.dead });
-          announce(`${t('good')} ${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}`);
+          announce(`${t('good')} ${(nameOf(id) === grpName(e.capa, e.grup) ? `${nameOf(id)}.` : t('gGrupOk', nameOf(id), grpName(e.capa, e.grup)))} ${txt(id, 'ancora')}`);
         } else {
           missed = true;
           off.add(b.dataset.g);
