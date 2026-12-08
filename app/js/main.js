@@ -42,6 +42,9 @@ function useLang(lang, subj = '') {
   setLang(lang || settings.lang);
   // la asignatura en curso: Socials no lleva el telón del escenario (es la aventura de Oli, sin ballet)
   document.documentElement.dataset.assig = subj;
+  // la barra del sistema (Android) toma este color: en Socials, el morado del fondo en vez del granate del telón
+  const theme = document.querySelector('meta[name="theme-color"]');
+  if (theme) theme.setAttribute('content', subj === 'soc' ? '#120c1c' : '#8a1b2d');
   applyChrome();
 }
 
