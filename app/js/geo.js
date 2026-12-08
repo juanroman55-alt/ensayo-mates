@@ -133,7 +133,7 @@ export function runGeo(env, data, gameId) {
     o.rivers = [...(o.rivers || []), ...pick('rius').map(item)];
     if (capas.has('serralades') || capas.has('depressions')) {
       o.meseta = o.meseta || 'on';
-      o.ranges = pick('serralades').map((id) => ({ ...item(id), color: lit[id] || 'rgba(210,190,255,.9)' }));
+      o.ranges = pick('serralades').map((id) => ({ ...item(id), color: lit[id] || '#d6d0df' }));
       o.depressions = pick('depressions').map((id) => ({ ...item(id), color: lit[id] || 'var(--c9)' }));
     }
     if (capas.has('unitats')) {
@@ -228,8 +228,8 @@ export function runGeo(env, data, gameId) {
   function learn(i) {
     const frame = (inner) => screen({
       back: backRound(t('ceBackAria')),
-      lights: lightsRow(SCENES, i, t('ceSceneAria', i + 1, SCENES)),
-      inner: `<p class="etapa">${t('ceSceneLabel', i + 1)}</p>${inner}`,
+      lights: lightsRow(SCENES, i, t('gSceneAria', i + 1, SCENES)),
+      inner: `<p class="etapa">${t('gSceneLabel', i + 1)}</p>${inner}`,
     });
     state.back = () => (i > 0 ? learn(i - 1) : portada());
     const next = () => {
@@ -329,7 +329,7 @@ export function runGeo(env, data, gameId) {
       const id = pair[k];
       $('#ask').innerHTML = k < pair.length ? t('gR3Ask', nameHtml(id)) : t('gR3Done');
       $('#ctrl').innerHTML = k < pair.length
-        ? `<button class="boto principal balla" type="button" data-act="beat">${t(gameId === 'rius' ? 'gRowBtn' : 'gDanceBtn', c + 1)}</button>`
+        ? `<button class="boto principal balla" type="button" data-act="beat">${t('gRowBtn', c + 1)}</button>`
         : resultBox(t('good'), `<p>${t('gR3Rule')}</p>`);
     }
     drawAll();
@@ -342,7 +342,7 @@ export function runGeo(env, data, gameId) {
         if (!flow) flow = riverFlow(root, id, colorOf(id));
         c += 1;
         audio.note(c - 1, 0.3);
-        $('#count').textContent = t('count', c);
+        $('#count').textContent = t('gCount', c);
         b.disabled = true;
         await flow.go(c / n);
         if (state.dead) return;
@@ -351,8 +351,8 @@ export function runGeo(env, data, gameId) {
           flow = null;
           done.push(id);
           motif(id);
-          $('#count').textContent = t(gameId === 'rius' ? 'gRowBeats' : 'gBeats', nameOf(id), n);
-          announce(t(gameId === 'rius' ? 'gRowBeats' : 'gBeats', nameOf(id), n));
+          $('#count').textContent = t('gRowBeats', nameOf(id), n);
+          announce(t('gRowBeats', nameOf(id), n));
           k += 1;
           c = 0;
           drawAll();
@@ -753,11 +753,11 @@ export function runGeo(env, data, gameId) {
       const g = groupsFor(game, e);
       $('#card').innerHTML = `<div class="fitxa" style="--c:${colorOf(cur)}">${nameHtml(cur, 'gran')}
         ${g ? `<span class="xip">${grpName(e.capa, e.grup)}</span>` : ''}<p>${txt(cur, 'ancora')}</p>
-        ${dances && flow ? `<p class="compte" id="count">${c ? t('count', c) : ''}</p>` : ''}</div>`;
+        ${dances && flow ? `<p class="compte" id="count">${c ? t('gCount', c) : ''}</p>` : ''}</div>`;
     }
     function ctrl() {
       const all = seen.size >= ids.length && !flow;
-      $('#ctrl').innerHTML = flow ? `<button class="boto principal balla" type="button" data-act="beat">${t(gameId === 'rius' ? 'gRowBtn' : 'gDanceBtn', c + 1)}</button>`
+      $('#ctrl').innerHTML = flow ? `<button class="boto principal balla" type="button" data-act="beat">${t('gRowBtn', c + 1)}</button>`
         : all ? `<button class="boto principal" type="button" data-act="go">${t('gToPractice')}</button>` : '';
     }
     drawAll(); card(); ctrl();
@@ -775,7 +775,7 @@ export function runGeo(env, data, gameId) {
           if (bub) bub.style.visibility = 'hidden';
           c = 0;
           card(); ctrl();
-          announce(`${nameOf(cur)}. ${txt(cur, 'ancora')} ${t(gameId === 'rius' ? 'gRowSay' : 'gDanceSay')}`);
+          announce(`${nameOf(cur)}. ${txt(cur, 'ancora')} ${t('gRowSay')}`);
           return;
         }
         seen.add(cur);
@@ -790,7 +790,7 @@ export function runGeo(env, data, gameId) {
         audio.note(c - 1, 0.3);
         b.disabled = true;
         const cnt = root.querySelector('#count');
-        if (cnt) cnt.textContent = t('count', c);
+        if (cnt) cnt.textContent = t('gCount', c);
         await flow.go(c / n);
         if (state.dead) return;
         if (c >= n) {
@@ -800,9 +800,9 @@ export function runGeo(env, data, gameId) {
           motif(cur);
           drawAll(); card(); ctrl();
           root.querySelector('.llums').outerHTML = lightsRow(ids.length, seen.size, t('gExploreAria', seen.size, ids.length));
-          announce(t(gameId === 'rius' ? 'gRowBeats' : 'gBeats', nameOf(cur), n));
+          announce(t('gRowBeats', nameOf(cur), n));
           const cn = root.querySelector('#count');
-          if (cn) cn.textContent = t(gameId === 'rius' ? 'gRowBeats' : 'gBeats', nameOf(cur), n);
+          if (cn) cn.textContent = t('gRowBeats', nameOf(cur), n);
         } else ctrl();
       } else if (a === 'go') {
         const p = progress();

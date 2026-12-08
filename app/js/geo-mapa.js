@@ -73,7 +73,7 @@ export function mapSvg(M, which, o = {}) {
   const depressions = (o.depressions || []).map((d) => `<path class="depr ${d.lit ? 'encesa' : ''}" d="${m.depressions[d.id]}" style="--c:${d.color || 'var(--c9)'}"/>`).join('');
   const plains = o.units && o.plains !== false ? Object.values(m.planes || {}).map((d) => `<path class="plana" d="${d}"/>`).join('') : '';
   const meseta = o.meseta && m.meseta ? `<path class="meseta ${o.meseta === 'lit' ? 'encesa' : ''}" d="${m.meseta}"/>` : '';
-  const ranges = (o.ranges || []).map((r) => `<path class="serra ${r.lit ? 'encesa' : ''}" d="${m.serralades[r.id]}" style="--c:${r.color || 'var(--c9)'}"/>`).join('');
+  const ranges = (o.ranges || []).map((r) => mountains(m.serralades[r.id], m.w / view[2], r)).join('');
   const coasts = (o.coasts || []).map((c) => `<path class="costa ${c.lit ? 'encesa' : ''}" d="${m.costes[c.id]}" style="--c:${c.color || 'var(--c10)'}"/>`).join('');
   const rivers = (o.rivers || []).map((r) => `<path class="riu ${r.lit ? 'ences' : ''}" data-riu="${r.id}" d="${m.rius[r.id]}" style="--c:${r.color || 'var(--c2)'}"/>`).join('');
   const peak = ([x, y], lit) => `<path class="cim ${lit ? 'ences' : ''}" d="M${f(x)} ${f(y - 9)}l7 11h-14z"/>`;
@@ -117,6 +117,36 @@ export function mapSvg(M, which, o = {}) {
     ${units}${plains}${relief}${meseta}${depressions}${ranges}${coasts}${rivers}${peaks}${accidents}${cities}${canaries}${lines}${seaLabels}${labels}${oliAt}
     <g class="viatger" style="display:none">${traveller}</g>
   </svg>`;
+}
+
+/**
+ * Una serralada como una fila de picos (no una línea): triángulos repartidos por su traza, con la cara de la
+ * sombra más oscura. Tamaño constante en pantalla (zk = zoom), alternando picos grandes y pequeños.
+ */
+function mountains(d, zk, r) {
+  const pts = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+  const P = [];
+  for (let i = 0; i + 1 < pts.length; i += 2) P.push([pts[i], pts[i + 1]]);
+  const step = 9 / zk;
+  const marks = [];
+  let carry = 0;
+  for (let i = 0; i < P.length - 1; i += 1) {
+    const [x1, y1] = P[i];
+    const [x2, y2] = P[i + 1];
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    let t = carry;
+    while (t <= L) { marks.push([x1 + ((x2 - x1) * t) / L, y1 + ((y2 - y1) * t) / L]); t += step; }
+    carry = t - L;
+  }
+  if (!marks.length && P.length) marks.push(P[0]);
+  const peaks = marks.map(([x, y], j) => {
+    const w = (j % 2 ? 4.2 : 5.6) / zk;
+    const h = (j % 2 ? 7 : 9.5) / zk;
+    const top = y - h * 0.62;
+    const base = y + h * 0.38;
+    return `<path d="M${f(x - w)} ${f(base)}L${f(x)} ${f(top)}L${f(x + w)} ${f(base)}Z"/><path class="ombra" d="M${f(x)} ${f(top)}L${f(x + w)} ${f(base)}L${f(x + w * 0.15)} ${f(base)}Z"/>`;
+  }).join('');
+  return `<g class="serra ${r.lit ? 'encesa' : ''}" style="--c:${r.color || 'var(--c9)'};stroke-width:${f(0.7 / zk)}">${peaks}</g>`;
 }
 
 /** Los relieves (recortes de Natural Earth con la misma proyección que el mapa; ver herramientas/relleu.py). */

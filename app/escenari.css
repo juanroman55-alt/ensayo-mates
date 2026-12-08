@@ -508,14 +508,17 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .mapa .altres{fill:#2a2040}
 .mapa .terra{fill:#4b3768;stroke:rgba(255,255,255,.35);stroke-width:.7}
 .mapa .relleu{mix-blend-mode:overlay;opacity:.85;pointer-events:none}
-.mapa .meseta{fill:rgba(255,210,122,.13);stroke:rgba(255,210,122,.55);stroke-width:1.2;stroke-dasharray:3 4;transition:fill .5s}
-.mapa .meseta.encesa{fill:rgba(255,210,122,.38)}
+.mapa .meseta{fill:rgba(255,196,92,.30);stroke:#ffd27a;stroke-opacity:.95;stroke-width:1.6;stroke-dasharray:5 3;transition:fill .5s}
+.mapa .meseta.encesa{fill:rgba(255,196,92,.55);stroke-dasharray:none}
 .mapa .unitat{fill:var(--c);fill-opacity:.32;transition:fill-opacity .4s}
 .mapa .unitat.encesa{fill-opacity:.85}
 .mapa .unitat.fosca{fill-opacity:.12}
 .mapa .plana{fill:#fff;fill-opacity:.16}
-.mapa .serra{fill:none;stroke:var(--c);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.35;transition:stroke-opacity .4s}
-.mapa .serra.encesa{stroke-opacity:.95;filter:drop-shadow(0 0 5px var(--c))}
+.mapa .serra path{fill:var(--c);fill-opacity:.5;stroke:#1d1330;stroke-linejoin:round;transition:fill-opacity .4s}
+.mapa .serra path.ombra{fill:#1d1330;fill-opacity:.35;stroke:none}
+.mapa .serra.encesa path{fill-opacity:1}
+.mapa .serra.encesa path.ombra{fill-opacity:.3}
+.mapa .serra.encesa{filter:drop-shadow(0 0 4px var(--c))}
 .mapa .costa{fill:none;stroke:var(--c);stroke-width:2;stroke-opacity:.4;stroke-linecap:round}
 .mapa .costa.encesa{stroke-width:5;stroke-opacity:1;filter:drop-shadow(0 0 4px var(--c))}
 .mapa .riu{fill:none;stroke:#b9d7ff;stroke-opacity:.55;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s}
