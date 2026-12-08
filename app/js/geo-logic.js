@@ -213,3 +213,24 @@ export function lerp(table, v) {
 }
 export const tx = (lat) => lerp(TALL_X, lat);
 export const ty = (h) => 190 - (h / 3000) * 140;
+
+/* ---------- El tall de Catalunya: del mar (Barcelona) a la Pica d'Estats ---------- */
+// Recorre las unidades de relieve en el orden real (Litoral, Depressió Prelitoral, Prelitoral, Depressió Central,
+// Prepirineu i Pirineu). Lo horizontal es esquemático (franjas anchas para el dedo); alturas redondeadas.
+export const CAT_PTS = [[0, -40], [18, 0], [30, 250], [45, 512], [60, 300], [80, 170], [95, 150], [110, 250], [130, 900], [145, 1236],
+  [160, 800], [178, 550], [200, 480], [220, 520], [236, 700], [255, 1600], [275, 2500], [292, 1700], [305, 1500], [325, 2400], [350, 3143],
+  [370, 2800], [390, 2600]];
+export const CAT_SLOTS = {
+  litoral: [22, 70, 45], depressio: [70, 120, 95], prelitoral: [120, 170, 145],
+  central: [170, 240, 205], prepirineu: [240, 300, 275], pirineu: [300, 390, 350],
+};
+/** Las unidades que bajan (depresiones): en el tall son un plié; las que suben, un relevé. */
+export const CAT_DOWN = ['depressio', 'central'];
+
+/** Los dos talls: k es la latitud (España, de norte a sur) o la x del dibujo (Cataluña, del mar al Pirineu). */
+export const PROFILES = {
+  tall: { W: TALL_W, H: TALL_H, X: TALL_X, pts: TALL_PTS, slots: TALL_SLOTS, line: MERIDIAN, map: 'espanya', hmax: 3000, sea: [43.46, 36.76], meseta: true },
+  tallcat: { W: 390, H: 230, X: [[0, 0], [390, 390]], pts: CAT_PTS, slots: CAT_SLOTS, line: [244.6, 243.7, 158.4, 39.6], map: 'catalunya', hmax: 3200, sea: [18, null], meseta: false },
+};
+export const profX = (P, k) => lerp(P.X, k);
+export const profY = (P, h) => 190 - (h / P.hmax) * 140;

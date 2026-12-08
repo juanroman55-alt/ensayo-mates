@@ -229,6 +229,15 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .escena-portada{display:block;width:100%;max-width:440px;height:auto;overflow:visible;margin-top:-6px}
 .pantalla .logo{font-size:3.6em;font-weight:800;letter-spacing:.05em;line-height:1;margin:0;color:var(--text);
   text-shadow:0 0 22px rgba(255,95,168,.6),0 0 44px rgba(79,216,255,.4)}
+/* la foto de Olivia: un arco de escenario con borde de neón y focos detrás */
+.foto-portada{position:relative;width:min(70vw,290px);margin:4px auto 14px}
+.foto-portada::before{content:"";position:absolute;inset:-34px -50px -10px;z-index:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,95,168,.35),transparent),radial-gradient(60% 50% at 75% 30%,rgba(79,216,255,.28),transparent)}
+.foto-marc{position:relative;z-index:1;aspect-ratio:4/5;padding:5px;border-radius:999px 999px 30px 30px;
+  background:linear-gradient(160deg,#ff5fa8,#ffd27a 50%,#4fd8ff);box-shadow:0 0 34px rgba(255,95,168,.45),0 22px 60px rgba(0,0,0,.55)}
+.foto-marc img{display:block;width:100%;height:100%;object-fit:cover;border-radius:999px 999px 26px 26px}
+.escena-assig{max-width:300px;margin:-4px auto 6px}
+.escena-assig .escena-portada{margin-top:0}
 .lema{font-size:1.05em;font-weight:600;color:var(--focus);margin:0}
 .portada .boto{max-width:420px}
 .llum-n{animation:titil 3.2s ease-in-out infinite}

@@ -14,11 +14,11 @@ import { store, recordResult } from './store.js';
 import { t, getLang } from './i18n.js';
 import { screen, backRound, backPill, lightsRow } from './escenari.js';
 import { mapSvg, mapBox, bubbles, GROUP_COLOR, groupColor, riverFlow, travel } from './geo-mapa.js';
-import { medalla, escenaCaiac, escenaEscalada, escenaCim } from './oli.js';
+import { medalla, escenaCaiac, escenaEscalada, escenaCim, escenaCapitana, escenaTriptic } from './oli.js';
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf,
   nameOptions, findOptions, stageOfEl, buildRound, orderList, countsOf, knownAt,
-  TALL_W, TALL_H, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx, ty,
+  PROFILES, CAT_DOWN, lerp, profX, profY,
 } from './geo-logic.js';
 
 let cache = null;
@@ -33,9 +33,9 @@ export async function loadGeo() {
 
 const FOCUS = 'var(--focus)';
 /** Oli en cada juego: en caiac por los ríos y escaladora en las montañas (rediseño de dic. 2026). */
-const OLI_KIND = { rius: 'caiac', serralades: 'escalada' };
-const OLI_HERO = { rius: escenaCaiac, serralades: escenaEscalada };
-const OLI_END = { rius: escenaCaiac, serralades: escenaCim };
+const OLI_KIND = { rius: 'caiac', serralades: 'escalada', catalunya: 'caiac' };
+const OLI_HERO = { rius: escenaCaiac, serralades: escenaEscalada, catalunya: escenaTriptic, costes: escenaCapitana };
+const OLI_END = { rius: escenaCaiac, serralades: escenaCim, catalunya: escenaCim, costes: escenaCapitana };
 const ROUND = 8;
 // Motivo musical de cada grupo (índices de la escala pentatónica de audio.js): suena al acertar.
 const MOTIF = {
@@ -203,7 +203,7 @@ export function runGeo(env, data, gameId) {
         <h2 class="gira-t">${t('gTour')}</h2>
         <div class="gira">${rows}</div>
         <span class="empenta"></span>
-        <button class="boto principal" type="button" data-act="${p.learned ? 'practice' : 'learn'}">${p.learned ? t('ceGoPractice') : t('ceStart')}</button>`,
+        <button class="boto principal" type="button" data-act="${p.learned ? 'practice' : 'learn'}">${p.learned ? t('ceGoPractice') : t('gStartAdv')}</button>`,
     }), `${title}. ${t(`gIntro_${gameId}`)}`);
     state.back = () => env.home();
     state.onClick = (b) => {
@@ -527,7 +527,8 @@ export function runGeo(env, data, gameId) {
   /* --- El tall de la Península (Oli escaladora): tria un nom i toca on va --- */
   // Toque y toque (no arrastrar), como pidió la revisión de psicopedagogía. El error abre la pista graduada:
   // 1) la regla (norte a la izquierda), 2) el mapa pequeño enciende la serralada elegida, 3) quedan dos franjas.
-  function tallCore(frame, slotIds, { head, instr, doneText, nextLabel, onNext }) {
+  function tallCore(frame, slotIds, { prof = 'tall', head, instr, doneText, nextLabel, onNext }) {
+    const P = PROFILES[prof];
     const cards = shuffleL(slotIds);
     const placed = new Set();
     const dim = new Set();
@@ -542,14 +543,14 @@ export function runGeo(env, data, gameId) {
     const all = () => placed.size >= slotIds.length;
     function draw() {
       $('#tall').innerHTML = tallBox({
-        slots: slotIds, placed, color: colorOf, sel, dim, oli: lastOk, aria: head, slotAria: t('gTallSlot'),
-        txt: { n: t('gTallN'), s: t('gTallS'), meseta: t('gMeseta'), exag: t('gTallExag') },
+        P, slots: slotIds, placed, color: colorOf, sel, dim, oli: lastOk, aria: head, slotAria: t('gTallSlot'),
+        txt: { a: t(`gTallA_${prof}`), b: t(`gTallB_${prof}`), meseta: t('gMeseta'), exag: t('gTallExag') },
       });
       $('#cards').innerHTML = `<div class="g-tall-cartes">${cards.map((id) => `<button type="button" class="g-grup ${placed.has(id) ? 'ences' : ''} ${sel === id ? 'g-tria' : ''}"
         data-act="card" data-id="${id}" style="--c:${placed.has(id) ? colorOf(id) : 'rgba(255,255,255,.35)'}" ${placed.has(id) || all() ? 'disabled' : ''}><b>${nameHtml(id)}</b></button>`).join('')}</div>`;
       const lit = Object.fromEntries([...placed].map((id) => [id, colorOf(id)]));
       if (hintLit) lit[hintLit] = FOCUS;
-      $('#mini').innerHTML = `<p class="nota">${t('gTallMini')}</p>${drawMap({ ids: slotIds, lit, extra: { lines: [MERIDIAN], relief: false }, aria: t('gTallMini') })}`;
+      $('#mini').innerHTML = `<p class="nota">${t('gTallMini')}</p>${drawMap({ ids: slotIds, lit, mapName: P.map, extra: { lines: [P.line], relief: false }, aria: t('gTallMini') })}`;
       $('#ctrl').innerHTML = all() ? resultBox(t('good'), `<p>${doneText}</p>`, nextLabel) : '';
     }
     function giveHint(almost) {
@@ -559,7 +560,7 @@ export function runGeo(env, data, gameId) {
         const rest = slotIds.filter((x) => x !== sel && !placed.has(x));
         rest.slice(1).forEach((x) => dim.add(x));
       }
-      const text = hint === 1 || !sel ? t('gOrderH1_tall') : hint === 2 ? `${t('gOrderH2_tall')} ${txt(sel, 'zona')}` : t('gH3Two');
+      const text = hint === 1 || !sel ? t(`gOrderH1_${prof}`) : hint === 2 ? `${t(`gOrderH2_${prof}`)} ${txt(sel, 'zona')}` : t('gH3Two');
       const h = pista(hint, text, almost);
       $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
       draw();
@@ -593,8 +594,10 @@ export function runGeo(env, data, gameId) {
           dim.clear();
           motif(k);
           draw();
-          $('#fb').innerHTML = `<p class="text"><b style="color:${colorOf(k)}">${nameOf(k)}.</b> ${txt(k, 'ancora')}</p>`;
-          announce(`${t('gTallOk')} ${nameOf(k)}. ${txt(k, 'ancora')}${all() ? ` ${plain(doneText)}` : ''}`);
+          // en Catalunya, el paso de ballet: serralada = relevé (sube), depressió = plié (baja)
+          const step = prof === 'tallcat' ? `${t(CAT_DOWN.includes(k) ? 'gPlie' : 'gRelleve')} ` : '';
+          $('#fb').innerHTML = `<p class="text">${step ? `<b class="destaca">${step}</b>` : ''}<b style="color:${colorOf(k)}">${nameOf(k)}.</b> ${txt(k, 'ancora')}</p>`;
+          announce(`${step || t('gTallOk')} ${nameOf(k)}. ${txt(k, 'ancora')}${all() ? ` ${plain(doneText)}` : ''}`);
           if (all()) audio.chord();
         } else {
           missed = true;
@@ -606,24 +609,31 @@ export function runGeo(env, data, gameId) {
   }
 
   function scTall(frame, next) {
-    tallCore(frame, ['cantabrica', 'betics'], { head: t('gTallTitle'), instr: t('gTallInstr'), doneText: t('gTallLearnDone'), nextLabel: t('next'), onNext: () => next() });
+    tallCore(frame, ['cantabrica', 'betics'], { head: t('gTallTitle'), instr: t('gTallInstr_tall'), doneText: t('gTallLearnDone'), nextLabel: t('next'), onNext: () => next() });
   }
 
   /** Practica: el tall con las serralades que ya conoce (las de la etapa primero; 5 como máximo). */
   function itemTall(it, s, frame, onDone) {
+    const prof = it.id;
+    const P = PROFILES[prof];
     const known = new Set(knownAt(game, s));
-    const own = s.els.filter((id) => TALL_SLOTS[id]);
-    const others = shuffleL(Object.keys(TALL_SLOTS).filter((id) => known.has(id) && !own.includes(id)));
+    const own = s.els.filter((id) => P.slots[id]);
+    const others = shuffleL(Object.keys(P.slots).filter((id) => known.has(id) && !own.includes(id)));
     const slots = [...own, ...others].slice(0, 5);
-    tallCore(frame, slots, { head: t('gOrderQ_tall'), instr: t('gTallInstr'), doneText: t('gOrderOk_tall'), nextLabel: t('next'), onNext: (missed) => onDone(missed) });
+    tallCore(frame, slots, { prof, head: t(`gOrderQ_${prof}`), instr: t(`gTallInstr_${prof}`), doneText: t(`gOrderOk_${prof}`), nextLabel: t('next'), onNext: (missed) => onDone(missed) });
   }
 
   /* --- La gira dels rius: Oli baixa el riu amb el caiac i toca el mar on arriba --- */
   // Sustituye a «A quin vessant?» con botones (revisión de diseño de juegos: «cuestionario disfrazado»):
   // primero se recorre el río (rema a tiempos de ballet) y después se lee el mapa: ¿a qué mar has llegado?
+  // En Catalunya, la respuesta son los tres grupos (conca de l'Ebre, conques internes, Atlàntic) con botones,
+  // porque el Atlántico no sale en el mapa; el recorrido se hace igual.
   function itemDescens(it, s, frame, onDone) {
     const id = it.id;
     const e = el(id);
+    const seaMode = gameId === 'rius';
+    const gs = seaMode ? null : groupsFor(game, e);
+    const { mapName, view } = seaMode ? { mapName: game.mapa, view: null } : viewFor(id);
     const n = Math.min(4, countsOf(e));
     const seasK = ['cantabric', 'atlantic', 'mediterrani'];
     let c = 0;
@@ -633,23 +643,28 @@ export function runGeo(env, data, gameId) {
     let missed = false;
     let ok = false;
     const off = new Set();
-    const q = t('gDescQ', nameOf(id));
-    const root = paint(frame(`<h1>${q}</h1><div class="nom-gran">${nameHtml(id, 'gran')}</div><div id="map"></div>
+    const q = t(seaMode ? 'gDescQ' : 'gDescQCat', nameOf(id));
+    const root = paint(frame(`<h1>${q}</h1><div class="nom-gran">${nameHtml(id, 'gran')}</div><div id="map"></div><div id="grups"></div>
       <div id="fb" aria-live="polite"></div><span class="empenta"></span><div id="ctrl"></div>`), q);
     const $ = (x) => root.querySelector(x);
     const m = M.espanya;
+    const seaOn = () => (seaMode ? Object.fromEntries(seasK.map((k) => [k, ok && k === e.grup ? 'lit' : 'on'])) : null);
     const seaAt = (k) => m.mars[k].label.map((v, j) => v + (k === 'atlantic' ? [16, 0][j] : [0, 16][j]));
     function drawRiver() {
-      $('#map').innerHTML = drawMap({ ids: context(id), lit: { [id]: FOCUS }, extra: { traveller: 'caiac' }, aria: q });
+      $('#map').innerHTML = drawMap({ ids: context(id), mapName, view, seas: seaOn(), lit: { [id]: FOCUS }, extra: { traveller: 'caiac' }, aria: q });
       flow = riverFlow(root, id, FOCUS);
       const path = root.querySelector(`.riu[data-riu="${id}"]`);
       if (path && typeof path.getTotalLength === 'function') { const p = path.getPointAtLength(path.getTotalLength()); end = [p.x, p.y]; }
     }
     function drawSea() {
+      if (!seaMode) {
+        $('#grups').innerHTML = `<div class="g-grups">${gs.map((g) => `<button type="button" class="g-grup ${ok && g === e.grup ? 'ences' : ''} ${off.has(g) ? 'fosca' : ''}"
+          data-act="pick" data-id="${g}" style="--c:${groupColor(e.capa, g)}" ${ok || off.has(g) ? 'disabled' : ''}><b>${grpName(e.capa, g)}</b><small>${grpSub(e.capa, g)}</small></button>`).join('')}</div>`;
+      }
       $('#map').innerHTML = drawMap({
-        ids: context(id), lit: { [id]: ok ? colorOf(id) : FOCUS },
-        seas: Object.fromEntries(seasK.map((k) => [k, ok && k === e.grup ? 'lit' : 'on'])),
-        bubs: ok ? [] : seasK.map((k) => ({ id: k, at: seaAt(k), color: GROUP_COLOR[k], cls: off.has(k) ? 'fosca' : '', off: off.has(k), aria: t(`gSea_${k}`) })),
+        ids: context(id), mapName, view, lit: { [id]: ok ? colorOf(id) : FOCUS },
+        seas: seaOn(),
+        bubs: ok || !seaMode ? [] : seasK.map((k) => ({ id: k, at: seaAt(k), color: GROUP_COLOR[k], cls: off.has(k) ? 'fosca' : '', off: off.has(k), aria: t(`gSea_${k}`) })),
         extra: end ? { oliAt: [end[0], end[1], 'caiac'] } : {}, aria: q,
       });
     }
@@ -657,10 +672,10 @@ export function runGeo(env, data, gameId) {
       $('#ctrl').innerHTML = flow ? `<button class="boto principal balla" type="button" data-act="beat">${t('gRowBtn', c + 1)}</button>`
         : ok ? resultBox(t('good'), `<p>${t('gGrupOk', nameOf(id), grpName(e.capa, e.grup))} ${txt(id, 'ancora')}</p>`) : '';
     }
-    const hintText = () => (hint === 1 ? t('gH1_rius_rius') : hint === 2 ? txt(id, 'zona') : t('gH3Two'));
+    const hintText = () => (hint === 1 ? t(`gH1_${gameId}_rius`) : hint === 2 ? txt(id, 'zona') : t('gH3Two'));
     function giveHint(almost) {
       hint = Math.min(3, hint + 1);
-      if (hint === 3) { const w = seasK.filter((g) => g !== e.grup && !off.has(g)); if (w.length > 1) off.add(w[0]); }
+      if (hint === 3) { const w = (gs || seasK).filter((g) => g !== e.grup && !off.has(g)); if (w.length > 1) off.add(w[0]); }
       const h = pista(hint, hintText(), almost);
       $('#fb').innerHTML = `${h.html}${hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>` : ''}`;
       drawSea();
@@ -681,8 +696,8 @@ export function runGeo(env, data, gameId) {
           flow.end();
           flow = null;
           drawSea();
-          $('#fb').innerHTML = `<p class="text">${t('gDescSea')}</p><button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
-          announce(t('gDescSea'));
+          $('#fb').innerHTML = `<p class="text">${t(seaMode ? 'gDescSea' : 'gDescGrp')}</p><button class="boto lleuger" type="button" data-act="hint">${t('ceMoreHint')}</button>`;
+          announce(t(seaMode ? 'gDescSea' : 'gDescGrp'));
         }
         ctrl();
       } else if (a === 'pick' && !flow && !ok) {
@@ -827,7 +842,7 @@ export function runGeo(env, data, gameId) {
         i += 1;
         if (i < items.length) show(); else end();
       };
-      const run = { grup: gameId === 'rius' ? itemDescens : itemGroup, onEs: itemFind, nom: itemName, ordre: it.id === 'tall' ? itemTall : itemOrder }[it.type];
+      const run = { grup: gameId === 'rius' || (gameId === 'catalunya' && it.type === 'grup' && el(it.id).capa === 'rius') ? itemDescens : itemGroup, onEs: itemFind, nom: itemName, ordre: PROFILES[it.id] ? itemTall : itemOrder }[it.type];
       run(it, s, frame, onDone);
       state.back = () => portada();
     }
@@ -848,7 +863,7 @@ export function runGeo(env, data, gameId) {
     const onMap = ids.filter((id) => mapOf(game, stageOfEl(game, id)) === mapName);
     const root = paint(screen({
       back: backPill(title),
-      inner: `<h1>${t('endTitle')}</h1>
+      inner: `<h1>${t('gEndTitle')}</h1>
         ${OLI_END[gameId] ? `<div class="oli-heroi">${OLI_END[gameId]({ label: t(`gOliEnd_${gameId}`) })}</div>` : ''}
         <p class="text">${t('gEnd', first, total)}</p>
         <div id="show">${drawMap({ ids: context(onMap[0] || Object.keys(game.els)[0]).filter((x) => mapOf(game, stageOfEl(game, x)) === mapName), aria: t('gShowAria') })}</div>
@@ -859,7 +874,7 @@ export function runGeo(env, data, gameId) {
           ${!review && dueList().length ? `<button class="boto secundari" type="button" data-act="review">${t('ceToReview', dueList().length)}</button>` : ''}
           <button class="boto principal" type="button" data-act="theme">${t('ceToTheme')}</button>
         </div>`,
-    }), `${t('endTitle')} ${t('gEnd', first, total)} ${t('gPause')}`);
+    }), `${t('gEndTitle')} ${t('gEnd', first, total)} ${t('gPause')}`);
     state.back = () => portada();
     let playing = false;
     async function show() {
@@ -1212,7 +1227,7 @@ function profileSvg(steps, k) {
     <path d="${d} L${W} ${H} L0 ${H} Z" fill="rgba(166,139,255,.22)"/>
     <path d="${d}" fill="none" stroke="var(--c9)" stroke-width="3" stroke-linecap="round"/>
     ${marks}
-    <g transform="translate(${cur[0]} ${cur[1]})"><use href="#ballarina" x="-11" y="-38" width="22" height="37" style="color:var(--c3)"/></g>
+    <g transform="translate(${cur[0]} ${cur[1]})">${medalla('escalada', 0, -20, 15)}</g>
   </svg>`;
 }
 
@@ -1292,45 +1307,49 @@ function coastSvg(k) {
 // la Depresión del Guadalquivir, y la exageración vertical avisada. Alturas redondeadas de mapas topográficos
 // (Alto Campoo ~2.100, Guadarrama ~2.200, Sierra Nevada ~2.900 en este meridiano). Lo horizontal está simplificado:
 // cada franja tiene anchura suficiente para tocarla en un iPhone (≥ 36 px), por eso es un «tall simplificat».
-const tallTop = (id) => { const lat = TALL_SLOTS[id][2]; return [tx(lat), ty(lerp(TALL_PTS, lat))]; };
+const tallTop = (P, id) => { const k = P.slots[id][2]; return [profX(P, k), profY(P, lerp(P.pts, k))]; };
 
 /**
- * El dibujo del tall con sus franjas táctiles. o: { slots, placed:Set, color(id), sel, dim:Set, oli, txt:{n,s,meseta,exag}, aria }
+ * El dibujo de un tall con sus franjas táctiles. o: { P (perfil), slots, placed:Set, color(id), sel, dim:Set, oli, txt:{a,b,meseta,exag}, aria }
  */
 function tallBox(o) {
-  const P = TALL_PTS.map(([lat, h]) => [tx(lat), ty(h)]);
-  let d = `M${f1(P[0][0])} ${f1(P[0][1])}`;
-  for (let i = 1; i < P.length - 1; i += 1) {
-    const mx = (P[i][0] + P[i + 1][0]) / 2;
-    const my = (P[i][1] + P[i + 1][1]) / 2;
-    d += ` Q${f1(P[i][0])} ${f1(P[i][1])} ${f1(mx)} ${f1(my)}`;
+  const P = o.P;
+  const x = (k) => profX(P, k);
+  const Q = P.pts.map(([k, h]) => [x(k), profY(P, h)]);
+  let d = `M${f1(Q[0][0])} ${f1(Q[0][1])}`;
+  for (let i = 1; i < Q.length - 1; i += 1) {
+    const mx = (Q[i][0] + Q[i + 1][0]) / 2;
+    const my = (Q[i][1] + Q[i + 1][1]) / 2;
+    d += ` Q${f1(Q[i][0])} ${f1(Q[i][1])} ${f1(mx)} ${f1(my)}`;
   }
-  d += ` L${f1(P[P.length - 1][0])} ${f1(P[P.length - 1][1])}`;
-  const ground = `${d} L${TALL_W} ${TALL_H} L0 ${TALL_H} Z`;
-  const band = (latN, latS, fill, op) => `<rect x="${f1(tx(latN))}" y="0" width="${f1(tx(latS) - tx(latN))}" height="${TALL_H}" fill="${fill}" opacity="${op}"/>`;
-  const fills = [...o.placed].map((id) => band(TALL_SLOTS[id][0], TALL_SLOTS[id][1], o.color(id), 0.8)).join('');
-  const meseta = band(42.75, 41.3, '#ffd27a', 0.22) + band(40.5, 38.6, '#ffd27a', 0.22);
-  const oli = o.oli ? (() => { const [x, y] = tallTop(o.oli); return medalla('escalada', x, y - 20, 15); })() : '';
-  const svg = `<svg class="g-tall" viewBox="0 0 ${TALL_W} ${TALL_H}" role="img" aria-label="${o.aria}">
+  d += ` L${f1(Q[Q.length - 1][0])} ${f1(Q[Q.length - 1][1])}`;
+  const ground = `${d} L${P.W} ${P.H} L0 ${P.H} Z`;
+  const band = (kA, kB, fill, op) => { const x1 = Math.min(x(kA), x(kB)); return `<rect x="${f1(x1)}" y="0" width="${f1(Math.abs(x(kB) - x(kA)))}" height="${P.H}" fill="${fill}" opacity="${op}"/>`; };
+  const fills = [...o.placed].map((id) => band(P.slots[id][0], P.slots[id][1], o.color(id), 0.8)).join('');
+  const meseta = P.meseta ? band(42.75, 41.3, '#ffd27a', 0.22) + band(40.5, 38.6, '#ffd27a', 0.22) : '';
+  const seaL = P.sea[0] != null ? `<rect x="0" y="190" width="${f1(x(P.sea[0]))}" height="40" fill="rgba(79,216,255,.35)"/>` : '';
+  const seaR = P.sea[1] != null ? `<rect x="${f1(x(P.sea[1]))}" y="190" width="${f1(P.W - x(P.sea[1]))}" height="40" fill="rgba(79,216,255,.35)"/>` : '';
+  const oli = o.oli ? (() => { const [ox, oy] = tallTop(P, o.oli); return medalla('escalada', ox, oy - 20, 15); })() : '';
+  const svg = `<svg class="g-tall" viewBox="0 0 ${P.W} ${P.H}" role="img" aria-label="${o.aria}">
     <defs><clipPath id="tallterra"><path d="${ground}"/></clipPath><linearGradient id="tallgr" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#6c54a3"/><stop offset="1" stop-color="#2e1d48"/></linearGradient></defs>
-    <rect x="0" y="190" width="${f1(tx(43.46))}" height="40" fill="rgba(79,216,255,.35)"/>
-    <rect x="${f1(tx(36.76))}" y="190" width="${f1(TALL_W - tx(36.76))}" height="40" fill="rgba(79,216,255,.35)"/>
+    ${seaL}${seaR}
     <path d="${ground}" fill="url(#tallgr)"/>
     <g clip-path="url(#tallterra)">${meseta}${fills}</g>
-    <path d="M0 190 H${TALL_W}" stroke="#4fd8ff" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <path d="M0 190 H${P.W}" stroke="#4fd8ff" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="4 4"/>
     <path d="${d}" fill="none" stroke="#efe6ff" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M70 40 V34 H240 V40" fill="none" stroke="#ffd27a" stroke-width="2"/>
-    <text x="155" y="27" text-anchor="middle" class="g-tall-t" fill="#ffd27a">${o.txt.meseta}</text>
-    <text x="4" y="16" class="g-tall-t">${o.txt.n}</text><text x="386" y="16" text-anchor="end" class="g-tall-t">${o.txt.s}</text>
-    <text x="195" y="222" text-anchor="middle" class="g-tall-t petit">${o.txt.exag}</text>
+    ${P.meseta ? `<path d="M70 40 V34 H240 V40" fill="none" stroke="#ffd27a" stroke-width="2"/>
+    <text x="155" y="27" text-anchor="middle" class="g-tall-t" fill="#ffd27a">${o.txt.meseta}</text>` : ''}
+    <text x="4" y="16" class="g-tall-t">${o.txt.a}</text><text x="${P.W - 4}" y="16" text-anchor="end" class="g-tall-t">${o.txt.b}</text>
+    <text x="${P.W / 2}" y="222" text-anchor="middle" class="g-tall-t petit">${o.txt.exag}</text>
     ${oli}</svg>`;
   const cols = o.slots.map((id) => {
-    const [latN, latS] = TALL_SLOTS[id];
-    const [, py] = tallTop(id);
+    const [kA, kB] = P.slots[id];
+    const x1 = Math.min(x(kA), x(kB));
+    const [, py] = tallTop(P, id);
     const st = o.placed.has(id) ? 'posat' : o.dim.has(id) ? 'fosca' : '';
-    return `<button type="button" class="g-tall-col ${st}" data-act="slot" data-id="${id}" style="left:${f1((tx(latN) / TALL_W) * 100)}%;width:${f1(((tx(latS) - tx(latN)) / TALL_W) * 100)}%;--c:${o.color(id)}"
-      aria-label="${o.slotAria}" ${o.placed.has(id) ? 'disabled' : ''}><i style="top:${f1((py / TALL_H) * 100)}%"></i></button>`;
+    return `<button type="button" class="g-tall-col ${st}" data-act="slot" data-id="${id}" style="left:${f1((x1 / P.W) * 100)}%;width:${f1((Math.abs(x(kB) - x(kA)) / P.W) * 100)}%;--c:${o.color(id)}"
+      aria-label="${o.slotAria}" ${o.placed.has(id) ? 'disabled' : ''}><i style="top:${f1((py / P.H) * 100)}%"></i></button>`;
   }).join('');
   return `<div class="g-tall-caixa ${o.sel ? 'tria' : ''}">${svg}${cols}</div>`;
 }

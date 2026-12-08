@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf, nameOptions,
   findOptions, stageOfEl, buildRound, orderList, countsOf, lookAlike, knownAt,
-  TALL_W, TALL_X, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx,
+  TALL_W, TALL_X, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx, PROFILES, CAT_DOWN, profX,
 } from '../app/js/geo-logic.js';
 
 const G = JSON.parse(fs.readFileSync(new URL('../app/data/geo.json', import.meta.url), 'utf8')).jocs;
@@ -249,4 +249,29 @@ test('cada etapa de serralades acaba con el tall, con al menos dos serralades co
     const known = knownAt(G.serralades, st).filter((id) => TALL_SLOTS[id]);
     assert.ok(known.length >= 2, `${st.id}: ${known}`);
   }
+});
+
+test('el tall de Catalunya: unitats reals, del mar al Pirineu, depresiones más bajas que sus vecinas', () => {
+  const P = PROFILES.tallcat;
+  const C = G.catalunya;
+  const scale = 334 / P.W;
+  const order = Object.entries(P.slots).sort((a, b) => a[1][0] - b[1][0]);
+  assert.deepEqual(order.map(([id]) => id), ['litoral', 'depressio', 'prelitoral', 'central', 'prepirineu', 'pirineu']);
+  let prev = 0;
+  for (const [id, [a, b, top]] of order) {
+    assert.ok(C.els[id] && C.els[id].capa === 'unitats', id);
+    assert.ok(M.catalunya.unitats[id], `${id} no está en el mapa`);
+    assert.ok(a < top && top < b && a >= prev, id);
+    prev = b;
+    assert.ok((profX(P, b) - profX(P, a)) * scale >= 34, `${id}: franja estrecha`);
+  }
+  const h = (id) => lerp(P.pts, P.slots[id][2]);
+  for (let i = 1; i < order.length - 1; i += 1) {
+    const id = order[i][0];
+    if (CAT_DOWN.includes(id)) assert.ok(h(id) < h(order[i - 1][0]) && h(id) < h(order[i + 1][0]), `${id} no es un plié`);
+  }
+  assert.equal(Math.max(...P.pts.map((x) => x[1])), 3143); // la Pica d'Estats
+  const [x1, y1, x2, y2] = P.line;
+  for (const [x, y] of [[x1, y1], [x2, y2]]) assert.ok(x > 0 && x < M.catalunya.w && y > 0 && y < M.catalunya.h);
+  for (const st of C.etapes) if (st.ordre === 'tallcat') assert.ok(knownAt(C, st).filter((id) => P.slots[id]).length >= 2, st.id);
 });

@@ -5,3 +5,6 @@ referencia/
 .vscode/
 .claude/
 node_modules/
+
+# Foto original (la app usa img/olivia.jpg, recortada y sin metadatos)
+Olivia.jpeg

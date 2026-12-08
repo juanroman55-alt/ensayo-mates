@@ -5,31 +5,33 @@ import { t, LANGS, DICTIONARIES, getLang } from './i18n.js';
 import { DEFS, ICON, screen, backPill } from './escenari.js';
 import { SUBJECTS, countGames } from './cataleg.js';
 import { APP_VERSION } from './version.js';
+import { escenaTriptic } from './oli.js';
 
 const f = (n) => Math.round(n * 10) / 10;
 
-/** Colores de los números del arco: los del elenco (2, 3, 5, 9, 10); los signos, en oro. */
-const ARC = [['÷', 'var(--focus)'], ['2', 'var(--c2)'], ['×', 'var(--focus)'], ['3', 'var(--c3)'], ['=', 'var(--focus)'],
-  ['5', 'var(--c5)'], ['+', 'var(--focus)'], ['9', 'var(--c9)'], ['÷', 'var(--focus)'], ['10', 'var(--c10)']];
+/** Las luces del arco de cada asignatura de ballet: números y signos en matemáticas, vocales con acento en lengua. */
+const ARCS = {
+  mates: [['÷', 'var(--focus)'], ['2', 'var(--c2)'], ['×', 'var(--focus)'], ['3', 'var(--c3)'], ['=', 'var(--focus)'],
+    ['5', 'var(--c5)'], ['+', 'var(--focus)'], ['9', 'var(--c9)'], ['÷', 'var(--focus)'], ['10', 'var(--c10)']],
+  cat: [['à', 'var(--c2)'], ['·', 'var(--focus)'], ['è', 'var(--c3)'], ['é', 'var(--c5)'], ['·', 'var(--focus)'],
+    ['í', 'var(--c9)'], ['ò', 'var(--c10)'], ['·', 'var(--focus)'], ['ó', 'var(--c2)'], ['ú', 'var(--c3)']],
+  cas: [['á', 'var(--c2)'], ['·', 'var(--focus)'], ['é', 'var(--c3)'], ['·', 'var(--focus)'], ['í', 'var(--c5)'],
+    ['·', 'var(--focus)'], ['ó', 'var(--c9)'], ['·', 'var(--focus)'], ['ú', 'var(--c10)'], ['ñ', 'var(--c3)']],
+};
 
-/** La portada: la bailarina bajo el foco, con un arco de números y signos encendidos como luces de concierto. */
-export function coverHtml() {
+/** La bailarina bajo el foco, con un arco de luces de concierto (era la portada hasta la v67). */
+export function balletSceneHtml(arc, aria) {
   const cx = 195;
   const cy = 300; // el arco es una corona por encima de la bailarina, sin tocarla
-  const symbols = ARC.map(([s, c], i) => {
-    const a = ((196 + (i * 148) / (ARC.length - 1)) * Math.PI) / 180;
+  const symbols = arc.map(([s, c], i) => {
+    const a = ((196 + (i * 148) / (arc.length - 1)) * Math.PI) / 180;
     const x = cx + 176 * Math.cos(a);
     const y = cy + 250 * Math.sin(a);
-    const big = /\d/.test(s);
+    const big = /[\p{L}\d]/u.test(s);
     return `<text class="llum-n" x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 40 : 30}"
       font-weight="700" fill="${c}" font-family="Lexend,system-ui" style="animation-delay:${(i * 0.37) % 3}s;filter:drop-shadow(0 0 8px ${c})">${s}</text>`;
   }).join('');
-  return `<main class="pantalla portada">${DEFS}
-    <div class="bambolina" aria-hidden="true"></div>
-    <div class="costat esq ample" aria-hidden="true"></div><div class="costat dre ample" aria-hidden="true"></div>
-    <div class="barra"><span class="empenta"></span><button class="rodo" type="button" data-act="read" aria-label="${t('listen')}">${ICON.speaker}</button></div>
-    <div class="contingut">
-      <svg class="escena-portada" viewBox="0 0 390 430" role="img" aria-label="${t('coverAria')}">
+  return `<svg class="escena-portada" viewBox="0 0 390 430" role="img" aria-label="${aria}">
         <defs>
           <linearGradient id="feixM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5fa8" stop-opacity=".30"/><stop offset="1" stop-color="#ff5fa8" stop-opacity="0"/></linearGradient>
           <linearGradient id="feixC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd8ff" stop-opacity=".26"/><stop offset="1" stop-color="#4fd8ff" stop-opacity="0"/></linearGradient>
@@ -42,12 +44,29 @@ export function coverHtml() {
         <ellipse cx="195" cy="386" rx="150" ry="30" fill="url(#terraG)"/>
         <ellipse cx="195" cy="386" rx="128" ry="22" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
         <g class="ballant"><use href="#ballarina" x="118" y="132" width="154" height="257" style="color:var(--c3)"/></g>
-      </svg>
+      </svg>`;
+}
+
+/** La portada: la foto de Olivia bajo los focos (decisión del abuelo, dic. 2026: va dentro de la app, sin metadatos). */
+export function coverHtml() {
+  return `<main class="pantalla portada">${DEFS}
+    <div class="bambolina" aria-hidden="true"></div>
+    <div class="costat esq ample" aria-hidden="true"></div><div class="costat dre ample" aria-hidden="true"></div>
+    <div class="barra"><span class="empenta"></span><button class="rodo" type="button" data-act="read" aria-label="${t('listen')}">${ICON.speaker}</button></div>
+    <div class="contingut">
+      <div class="foto-portada"><div class="foto-marc"><img src="img/olivia.jpg" width="640" height="800" alt="${t('coverAria')}"></div></div>
       <h1 class="logo">${t('appName')}</h1>
       <p class="lema">${t('coverTag')}</p>
       <span class="empenta"></span>
       <button class="boto principal" type="button" data-nav="menu">${t('coverBtn')}</button>
     </div></main>`;
+}
+
+/** La cabecera de cada asignatura: la bailarina en las de ballet; las tres Olis en Socials. */
+function subjectScene(s) {
+  if (ARCS[s.id]) return `<div class="escena-assig">${balletSceneHtml(ARCS[s.id], t('balletAria'))}</div>`;
+  if (s.id === 'soc') return `<div class="oli-heroi">${escenaTriptic({ label: t('oliTripticAria') })}</div>`;
+  return '';
 }
 
 /** El menú: una tarjeta por asignatura. */
@@ -81,6 +100,7 @@ export function subjectHtml(s) {
     inner: `
       <p class="etapa">${t('subjCount', s.topics.length, countGames(s))}</p>
       <h1><span class="signe-titol" style="--c:${s.color}" aria-hidden="true">${s.sign}</span>${t(s.name)}</h1>
+      ${subjectScene(s)}
       ${topics}`,
   });
 }

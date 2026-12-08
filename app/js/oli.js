@@ -4,6 +4,8 @@
 //   escenaCaiac()      Oli remando en caiac (ríos)
 //   escenaEscalada()   Oli escalando una pared (montañas)
 //   escenaCim()        Oli en la cima haciendo un arabesque (celebración)
+//   escenaCapitana()   Oli capitana al timón de un velero (costas)
+//   escenaTriptic()    las tres Olis juntas (Cataluña)
 //   medalla(kind)      Oli en un medallón pequeño, para marcar dónde está en el mapa
 const f = (n) => Math.round(n * 10) / 10;
 let uid = 0;
@@ -33,11 +35,19 @@ function limb(pts, fill) {
 const hand = (x, y, r = 4.6) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f(r * 0.87)}" fill="${C.pell}"/><path d="M${f(x - 3)} ${f(y - 2)} l5 4" stroke="${C.pellS}" stroke-width="1.2"/>`;
 
 /** Cabeza de perfil mirando a la derecha, centrada en (x, y). moño: 'alt' (arriba) o 'baix' (bajo el casco). */
-function head(x, y, { casc = false, mono = 'alt' } = {}) {
+function head(x, y, { casc = false, gorra = false } = {}) {
   const T = (d) => d.replace(/(-?\d+(\.\d+)?) (-?\d+(\.\d+)?)/g, (m, a, _b, b) => `${f(+a + x - 212)} ${f(+b + y - 123)}`);
   const face = `<path d="${T('M198 124 C198 112 206 106 214 107 C222 108 226 116 225 123 C226 125 228 127 227 129 C226 130 224 130 224 131 C224 136 220 140 212 140 C204 139 198 133 198 124 Z')}" fill="${C.pell}"/>
     <path d="${T('M212 140 C206 139 200 134 199 127 C203 134 209 137 216 137 Z')}" fill="${C.pellS}" opacity=".7"/>`;
   const hair = `<path d="${T('M198 126 C195 114 201 104 213 103 C221 103 226 108 226 114 C220 110 213 110 208 113 C204 117 203 124 203 131 C200 130 198 128 198 126 Z')}" fill="${C.cabell}"/>`;
+  if (gorra) {
+    // gorra de capitana (el moño queda bajo, en la nuca)
+    return `${face}${hair}<circle cx="${f(x - 13)}" cy="${f(y + 6)}" r="6" fill="${C.cabell}"/>
+      <path d="${T('M197 114 C197 101 207 96 215 96 C226 97 231 103 230 110 Z')}" fill="#f6f1ff"/>
+      <path d="${T('M197 113 L230 109 L230 117 L197 121 Z')}" fill="${C.pantalo}"/>
+      <path d="${T('M227 115 L240 119 L228 122 Z')}" fill="${C.sabata}"/>
+      <circle cx="${f(x + 2)}" cy="${f(y - 9)}" r="2.6" fill="${C.arnes}"/>`;
+  }
   if (casc) {
     return `${face}${hair}<circle cx="${f(x - 13)}" cy="${f(y + 6)}" r="6" fill="${C.cabell}"/>
       <path d="${T('M197 118 C196 104 206 98 214 98 C224 98 229 106 228 116 L226 119 C218 113 206 113 197 120 Z')}" fill="${C.casc}"/>
@@ -133,6 +143,26 @@ function figCim() {
     ${limb([[220, 124, 8], [240, 108, 7], [258, 90, 6]], C.samarreta)}${hand(260, 88, 4)}`;
 }
 
+// Capitana: de pie en la cubierta, una mano en el timón; chaqueta azul marino con botones dorados.
+function figCapitana() {
+  const N = C.pantalo;
+  const NS = C.pantaloS;
+  const spokes = [0, 45, 90, 135].map((a) => { const r = (a * Math.PI) / 180; return `M${f(268 - 24 * Math.cos(r))} ${f(176 - 24 * Math.sin(r))}L${f(268 + 24 * Math.cos(r))} ${f(176 + 24 * Math.sin(r))}`; }).join(' ');
+  return `<rect x="264" y="190" width="8" height="66" rx="2" fill="#8a5a3a"/>
+    <path d="${spokes}" stroke="#c98a4a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="268" cy="176" r="17" fill="none" stroke="#c98a4a" stroke-width="4.5"/><circle cx="268" cy="176" r="4" fill="#ffcf4a"/>
+    ${limb([[206, 200, 13], [204, 230, 11], [202, 254, 9]], NS)}<path d="M194 252 l14 0 l2 7 l-17 0 z" fill="${C.sabata}"/>
+    ${limb([[204, 142, 9.5], [198, 170, 8], [200, 194, 7]], NS)}${hand(200, 197)}
+    ${limb([[216, 200, 13], [220, 230, 11], [224, 254, 9]], N)}<path d="M217 252 l16 0 l2 7 l-19 0 z" fill="${C.sabata}"/>
+    <path d="M194 206 C192 180 194 150 202 136 C208 128 222 128 228 136 C234 152 234 182 232 206 Z" fill="${N}"/>
+    <path d="M222 132 C230 140 234 160 233 206 L222 206 C224 180 225 152 222 132 Z" fill="${NS}"/>
+    <path d="M207 133 L214 150 L221 133 Z" fill="#f6f1ff"/>
+    <circle cx="213" cy="160" r="2.4" fill="${C.arnes}"/><circle cx="213" cy="176" r="2.4" fill="${C.arnes}"/><circle cx="213" cy="192" r="2.4" fill="${C.arnes}"/>
+    ${limb([[213, 134, 8.5], [214, 124, 8]], C.pellS)}
+    ${head(216, 111, { gorra: true })}
+    ${limb([[224, 142, 9.5], [242, 160, 8], [256, 166, 7]], N)}${hand(258, 166)}`;
+}
+
 /* ---------------- escenas completas ---------------- */
 // vb: el encuadre (las escenas se recortan a lo ancho para que no ocupen media pantalla)
 function wrap(id, w, label, body, vb) {
@@ -184,4 +214,26 @@ export function medalla(kind, x, y, r = 11) {
   return `<g class="oli-medalla" transform="translate(${f(x)} ${f(y)})"><defs><clipPath id="md${id}"><circle r="${f(r - 1)}"/></clipPath></defs>
     <circle r="${f(r + 3)}" fill="#ffcf4a" opacity=".3"/><circle r="${f(r)}" fill="#7a3a7e" stroke="#ffcf4a" stroke-width="${f(r / 6)}"/>
     <g clip-path="url(#md${id})"><g transform="scale(${f(k * 100) / 100}) translate(${-cx} ${-cy})">${fig}</g></g></g>`;
+}
+
+export function escenaCapitana({ w = 400, label = '', vb = '0 60 400 220' } = {}) {
+  const id = (uid += 1);
+  return wrap(id, w, label, `<rect width="400" height="300" fill="url(#cel${id})"/>
+    <circle cx="320" cy="200" r="80" fill="url(#sol${id})"/>
+    <rect y="230" width="400" height="70" fill="url(#aigua${id})"/>
+    <path d="M250 246 h110 M270 262 h80 M240 280 h130" stroke="#ffc48a" stroke-width="2" opacity=".45" stroke-linecap="round"/>
+    <path d="M112 40 V252" stroke="#8a5a3a" stroke-width="5"/>
+    <path d="M118 52 C150 110 176 180 182 240 L118 240 Z" fill="#f6f1ff" opacity=".92"/>
+    <path d="M106 54 C80 120 70 190 70 238 L106 238 Z" fill="#ffd9ec" opacity=".85"/>
+    <path d="M112 40 l22 6 l-22 6 z" fill="${C.corda}"/>
+    <path d="M30 252 H372 L352 290 H58 Z" fill="#f6f1ff"/><path d="M36 262 H368 L364 270 H40 Z" fill="${C.barca}"/>
+    <path d="M52 286 H356" stroke="#1a1030" stroke-width="4" opacity=".35"/>
+    <g class="oli-cos" filter="url(#vora${id})">${figCapitana()}</g>`, vb);
+}
+
+/** Las tres Olis en tres ventanas (Cataluña: ríos, montañas y costa). */
+export function escenaTriptic({ label = '' } = {}) {
+  const at = (svg, x) => svg.replace('<svg class="oli-escena"', `<svg class="oli-escena" x="${x}" y="0" height="200"`).replace(/ role="img" aria-label="[^"]*"/, '');
+  return `<svg class="oli-escena" viewBox="0 0 400 200" role="img" aria-label="${label}">
+    ${at(escenaCaiac({ w: 132, vb: '150 70 130 197' }), 0)}${at(escenaEscalada({ w: 132, vb: '178 40 130 197' }), 134)}${at(escenaCapitana({ w: 132, vb: '168 76 130 197' }), 268)}</svg>`;
 }

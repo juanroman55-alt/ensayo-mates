@@ -618,7 +618,8 @@
             "central",
             "prelitoral",
             "litoral"
-          ]
+          ],
+          "ordre": "tallcat"
         },
         {
           "id": "mes",
@@ -627,7 +628,8 @@
             "transversal",
             "estats",
             "pedraforca"
-          ]
+          ],
+          "ordre": "tallcat"
         },
         {
           "id": "nord",
