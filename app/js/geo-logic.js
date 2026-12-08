@@ -149,12 +149,31 @@ export function buildRound(game, stage, { due = [], rng = Math.random, size = 8 
   };
   const withGroup = els.filter((id) => groupsFor(game, game.els[id]));
   const plan = [];
-  const nGroup = withGroup.length ? 3 : 0;
+  // Si todos los de la etapa son del mismo grupo, la respuesta se adivinaría sin pensar.
+  // Entonces se mezclan 2 elementos de otras etapas (mismo mapa, otro grupo), primero de las ya vistas.
+  const grups = new Set(withGroup.map((id) => game.els[id].grup));
+  const mix = [];
+  if (withGroup.length && grups.size < 2) {
+    const same = groupsFor(game, game.els[withGroup[0]]);
+    const map = stage.mapa || game.mapa;
+    const at = game.etapes.indexOf(stage);
+    const cand = (before) => game.etapes.filter((e, i) => e !== stage && (e.mapa || game.mapa) === map && (i < at) === before)
+      .flatMap((e) => e.els).filter((id) => groupsFor(game, game.els[id]) === same && !grups.has(game.els[id].grup));
+    mix.push(...shuffle(cand(true), rng).slice(0, 2));
+    if (mix.length < 2) mix.push(...shuffle(cand(false), rng).slice(0, 2 - mix.length));
+  }
+  const nGroup = withGroup.length ? (mix.length ? 2 + mix.length : 3) : 0;
   const nName = stage.ordre ? 1 : 2;
   const nFind = size - nGroup - nName - (stage.ordre ? 1 : 0);
-  for (const id of pickFrom(withGroup, nGroup)) plan.push({ type: 'grup', id });
+  // con varios grupos en la etapa, que salgan al menos dos distintos
+  const byGroup = [...grups].map((g) => shuffle(withGroup.filter((id) => game.els[id].grup === g), rng)[0]);
+  const firstPicks = shuffle(byGroup, rng).slice(0, Math.min(2, nGroup - mix.length));
+  const restG = withGroup.filter((id) => !firstPicks.includes(id));
+  const own = [...firstPicks, ...pickFrom(restG.length ? restG : withGroup, nGroup - mix.length - firstPicks.length)];
+  const gItems = [...own.map((id) => ({ type: 'grup', id })), ...mix.map((id) => ({ type: 'grup', id, mix: true }))];
+  plan.push(...shuffle(gItems, rng));
   // «On és?» y «Com es diu?»: que salgan elementos distintos de los del grupo si se puede
-  const used = new Set(plan.map((p) => p.id));
+  const used = new Set(plan.filter((x) => !x.mix).map((x) => x.id));
   const rest = [...els.filter((id) => !used.has(id)), ...els.filter((id) => used.has(id))];
   const finds = rest.slice(0, nFind);
   while (finds.length < nFind) finds.push(...pickFrom(els, nFind - finds.length));

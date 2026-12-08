@@ -377,7 +377,7 @@ def glow(P, lon, lat, rx_deg, ry_deg):
 seas_es = {
     'cantabric': {'label': point(PE, -5.2, 43.95), 'glow': [glow(PE, -4.5, 44.6, 4.2, 0.9)]},
     'atlantic': {'label': point(PE, -10.25, 40.3), 'glow': [glow(PE, -11.2, 40.5, 1.9, 4.5), glow(PE, -7.4, 36.2, 2.2, 0.8)]},
-    'mediterrani': {'label': point(PE, 1.2, 39.3), 'glow': [glow(PE, 2.0, 39.4, 2.6, 2.3), glow(PE, -2.5, 36.0, 2.6, 0.6)]},
+    'mediterrani': {'label': point(PE, 0.96, 37.18), 'glow': [glow(PE, 2.0, 39.4, 2.6, 2.3), glow(PE, -2.5, 36.0, 2.6, 0.6)]},
 }
 seas_cat = {
     'mediterrani': {'label': point(PK, 2.0, 40.95), 'glow': [glow(PK, 2.6, 41.0, 1.5, 0.9)]},

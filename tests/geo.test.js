@@ -136,7 +136,8 @@ test('la ronda: 8 ejercicios en orden fijo (grupo → dónde → nombre), con co
           if (it.type === 'ordre') continue;
           assert.ok(game.els[it.id], it.id);
           if (it.type === 'grup') assert.ok(groupsFor(game, game.els[it.id]));
-          if (!it.review) assert.ok(st.els.includes(it.id));
+          if (!it.review && !it.mix) assert.ok(st.els.includes(it.id));
+          if (it.mix) assert.ok(it.type === 'grup' && (game.etapes.find((e) => e.els.includes(it.id)).mapa || game.mapa) === (st.mapa || game.mapa));
         }
         assert.ok(round.filter((x) => x.review).length <= 2);
         assert.equal(round.some((x) => x.type === 'ordre'), !!st.ordre);
@@ -297,4 +298,15 @@ test("les travessies de Costes: totes les parades de l'etapa, rumbs clars i cami
   assert.deepEqual(rumbsFor(10), ['n']);
   assert.deepEqual(rumbsFor(20), ['n', 'ne']);
   assert.deepEqual(rumbsFor(350), ['n']);
+});
+
+test("les preguntes de grup no s'endevinen: a cada ronda hi ha almenys dues respostes diferents", () => {
+  for (const [gid, game] of Object.entries(G)) {
+    for (const st of stagesOf(game)) {
+      for (let r = 0; r < 30; r += 1) {
+        const gr = buildRound(game, st).filter((x) => x.type === 'grup');
+        if (gr.length) assert.ok(new Set(gr.map((x) => game.els[x.id].grup)).size >= 2, `${gid}.${st.id}: ${gr.map((x) => x.id)}`);
+      }
+    }
+  }
 });

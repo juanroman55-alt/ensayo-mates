@@ -579,7 +579,7 @@ const DICT = {
     gGrp_serralades_vora: 'Envolten la Meseta',
     gGrpSub_serralades_vora: "a la vora: l'envolten",
     gGrp_serralades_fora: 'Unitats exteriors',
-    gGrpSub_serralades_fora: 'fora del teatre',
+    gGrpSub_serralades_fora: 'lluny de la Meseta',
     gGrp_unitats_pirineus: 'Els Pirineus',
     gGrpSub_unitats_pirineus: 'al nord',
     gGrp_unitats_central: 'Depressió Central',
@@ -677,6 +677,7 @@ const DICT = {
     gK2Done: 'Són al revés: al cap, la terra entra al mar; al golf, el mar entra a la terra.',
     // Oli aventurera (dic. 2026): el caiac, el tall de la Península i les escenes
     gRowBtn: (c) => `Rema: ${c <= 9 ? NUM.ca[c] : c}`,
+    gSlopeAtl: 'ATLÀNTIC', gSlopeMed: 'MED.', gSlopeW: 'OEST', gSlopeE: 'EST', gSlopeMeseta: 'MESETA', gSlopeIb: 'S. IBÈRIC',
     // La travessia d'Oli capitana (costes)
     gRumb_n: 'Nord',
     gRumbSay_n: 'Amunt al mapa.',
@@ -1361,7 +1362,7 @@ const DICT = {
     gGrp_serralades_vora: 'Rodean la Meseta',
     gGrpSub_serralades_vora: 'en el borde: la rodean',
     gGrp_serralades_fora: 'Unidades exteriores',
-    gGrpSub_serralades_fora: 'fuera del teatro',
+    gGrpSub_serralades_fora: 'lejos de la Meseta',
     gGrp_unitats_pirineus: 'Los Pirineos',
     gGrpSub_unitats_pirineus: 'al norte',
     gGrp_unitats_central: 'Depresión Central',
@@ -1459,6 +1460,7 @@ const DICT = {
     gK2Done: 'Son al revés: en el cabo, la tierra entra en el mar; en el golfo, el mar entra en la tierra.',
     // Oli aventurera (dic. 2026): el kayak, el corte de la Península y las escenas
     gRowBtn: (c) => `Rema: ${c <= 9 ? NUM.es[c] : c}`,
+    gSlopeAtl: 'ATLÁNTICO', gSlopeMed: 'MED.', gSlopeW: 'OESTE', gSlopeE: 'ESTE', gSlopeMeseta: 'MESETA', gSlopeIb: 'S. IBÉRICO',
     // La travessia d'Oli capitana (costes)
     gRumb_n: 'Norte',
     gRumbSay_n: 'Arriba en el mapa.',

@@ -38,8 +38,10 @@ function applyChrome() {
 }
 
 /** Idioma de la pantalla: el de la asignatura (si tiene) o el de los ajustes. */
-function useLang(lang) {
+function useLang(lang, subj = '') {
   setLang(lang || settings.lang);
+  // la asignatura en curso: Socials no lleva el telón del escenario (es la aventura de Oli, sin ballet)
+  document.documentElement.dataset.assig = subj;
   applyChrome();
 }
 
@@ -92,7 +94,7 @@ function goMenu() {
 function goSubject(id) {
   const s = subjectById(id);
   if (!s) return goMenu();
-  useLang(s.lang);
+  useLang(s.lang, s.id);
   return showScreen(subjectHtml(s), { onBack: goMenu, speech: t(s.name) });
 }
 
@@ -112,7 +114,7 @@ function startGame(id) {
   const found = gameById(id);
   if (!found) return;
   const { subject, game } = found;
-  useLang(subject.lang);
+  useLang(subject.lang, subject.id);
   leave();
   inGame = true;
   const back = () => goSubject(subject.id);

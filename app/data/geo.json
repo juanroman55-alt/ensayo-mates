@@ -1198,7 +1198,8 @@
           "zona": {
             "ca": "És al nord.",
             "es": "Está en el norte."
-          }
+          },
+          "grup": "alta"
         },
         "gallega": {
           "capa": "costes",
@@ -1213,7 +1214,8 @@
           "zona": {
             "ca": "És al nord-oest, a l'Atlàntic.",
             "es": "Está en el noroeste, en el Atlántico."
-          }
+          },
+          "grup": "alta"
         },
         "andalusa": {
           "capa": "costes",
@@ -1228,7 +1230,8 @@
           "zona": {
             "ca": "És al sud-oest, a l'Atlàntic.",
             "es": "Está en el suroeste, en el Atlántico."
-          }
+          },
+          "grup": "baixa"
         },
         "mediterrania": {
           "capa": "costes",
@@ -1243,7 +1246,8 @@
           "zona": {
             "ca": "És a l'est i al sud.",
             "es": "Está en el este y en el sur."
-          }
+          },
+          "grup": "baixa"
         },
         "brava": {
           "capa": "costes",

@@ -144,6 +144,9 @@ export function runGeo(env, data, gameId) {
     o.accidents = pick('accidents').map((id) => ({ ...item(id), kind: el(id).grup }));
     if (ids.includes('teide')) o.canaries = true;
     if (mapName === 'catalunya') o.cities = true;
+    const zz = m.w / (view || [0, 0, m.w, m.h])[2];
+    const boxes = Object.entries(m.mars || {}).filter(([k]) => !(mapName === 'espanya' && k === 'atlantic'))
+      .map(([, sea]) => ({ x: sea.label[0], y: sea.label[1] + 4 / zz, half: 75 / zz }));
     o.labels = [...(o.labels || []), ...labels.map((id) => {
       const [x, y] = elementAt(M, mapName, id, el(id));
       const v0 = view || [0, 0, m.w, m.h];
@@ -151,7 +154,12 @@ export function runGeo(env, data, gameId) {
       // que el nombre no se corte en el borde del mapa (ancho aproximado de Lexend en negrita)
       const half = (nameOf(id).length * 13 * 0.32) / z;
       const cx = Math.min(Math.max(x, v0[0] + half + 3 / z), v0[0] + v0[2] - half - 3 / z);
-      return { x: cx, y: Math.max(y - 27 / z, v0[1] + 14 / z), text: nameOf(id), size: 13 / z };
+      // que dos nombres no se monten: encima del punto, si no cabe debajo, y si no más arriba
+      const tries = [y - 27 / z, y + 32 / z, y - 44 / z, y + 48 / z].map((yy) => Math.min(Math.max(yy, v0[1] + 14 / z), v0[1] + v0[3] - 4 / z));
+      const hit = (yy) => boxes.some((b) => Math.abs(b.x - cx) < b.half + half + 2 / z && Math.abs(b.y - yy) < 15 / z);
+      const ly = tries.find((yy) => !hit(yy)) ?? tries[0];
+      boxes.push({ x: cx, y: ly, half });
+      return { x: cx, y: ly, text: nameOf(id), size: 13 / z };
     })];
     if (mapName === 'catalunya' && m.ciutats) {
       const [bx, by] = m.ciutats.barcelona;
@@ -413,9 +421,11 @@ export function runGeo(env, data, gameId) {
     const key = `${gameId}_${capa}`;
     tapAll({
       frame, next, keys, head: t(`gG_${key}_Title`), instr: t(`gG_${key}_Instr`), doneText: t(`gG_${key}_Done`),
-      render: (seen) => {
+      render: (seen, last) => {
         const lit = {};
-        for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
+        // los ríos son siempre azules: solo brillan los del grupo que acaba de tocar, para ver cuáles son
+        if (capa === 'rius') { if (last) for (const id of members(last)) lit[id] = groupColor(capa, last); }
+        else for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
         if (capa === 'unitats') for (const g of seen) for (const id of members(g)) lit[id] = groupColor(capa, g);
         if (capa === 'unitats' && seen.size >= keys.length) lit.transversal = '#ffffff';
         const labels = capa === 'unitats' && seen.size >= keys.length ? Object.keys(M.catalunya.unitats).filter((u) => game.els[u]) : [];
@@ -956,7 +966,7 @@ export function runGeo(env, data, gameId) {
       const frame = (inner) => screen({
         back: backRound(t('ceBackAria')),
         lights: lightsRow(items.length, i, t('mdStepAria', i + 1, items.length)),
-        inner: `<p class="etapa">${review ? t('ceReview') : gameId === 'rius' ? title : `${stageName(s)}`}${it.again ? ` · ${t('gAgain')}` : ''}</p>${inner}`,
+        inner: `<p class="etapa">${review ? t('ceReview') : gameId === 'rius' || it.type === 'grup' ? title : `${stageName(s)}`}${it.again ? ` · ${t('gAgain')}` : ''}</p>${inner}`,
       });
       const onDone = (missed) => {
         if (!it.again) {
@@ -1351,7 +1361,7 @@ function profileSvg(steps, k) {
   }).join('');
   return `<svg class="terra" viewBox="0 0 ${W} ${H}" role="img" aria-label="tall">
     <rect x="0" y="174" width="${x0 - 6}" height="26" fill="rgba(255,176,84,.35)"/>
-    <text x="6" y="194" font-size="12" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">MAR</text>
+    <text x="6" y="194" font-size="16" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">MAR</text>
     <path d="${d} L${W} ${H} L0 ${H} Z" fill="rgba(166,139,255,.22)"/>
     <path d="${d}" fill="none" stroke="var(--c9)" stroke-width="3" stroke-linecap="round"/>
     ${marks}
@@ -1364,14 +1374,14 @@ function slopeSvg() {
   return `<svg class="terra" viewBox="0 0 390 210" role="img" aria-label="Meseta">
     <rect x="0" y="168" width="70" height="42" fill="rgba(255,95,168,.35)"/>
     <rect x="330" y="168" width="60" height="42" fill="rgba(255,176,84,.35)"/>
-    <text x="8" y="200" font-size="12" font-weight="700" fill="var(--c3)" font-family="Lexend,system-ui">ATLÀNTIC</text>
-    <text x="385" y="200" text-anchor="end" font-size="12" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">MED.</text>
-    <text x="8" y="22" font-size="12" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">← OEST</text>
-    <text x="385" y="22" text-anchor="end" font-size="12" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">EST →</text>
+    <text x="8" y="200" font-size="17" font-weight="700" fill="var(--c3)" font-family="Lexend,system-ui">${t('gSlopeAtl')}</text>
+    <text x="385" y="200" text-anchor="end" font-size="17" font-weight="700" fill="var(--c5)" font-family="Lexend,system-ui">${t('gSlopeMed')}</text>
+    <text x="8" y="22" font-size="16" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">← ${t('gSlopeW')}</text>
+    <text x="385" y="22" text-anchor="end" font-size="16" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">${t('gSlopeE')} →</text>
     <path d="M0 170 L70 170 Q90 150 110 128 L270 82 Q285 40 300 40 Q318 40 330 100 L345 170 L390 170 L390 210 L0 210 Z" fill="rgba(166,139,255,.3)" stroke="var(--c9)" stroke-width="3"/>
     <path class="pendent" d="M286 66 L270 80 L110 128 Q90 150 70 170 L20 172" fill="none" stroke="none"/>
-    <text x="190" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="var(--focus)" font-family="Lexend,system-ui" transform="rotate(-16 190 96)">MESETA</text>
-    <text x="300" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">S. IBÈRIC</text>
+    <text x="190" y="94" text-anchor="middle" font-size="19" font-weight="700" fill="var(--focus)" font-family="Lexend,system-ui" transform="rotate(-16 190 94)">${t('gSlopeMeseta')}</text>
+    <text x="232" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="var(--suau)" font-family="Lexend,system-ui">${t('gSlopeIb')}</text>
     <circle class="gota" cx="286" cy="62" r="8" fill="var(--c2)" stroke="#fff" stroke-width="2"/>
   </svg>`;
 }
