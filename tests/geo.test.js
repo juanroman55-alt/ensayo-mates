@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   plainName, syllables, firstSyllable, stagesOf, mapOf, groupsFor, elementAt, viewOf, nameOptions,
-  findOptions, stageOfEl, buildRound, orderList, countsOf, lookAlike,
+  findOptions, stageOfEl, buildRound, orderList, countsOf, lookAlike, knownAt,
+  TALL_W, TALL_X, TALL_PTS, TALL_SLOTS, MERIDIAN, lerp, tx,
 } from '../app/js/geo-logic.js';
 
 const G = JSON.parse(fs.readFileSync(new URL('../app/data/geo.json', import.meta.url), 'utf8')).jocs;
@@ -217,4 +218,35 @@ test('los estilos de Socials no redefinen clases que ya usan otros juegos (pasó
   const allowed = new Set(['mapa', 'rodo', 'carta']);
   const clash = [...tops(css.slice(i))].filter((c) => old.has(c) && !allowed.has(c));
   assert.deepEqual(clash, []);
+});
+
+test('el tall de la Península: franjas de serralades reales, tocables en un iPhone y en orden de norte a sur', () => {
+  const S = G.serralades;
+  const scale = 334 / TALL_W; // ancho útil del tall en un iPhone de 390
+  let prevS = 90;
+  for (const [id, [latN, latS, top]] of Object.entries(TALL_SLOTS).sort((a, b) => b[1][0] - a[1][0])) {
+    assert.ok(S.els[id], `${id} no es un elemento de serralades`);
+    assert.ok(M.espanya.serralades[id] || M.espanya.depressions[id], `${id} no está en el mapa`);
+    assert.ok(latN > top && top > latS, `${id}: el punto alto cae dentro de la franja`);
+    assert.ok(latN <= prevS, `${id}: las franjas no se pisan`);
+    prevS = latS;
+    assert.ok((tx(latS) - tx(latN)) * scale >= 34, `${id}: franja demasiado estrecha para el dedo`);
+  }
+  // el perfil y el eje x van de norte a sur sin saltos
+  for (const T of [TALL_X, TALL_PTS]) for (let i = 1; i < T.length; i += 1) assert.ok(T[i][0] < T[i - 1][0]);
+  // la Meseta es un altiplano: entre 600 y 900 m en las dos submesetas (sin contar las sierras de dentro)
+  for (const lat of [42.4, 42.0, 41.6, 40.2, 39.1, 38.8]) { const h = lerp(TALL_PTS, lat); assert.ok(h >= 500 && h <= 950, `Meseta a ${lat}: ${h} m`); }
+  // la Depresión del Guadalquivir es lo más bajo del interior
+  assert.ok(lerp(TALL_PTS, TALL_SLOTS.dguadalquivir[2]) < 400);
+  // la línea del mapa cae dentro del mapa de España
+  assert.ok(MERIDIAN[0] > 0 && MERIDIAN[2] < M.espanya.w && MERIDIAN[1] > 0 && MERIDIAN[3] < M.espanya.h);
+});
+
+test('cada etapa de serralades acaba con el tall, con al menos dos serralades conocidas', () => {
+  for (const st of stagesOf(G.serralades)) {
+    if (st.assaig) continue;
+    assert.equal(st.ordre, 'tall');
+    const known = knownAt(G.serralades, st).filter((id) => TALL_SLOTS[id]);
+    assert.ok(known.length >= 2, `${st.id}: ${known}`);
+  }
 });

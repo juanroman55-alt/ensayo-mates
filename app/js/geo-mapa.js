@@ -4,6 +4,9 @@
 // La ballarina recorre un río con getPointAtLength (si el navegador no lo tiene, solo se enciende el río).
 import * as audio from './audio.js';
 import { pctIn } from './geo-logic.js';
+import { medalla } from './oli.js';
+
+let clipN = 0;
 
 const f = (n) => Math.round(n * 10) / 10;
 const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -42,6 +45,10 @@ export const UNIT_COLOR = {
  * o.canaries bool (España: el recuadro de las Canarias con el Teide)
  * o.labels   [{x, y, text, color?, size?, anchor?}]
  * o.aria     texto para lectores de pantalla
+ * o.relief   false para el mapa plano (por defecto, relieve suave: Natural Earth, dominio público)
+ * o.lines    [[x1, y1, x2, y2]]  líneas de corte (el tall de la Península)
+ * o.oliAt    [x, y, 'caiac'|'escalada']  Oli quieta en un punto del mapa
+ * o.traveller 'caiac' | 'escalada' (Oli en su medallón) o nada (la ballarina)
  */
 export function mapSvg(M, which, o = {}) {
   const m = M[which];
@@ -94,15 +101,26 @@ export function mapSvg(M, which, o = {}) {
     canaries = `<g class="canaries" transform="translate(${bx} ${by})"><rect width="${c.w}" height="${c.h}" rx="6"/>
       <path class="terra" d="${c.terra}"/>${teide ? peak(c.cims.teide, teide.lit) : ''}</g>`;
   }
+  // relieve sombreado, recortado a la tierra y fundido con «overlay»: da volumen sin cambiar los colores
+  const rid = `rl${(clipN += 1)}`;
+  const relief = o.relief === false || !RELIEF[which] ? '' : `<clipPath id="${rid}"><path d="${m.terra}"/></clipPath>
+    <image class="relleu" href="${RELIEF[which]}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" clip-path="url(#${rid})"/>`;
+  const traveller = o.traveller ? medalla(o.traveller, 0, 0, 13) : '<use href="#ballarina" x="-7" y="-22" width="14" height="23" style="color:var(--pell)"/>';
+  const lines = (o.lines || []).map(([x1, y1, x2, y2]) => `<path class="g-meridia" d="M${x1} ${y1}L${x2} ${y2}" style="stroke-width:${f(2.4 / zk)}"/>
+    <circle class="g-meridia-p" cx="${x1}" cy="${y1}" r="${f(3.5 / zk)}"/><circle class="g-meridia-p" cx="${x2}" cy="${y2}" r="${f(3.5 / zk)}"/>`).join('');
+  const oliAt = o.oliAt ? medalla(o.oliAt[2], o.oliAt[0], o.oliAt[1], 13 / zk) : '';
   return `<svg class="mapa" viewBox="${view.join(' ')}" role="img" aria-label="${o.aria || ''}" style="--z:${f(m.w / view[2])}">
     <rect class="aigua" x="-20" y="-20" width="${m.w + 40}" height="${m.h + 40}"/>
     ${seas}
     <path class="altres" d="${m.altres}"/>
     <path class="terra" d="${m.terra}"/>
-    ${units}${plains}${meseta}${depressions}${ranges}${coasts}${rivers}${peaks}${accidents}${cities}${canaries}${seaLabels}${labels}
-    <g class="viatger" style="display:none"><use href="#ballarina" x="-7" y="-22" width="14" height="23" style="color:var(--pell)"/></g>
+    ${units}${plains}${relief}${meseta}${depressions}${ranges}${coasts}${rivers}${peaks}${accidents}${cities}${canaries}${lines}${seaLabels}${labels}${oliAt}
+    <g class="viatger" style="display:none">${traveller}</g>
   </svg>`;
 }
+
+/** Los relieves (recortes de Natural Earth con la misma proyección que el mapa; ver herramientas/relleu.py). */
+const RELIEF = { espanya: 'img/relleu-espanya.jpg', catalunya: 'img/relleu-catalunya.jpg' };
 
 /** Las bombolles: puntos luminosos que se tocan, encima del mapa (sin números). items: [{id, at:[x,y], cls, act, aria}] */
 export function bubbles(items, view) {

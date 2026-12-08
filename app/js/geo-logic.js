@@ -185,3 +185,31 @@ export function orderList(game, kind) {
 
 /** Los tiempos de ballet de un río (1 a 8): su longitud convertida en música. */
 export const countsOf = (el) => Math.max(1, Math.min(8, el.temps || 1));
+
+/* ---------- El tall de la Península (lo dibuja geo.js): de Santander a Motril, pel meridià 3,7° O ---------- */
+export const TALL_W = 390;
+export const TALL_H = 230;
+/** latitud → x (tramos lineales: norte a la izquierda) */
+export const TALL_X = [[43.6, 0], [43.46, 12], [42.75, 70], [41.3, 112], [40.5, 160], [39.75, 180], [39.3, 222], [38.6, 240], [38.15, 282], [37.85, 322], [36.76, 380], [36.6, 390]];
+/** [latitud, altura en m] del perfil (bajo cero: el fondo del mar) */
+export const TALL_PTS = [[43.6, -60], [43.46, 0], [43.35, 300], [43.15, 1200], [43.02, 2100], [42.9, 1500], [42.75, 1000], [42.55, 900], [42.2, 850],
+  [41.9, 800], [41.65, 720], [41.35, 900], [41.1, 1300], [40.85, 2200], [40.65, 1200], [40.5, 750], [40.2, 620], [40.0, 520], [39.75, 700],
+  [39.55, 1250], [39.35, 800], [39.1, 660], [38.8, 650], [38.6, 760], [38.38, 1100], [38.2, 600], [38.0, 250], [37.85, 600], [37.65, 1800],
+  [37.4, 1000], [37.2, 700], [37.05, 2900], [36.9, 1500], [36.76, 0], [36.6, -60]];
+/** las franjas que se tocan: [lat norte, lat sur, lat del punto alto (o bajo)] */
+export const TALL_SLOTS = {
+  cantabrica: [43.35, 42.75, 43.02], central: [41.3, 40.5, 40.85], toledo: [39.75, 39.3, 39.55],
+  morena: [38.6, 38.15, 38.38], dguadalquivir: [38.15, 37.85, 38.0], betics: [37.85, 36.78, 37.05],
+};
+/** El tall en el mapa de España (Santander → Motril), en coordenadas del mapa. */
+export const MERIDIAN = [174.2, 25.1, 181.5, 252.8];
+export function lerp(table, v) {
+  for (let i = 0; i < table.length - 1; i += 1) {
+    const [a, A] = table[i];
+    const [b, B] = table[i + 1];
+    if ((v <= a && v >= b) || (v >= a && v <= b)) return A + ((v - a) / (b - a || 1)) * (B - A);
+  }
+  return v > table[0][0] ? table[0][1] : table[table.length - 1][1];
+}
+export const tx = (lat) => lerp(TALL_X, lat);
+export const ty = (h) => 190 - (h / 3000) * 140;

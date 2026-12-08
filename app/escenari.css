@@ -498,6 +498,7 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .mapa .mar.ences ellipse{opacity:.6}
 .mapa .altres{fill:#2a2040}
 .mapa .terra{fill:#4b3768;stroke:rgba(255,255,255,.35);stroke-width:.7}
+.mapa .relleu{mix-blend-mode:overlay;opacity:.85;pointer-events:none}
 .mapa .meseta{fill:rgba(255,210,122,.13);stroke:rgba(255,210,122,.55);stroke-width:1.2;stroke-dasharray:3 4;transition:fill .5s}
 .mapa .meseta.encesa{fill:rgba(255,210,122,.38)}
 .mapa .unitat{fill:var(--c);fill-opacity:.32;transition:fill-opacity .4s}
@@ -600,3 +601,26 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .dib.fosca{opacity:.3}
 .balla{background:var(--c3);color:#fff;box-shadow:0 8px 24px rgba(255,95,168,.35)}
 .carta .nom-c{font-size:.95em;font-weight:700}
+
+/* ---------- Oli aventurera (dic. 2026): escenas, el tall de la Península ---------- */
+.oli-heroi{max-width:420px;margin:6px auto 16px;border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px var(--vora),0 12px 40px rgba(0,0,0,.35)}
+.oli-heroi svg{display:block;width:100%;height:auto}
+.mapa .g-meridia{stroke:var(--focus);stroke-dasharray:6 4;fill:none}
+.mapa .g-meridia-p{fill:var(--focus)}
+.g-tall-caixa{position:relative;width:100%;max-width:520px;margin:4px auto 14px;border-radius:20px;overflow:hidden;
+  background:#170f29;box-shadow:0 0 0 1px var(--vora),0 12px 40px rgba(0,0,0,.35)}
+.g-tall{display:block;width:100%;height:auto}
+.g-tall-t{font:700 14px Lexend,system-ui;fill:var(--text);paint-order:stroke;stroke:#170f29;stroke-width:4px;stroke-linejoin:round}
+.g-tall-t.petit{font-size:12px;font-weight:500;fill:var(--suau)}
+.g-tall-col{position:absolute;top:0;bottom:0;padding:0;border:0;background:transparent;border-radius:10px;transition:opacity .3s}
+.g-tall-col i{position:absolute;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--focus);
+  border:3px solid #170f29;box-shadow:0 0 0 2px rgba(255,255,255,.75);animation:batec 1.6s ease-in-out infinite}
+.g-tall-caixa.tria .g-tall-col:not(.posat){outline:2px dashed rgba(255,210,122,.75);outline-offset:-4px}
+.g-tall-col.posat i{display:none}
+.g-tall-col.fosca{opacity:.2}
+.g-tall-cartes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.g-tall-cartes .g-grup{min-height:58px}
+.g-grup.g-tria{box-shadow:0 0 0 3px var(--focus),0 0 18px rgba(255,210,122,.5);background:rgba(255,210,122,.12)}
+.g-grup.ences .nom-sil .w>span{color:#22142f}
+.g-tall-mini .mapa-caixa{max-width:240px}
+.g-tall-mini .nota{text-align:center;margin:10px 0 6px}

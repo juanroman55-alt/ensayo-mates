@@ -317,7 +317,8 @@
             "cantabrica",
             "iberic",
             "morena"
-          ]
+          ],
+          "ordre": "tall"
         },
         {
           "id": "dinsfora",
@@ -327,7 +328,8 @@
             "pirineus",
             "betics",
             "costaneres"
-          ]
+          ],
+          "ordre": "tall"
         },
         {
           "id": "cims",
@@ -337,7 +339,8 @@
             "teide",
             "mulhacen",
             "aneto"
-          ]
+          ],
+          "ordre": "tall"
         }
       ],
       "els": {
