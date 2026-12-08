@@ -27,7 +27,7 @@ const DICT = {
     langName: 'Català',
     htmlLang: 'ca',
     appName: 'Oli',
-    subtitle: 'Mates i llengua al teu ritme',
+    subtitle: "1r d'ESO al teu ritme",
     homeBtn: 'Inici',
     count: (s) => `i-${s <= 9 ? NUM.ca[s] : s}`,
 
@@ -245,7 +245,7 @@ const DICT = {
     uHintNames: ['recorda', 'mira', 'gairebé'],
 
     // portada, menú d'assignatures i ajustos
-    coverTag: 'Matemàtiques i llengua, al teu ritme.',
+    coverTag: "1r d'ESO, al teu ritme.",
     coverBtn: "Entra a l'assaig",
     coverAria: "Una ballarina sota el focus, envoltada de números i signes de matemàtiques que s'encenen com llums d'escenari.",
     coverBack: 'Portada',
@@ -736,7 +736,7 @@ const DICT = {
     langName: 'Castellano',
     htmlLang: 'es',
     appName: 'Oli',
-    subtitle: 'Mates y lengua a tu ritmo',
+    subtitle: '1.º de ESO a tu ritmo',
     homeBtn: 'Inicio',
     count: (s) => `y-${s <= 9 ? NUM.es[s] : s}`,
 
@@ -947,7 +947,7 @@ const DICT = {
     uHintNames: ['recuerda', 'mira', 'casi'],
 
     // portada, menú de asignaturas y ajustes
-    coverTag: 'Matemáticas y lengua, a tu ritmo.',
+    coverTag: '1.º de ESO, a tu ritmo.',
     coverBtn: 'Entra al ensayo',
     coverAria: 'Una bailarina bajo el foco, rodeada de números y signos de matemáticas que se encienden como luces de escenario.',
     coverBack: 'Portada',
