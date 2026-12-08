@@ -363,6 +363,12 @@ coasts_es = {k: real_coast(v) for k, v in COAST_ES.items()}
 coasts_es_label = {k: point(PE, *v[len(v) // 2]) for k, v in COAST_ES.items()}
 POINTS_CAT = {'creus': (3.32, 42.32), 'roses': (3.17, 42.2)}
 points_cat = {k: point(PK, *v) for k, v in POINTS_CAT.items()}
+# Caps (a la punta) i golfs (al mig del mar de la badia): lon, lat aproximats d'atles.
+ACC_ES = {'estaca': (-7.685, 43.79), 'fisterra': (-9.27, 42.885), 'tarifa': (-5.61, 36.0), 'gata': (-2.19, 36.72), 'nau': (0.23, 38.73),
+          'biscaia': (-2.6, 43.72), 'cadis': (-6.75, 36.62), 'alacant': (-0.45, 38.3), 'valencia': (-0.1, 39.4)}
+ACC_CAT = {'kcreus': (3.32, 42.32), 'kroses': (3.19, 42.17), 'salou': (1.14, 41.06), 'sjordi': (0.95, 40.84)}
+acc_es = {k: point(PE, *v) for k, v in ACC_ES.items()}
+acc_cat = {k: point(PK, *v) for k, v in ACC_CAT.items()}
 
 # Els mars: on va el nom i on s'encén la llum (el·lipses sota la terra).
 def glow(P, lon, lat, rx_deg, ry_deg):
@@ -385,7 +391,7 @@ out = {
         'altres': poly_d(PE, others, 0.6, 3),
         'rius': spain_rivers, 'riusInfo': spain_info,
         'serralades': ranges, 'serraladesLabel': range_label, 'meseta': meseta,
-        'cims': peaks_es, 'costes': coasts_es, 'costesLabel': coasts_es_label, 'mars': seas_es,
+        'cims': peaks_es, 'costes': coasts_es, 'costesLabel': coasts_es_label, 'accidents': acc_es, 'mars': seas_es,
         'depressions': depressions, 'depressionsLabel': dep_label, 'mesetaLabel': meseta_label,
         'canaries': {'w': PC.w, 'h': PC.h, 'terra': poly_d(PC, canarias, 0.3, 0.3), 'cims': peaks_canarias},
     },
@@ -395,7 +401,7 @@ out = {
         'altres': poly_d(PK, unary_union([neigh, others]).difference(catalunya.buffer(0.002)), 0.6, 4),
         'rius': cat_rivers, 'riusInfo': cat_info,
         'unitats': cat_units, 'unitatsLabel': cat_unit_label, 'planes': cat_plains,
-        'cims': peaks_cat, 'ciutats': cities, 'mars': seas_cat, 'punts': points_cat, 'costes': cat_coasts, 'costesLabel': coast_label,
+        'cims': peaks_cat, 'ciutats': cities, 'mars': seas_cat, 'punts': points_cat, 'accidents': acc_cat, 'costes': cat_coasts, 'costesLabel': coast_label,
     },
 }
 with open(OUT, 'w', encoding='utf-8') as fh:

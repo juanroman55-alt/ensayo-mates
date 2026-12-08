@@ -17,6 +17,7 @@ export const GROUP_COLOR = {
   dins: 'var(--c10)', vora: 'var(--c9)', fora: '#ff8f6b',
   pirineus: 'var(--c9)', central: '#ff8f6b', sistema: 'var(--c10)',
   alta: 'var(--c9)', baixa: '#ffe2a8',
+  cap: '#ff8f6b', golf: 'var(--c10)',
 };
 /** El color de un grupo (las unidades catalanas tienen su propio «mediterrani»: el Sistema Mediterrani). */
 export const groupColor = (capa, g) => (capa === 'unitats' && g === 'mediterrani' ? GROUP_COLOR.sistema : GROUP_COLOR[g]);
@@ -34,6 +35,7 @@ export const UNIT_COLOR = {
  * o.units    [{id, lit?, dim?}]    unidades de relieve (solo Cataluña)
  * o.coasts   [{id, color?, lit?}]
  * o.peaks    [{id, lit?}]
+ * o.accidents [{id, kind: 'cap'|'golf', lit?, color?}]
  * o.seas     {cantabric: 'lit'|'on'|...}  'on' = nombre visible, 'lit' = además encendido
  * o.meseta   false | 'on' | 'lit'
  * o.cities   bool (Cataluña)
@@ -57,7 +59,7 @@ export function mapSvg(M, which, o = {}) {
     const vertical = which === 'espanya' && id === 'atlantic';
     const [x, y] = s.label;
     return `<text class="nom-mar ${st === 'lit' ? 'ences' : ''}" x="${x}" y="${y}" ${vertical ? `transform="rotate(-90 ${x} ${y})"` : ''}
-      text-anchor="middle" style="--c:${GROUP_COLOR[id]}">${seaNames[id]}</text>`;
+      text-anchor="middle" style="--c:${GROUP_COLOR[id]};font-size:${f(11 * view[2] / m.w)}px;letter-spacing:${f(1.5 * view[2] / m.w)}px">${seaNames[id]}</text>`;
   }).join('');
   const units = (o.units || []).map((u) => `<path class="unitat ${u.lit ? 'encesa' : ''} ${u.dim ? 'fosca' : ''}" d="${m.unitats[u.id]}"
     style="--c:${u.color || UNIT_COLOR[u.id]}"/>`).join('');
@@ -69,6 +71,17 @@ export function mapSvg(M, which, o = {}) {
   const rivers = (o.rivers || []).map((r) => `<path class="riu ${r.lit ? 'ences' : ''}" data-riu="${r.id}" d="${m.rius[r.id]}" style="--c:${r.color || 'var(--c2)'}"/>`).join('');
   const peak = ([x, y], lit) => `<path class="cim ${lit ? 'ences' : ''}" d="M${f(x)} ${f(y - 9)}l7 11h-14z"/>`;
   const peaks = (o.peaks || []).filter((p) => m.cims[p.id]).map((p) => peak(m.cims[p.id], p.lit)).join('');
+  // caps: un rombe a la punta; golfs: un arc puntejat al mig de la badia (mida constant en pantalla)
+  const zk = m.w / view[2];
+  const accidents = (o.accidents || []).filter((a) => m.accidents && m.accidents[a.id]).map((a) => {
+    const [x, y] = m.accidents[a.id];
+    const r = (a.lit ? 7 : 5) / zk;
+    const cls = `acc ${a.kind} ${a.lit ? 'encesa' : ''}`;
+    const halo = a.lit ? `<circle class="acc-halo" cx="${f(x)}" cy="${f(y)}" r="${f(14 / zk)}" style="--c:${a.color || '#fff'}"/>` : '';
+    return halo + (a.kind === 'cap'
+      ? `<path class="${cls}" d="M${f(x)} ${f(y - r)}l${f(r)} ${f(r)}l${f(-r)} ${f(r)}l${f(-r)} ${f(-r)}z" style="--c:${a.color || '#fff'}"/>`
+      : `<circle class="${cls}" cx="${f(x)}" cy="${f(y)}" r="${f(r * 1.6)}" style="--c:${a.color || '#fff'};stroke-width:${f(1.6 / zk)}"/>`);
+  }).join('');
   const cities = o.cities && m.ciutats ? Object.values(m.ciutats).map(([x, y]) => `<rect class="ciutat" x="${f(x - 3)}" y="${f(y - 3)}" width="6" height="6" rx="1"/>`).join('') : '';
   const labels = (o.labels || []).map((l) => `<text class="etiq" x="${f(l.x)}" y="${f(l.y)}" text-anchor="${l.anchor || 'middle'}"
     style="${l.color ? `fill:${l.color};` : ''}${l.size ? `font-size:${l.size}px` : ''}">${l.text}</text>`).join('');
@@ -86,7 +99,7 @@ export function mapSvg(M, which, o = {}) {
     ${seas}
     <path class="altres" d="${m.altres}"/>
     <path class="terra" d="${m.terra}"/>
-    ${units}${plains}${meseta}${depressions}${ranges}${coasts}${rivers}${peaks}${cities}${canaries}${seaLabels}${labels}
+    ${units}${plains}${meseta}${depressions}${ranges}${coasts}${rivers}${peaks}${accidents}${cities}${canaries}${seaLabels}${labels}
     <g class="viatger" style="display:none"><use href="#ballarina" x="-7" y="-22" width="14" height="23" style="color:var(--pell)"/></g>
   </svg>`;
 }
@@ -95,7 +108,7 @@ export function mapSvg(M, which, o = {}) {
 export function bubbles(items, view) {
   return items.map((b) => {
     const [l, t] = pctIn(view, b.at);
-    return `<button type="button" class="bombolla ${b.cls || ''}" data-act="${b.act || 'pick'}" data-id="${b.id}"
+    return `<button type="button" class="g-punt ${b.cls || ''}" data-act="${b.act || 'pick'}" data-id="${b.id}"
       style="left:${l}%;top:${t}%;${b.color ? `--c:${b.color}` : ''}" aria-label="${b.aria || ''}" ${b.off ? 'disabled' : ''}><i></i></button>`;
   }).join('');
 }

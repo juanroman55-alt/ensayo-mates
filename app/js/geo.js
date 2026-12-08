@@ -36,6 +36,7 @@ const MOTIF = {
   cantabric: [5, 7, 8], atlantic: [0, 2, 4, 2], mediterrani: [4, 3, 5, 7],
   conca: [2, 4, 6], internes: [4, 3, 5, 7], atl: [0, 2, 4, 2],
   dins: [3, 4, 5], vora: [1, 3, 5], fora: [6, 4, 2],
+  cap: [0, 4, 7], golf: [7, 4, 0],
   pirineus: [6, 7, 8], central: [2, 3, 2], mediterrani_u: [3, 5, 4],
   alta: [7, 5, 7], baixa: [2, 1, 0],
 };
@@ -133,12 +134,17 @@ export function runGeo(env, data, gameId) {
     }
     o.coasts = pick('costes').map((id) => ({ ...item(id), color: lit[id] || '#fff' }));
     o.peaks = pick('cims').map(item);
+    o.accidents = pick('accidents').map((id) => ({ ...item(id), kind: el(id).grup }));
     if (ids.includes('teide')) o.canaries = true;
     if (mapName === 'catalunya') o.cities = true;
     o.labels = [...(o.labels || []), ...labels.map((id) => {
       const [x, y] = elementAt(M, mapName, id, el(id));
-      const z = m.w / (view || [0, 0, m.w])[2];
-      return { x, y: y - 27 / z, text: nameOf(id), size: 13 / z };
+      const v0 = view || [0, 0, m.w, m.h];
+      const z = m.w / v0[2];
+      // que el nombre no se corte en el borde del mapa (ancho aproximado de Lexend en negrita)
+      const half = (nameOf(id).length * 13 * 0.32) / z;
+      const cx = Math.min(Math.max(x, v0[0] + half + 3 / z), v0[0] + v0[2] - half - 3 / z);
+      return { x: cx, y: Math.max(y - 27 / z, v0[1] + 14 / z), text: nameOf(id), size: 13 / z };
     })];
     if (mapName === 'catalunya' && m.ciutats) {
       const [bx, by] = m.ciutats.barcelona;
@@ -153,7 +159,9 @@ export function runGeo(env, data, gameId) {
   function context(id) {
     const { mapName } = viewFor(id);
     const capa = el(id).capa;
-    const same = Object.keys(game.els).filter((k) => mapOf(game, stageOfEl(game, k)) === mapName
+    // los caps y golfs que aún no se han visto no salen (serían marcas sin nombre que distraen)
+    const seenYet = capa === 'accidents' ? new Set(knownAt(game, stageOfEl(game, id))) : null;
+    const same = Object.keys(game.els).filter((k) => mapOf(game, stageOfEl(game, k)) === mapName && (!seenYet || seenYet.has(k))
       && (el(k).capa === capa || (capa === 'serralades' && el(k).capa === 'depressions') || (capa === 'depressions' && el(k).capa === 'serralades')));
     return same;
   }
@@ -209,7 +217,7 @@ export function runGeo(env, data, gameId) {
   }
 
   /* =================== Aprèn (las escenas de cada juego) =================== */
-  const SCENES = { rius: 5, serralades: 3, catalunya: 4, costes: 2 }[gameId];
+  const SCENES = { rius: 5, serralades: 3, catalunya: 4, costes: 3 }[gameId];
   function learn(i) {
     const frame = (inner) => screen({
       back: backRound(t('ceBackAria')),
@@ -225,7 +233,7 @@ export function runGeo(env, data, gameId) {
       rius: [scSeas, scSlope, scLong, scTraits, scCheck],
       serralades: [scMeseta, scGroups, scCheck],
       catalunya: [scGroups, scProfile, scGroups, scCheck],
-      costes: [scCoastTypes, scCheck],
+      costes: [scCoastTypes, scCapGolf, scCheck],
     }[gameId];
     scenes[i](frame, next, i);
   }
@@ -449,6 +457,17 @@ export function runGeo(env, data, gameId) {
       render: (seen) => `<div class="costes-dib">${keys.map((k) => `<button type="button" class="dib ${seen.has(k) ? 'ences' : ''}" data-act="grp" data-id="${k}" style="--c:${GROUP_COLOR[k]}">
         ${coastSvg(k)}<b>${grpName('costes', k)}</b></button>`).join('')}</div>`,
       onTap: (k) => `<p class="text"><b>${grpName('costes', k)}:</b> ${grpSub('costes', k)}</p>`,
+    });
+  }
+
+  /** Cap o golf: dos dibujos vistos desde arriba. El cap es un tendu (la punta del pie entra en el mar); el golf, los brazos en primera (abrazan el mar). */
+  function scCapGolf(frame, next) {
+    const keys = ['cap', 'golf'];
+    tapAll({
+      frame, next, keys, head: t('gK2Title'), instr: t('gK2Instr'), doneText: t('gK2Done'),
+      render: (seen) => `<div class="costes-dib">${keys.map((k) => `<button type="button" class="dib ${seen.has(k) ? 'ences' : ''}" data-act="grp" data-id="${k}" style="--c:${GROUP_COLOR[k]}">
+        ${capGolfSvg(k)}<b>${grpName('accidents', k)}</b></button>`).join('')}</div>`,
+      onTap: (k) => `<p class="text"><b>${grpName('accidents', k)}:</b> ${grpSub('accidents', k)}. ${t(`gK2Ballet_${k}`)}</p>`,
     });
   }
 
@@ -738,7 +757,14 @@ export function runGeo(env, data, gameId) {
     const e = el(id);
     const st = stageOfEl(game, id);
     const { mapName, view } = viewFor(id);
-    const opts = findOptions(game, st, id, { pool: knownAt(game, s) });
+    // los puntos que se ofrecen caben en la vista y no se pisan (46 px en un iPhone de 390)
+    const k338 = 338 / view[2];
+    const fits = (k, chosen) => {
+      const [x, y] = elementAt(M, mapName, k, el(k));
+      if (x < view[0] || y < view[1] || x > view[0] + view[2] || y > view[1] + view[3]) return false;
+      return chosen.every((c) => { const [cx, cy] = elementAt(M, mapName, c, el(c)); return Math.hypot(x - cx, y - cy) * k338 >= 46; });
+    };
+    const opts = findOptions(game, st, id, { pool: knownAt(game, s), fits });
     let hint = 0;
     let missed = false;
     let ok = false;
@@ -873,13 +899,13 @@ export function runGeo(env, data, gameId) {
       const nextId = order[placed.length];
       if (kind === 'costes') {
         $('#map').innerHTML = drawMap({ ids: order, mapName, lit: Object.fromEntries(placed.map((k) => [k, colorOf(k)])), labels: placed, aria: q });
-        $('#ord').innerHTML = `<div class="columna">${shown.map((k) => `<button type="button" class="nom-b ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
+        $('#ord').innerHTML = `<div class="columna">${shown.map((k) => `<button type="button" class="nom-b ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'g-glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
           ${placed.includes(k) ? `<span class="pos">${placed.indexOf(k) + 1}</span>` : ''}${nameHtml(k)}</button>`).join('')}</div>`;
       } else {
         $('#map').innerHTML = '';
         $('#ord').innerHTML = `<div class="barres">${shown.map((k) => {
           const h = Math.round((el(k).alcada / max) * 100);
-          return `<button type="button" class="barra-cim ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
+          return `<button type="button" class="barra-cim ${placed.includes(k) ? 'posat' : ''} ${hint >= 2 && k === nextId ? 'g-glow' : ''}" data-act="ord" data-id="${k}" ${placed.includes(k) || done ? 'disabled' : ''}>
             <span class="pal" style="height:${h}%"></span><span class="nom">${nameHtml(k)}</span><small>${thousands(el(k).alcada)} m</small></button>`;
         }).join('')}</div>`;
       }
@@ -1041,6 +1067,19 @@ async function rollDrop(path) {
     };
     requestAnimationFrame(step);
   });
+}
+
+/** Un cap (la terra entra al mar en punta) o un golf (el mar entra a la terra), vistos des de dalt. */
+function capGolfSvg(k) {
+  const sea = '<rect x="0" y="0" width="160" height="110" fill="rgba(79,216,255,.35)"/>';
+  if (k === 'cap') {
+    return `<svg viewBox="0 0 160 110" aria-hidden="true">${sea}
+      <path d="M0 0 L60 0 Q70 30 92 46 L132 56 Q140 58 132 62 L92 70 Q70 82 60 110 L0 110 Z" fill="#ff8f6b" opacity=".9"/>
+      <circle cx="134" cy="59" r="5" fill="#fff"/></svg>`;
+  }
+  return `<svg viewBox="0 0 160 110" aria-hidden="true">${sea}
+    <path d="M0 0 L160 0 L160 110 L128 110 Q132 40 80 36 Q28 40 32 110 L0 110 Z" fill="var(--c9)" opacity=".85"/>
+    <path d="M44 100 Q48 52 80 50 Q112 52 116 100" fill="none" stroke="#fff" stroke-dasharray="4 4" stroke-width="2"/></svg>`;
 }
 
 /** Dibujo de una costa alta (penya-segat) o baixa (platja). */

@@ -41,6 +41,7 @@ export function elementAt(M, mapName, id, el, purpose = '') {
   if (el.capa === 'depressions') return m.depressionsLabel[id];
   if (el.capa === 'unitats') return m.unitatsLabel[id];
   if (el.capa === 'costes') return m.costesLabel[id];
+  if (el.capa === 'accidents') return m.accidents[id];
   if (el.capa === 'cims') {
     if (m.cims[id]) return m.cims[id];
     if (m.canaries && m.canaries.cims[id]) {
@@ -103,13 +104,18 @@ export function nameOptions(game, id, lang, { rng = Math.random, n = 3, pool = n
 /**
  * Las bombolles de «On és?»: el elemento y otros de su misma capa (como mucho `max`), primero los de la etapa.
  */
-export function findOptions(game, stage, id, { rng = Math.random, max = 5, pool = null } = {}) {
+export function findOptions(game, stage, id, { rng = Math.random, max = 5, pool = null, fits = null } = {}) {
   const el = game.els[id];
   const inStage = stage.els.filter((k) => k !== id && game.els[k].capa === el.capa);
   const others = (pool || Object.keys(game.els)).filter((k) => k !== id && !inStage.includes(k) && game.els[k].capa === el.capa
     && mapOf(game, stageOfEl(game, k)) === mapOf(game, stageOfEl(game, id)));
-  const pick = [...shuffle(inStage, rng), ...shuffle(others, rng)].slice(0, max - 1);
-  return [id, ...pick];
+  // fits(k, elegidos): ¿cabe k en el mapa sin pisar a los ya elegidos? (lo decide quien dibuja)
+  const out = [id];
+  for (const k of [...shuffle(inStage, rng), ...shuffle(others, rng)]) {
+    if (out.length >= max) break;
+    if (!fits || fits(k, out)) out.push(k);
+  }
+  return out;
 }
 
 /** Lo que ya se conoce al practicar la etapa `stage`: sus elementos y los de las etapas anteriores (en el assaig, todo). */

@@ -8,7 +8,7 @@ import {
 
 const G = JSON.parse(fs.readFileSync(new URL('../app/data/geo.json', import.meta.url), 'utf8')).jocs;
 const M = JSON.parse(fs.readFileSync(new URL('../app/data/mapes.json', import.meta.url), 'utf8'));
-const LAYER = { rius: 'rius', serralades: 'serralades', depressions: 'depressions', unitats: 'unitats', costes: 'costes' };
+const LAYER = { rius: 'rius', serralades: 'serralades', depressions: 'depressions', unitats: 'unitats', costes: 'costes', accidents: 'accidents' };
 
 test('cada elemento tiene nombre, ancla y zona en catalán y castellano, y está dibujado en su mapa', () => {
   for (const [gid, game] of Object.entries(G)) {
@@ -178,4 +178,43 @@ test('los mapas: España y Cataluña con sus capas', () => {
   for (const k of ['terra', 'altres', 'rius', 'serralades', 'meseta', 'depressions', 'costes', 'mars']) assert.ok(M.espanya[k], k);
   for (const k of ['terra', 'altres', 'rius', 'unitats', 'cims', 'ciutats', 'costes', 'mars']) assert.ok(M.catalunya[k], k);
   for (const d of Object.values(M.espanya.rius)) assert.match(d, /^M[\d. L-]+$/);
+});
+
+test('al practicar (también en el assaig), los puntos ofrecidos caben en la vista y no se pisan', () => {
+  for (const game of Object.values(G)) {
+    for (const s of stagesOf(game)) {
+      for (const id of s.els) {
+        const st = stageOfEl(game, id);
+        const map = mapOf(game, st);
+        const v = viewOf(M, map, st);
+        const k = 338 / v[2];
+        const at = (x) => elementAt(M, map, x, game.els[x]);
+        const fits = (x, chosen) => {
+          const [a, b] = at(x);
+          if (a < v[0] || b < v[1] || a > v[0] + v[2] || b > v[1] + v[3]) return false;
+          return chosen.every((c) => Math.hypot(a - at(c)[0], b - at(c)[1]) * k >= 46);
+        };
+        for (let r = 0; r < 20; r += 1) {
+          const o = findOptions(game, st, id, { pool: Object.keys(game.els), fits });
+          assert.ok(o.length >= 2, `${id}: només ${o.length} punt`);
+          for (let i = 0; i < o.length; i += 1) for (let j = i + 1; j < o.length; j += 1) {
+            assert.ok(Math.hypot(at(o[i])[0] - at(o[j])[0], at(o[i])[1] - at(o[j])[1]) * k >= 46, `${o[i]} / ${o[j]}`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('los estilos de Socials no redefinen clases que ya usan otros juegos (pasó con .bombolla, .grup y .glow)', () => {
+  const css = fs.readFileSync(new URL('../app/escenari.css', import.meta.url), 'utf8');
+  const i = css.indexOf('.mapa-caixa');
+  const tops = (txt) => new Set([...txt.replace(/@keyframes[^{]*\{([^{}]*\{[^}]*\})*[^}]*\}/g, '').matchAll(/([^{}]+)\{[^}]*\}/g)]
+    .flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+/)[0]))
+    .map((x) => (x.match(/^\.([\w-]+)/) || [])[1]).filter(Boolean));
+  const old = new Set([...tops(css.slice(0, i)), ...tops(fs.readFileSync(new URL('../app/style.css', import.meta.url), 'utf8'))]);
+  // .mapa solo la usa Socials en el escenario (la de style.css es del prototipo); .rodo.petit y .carta .nom-c son variantes acotadas
+  const allowed = new Set(['mapa', 'rodo', 'carta']);
+  const clash = [...tops(css.slice(i))].filter((c) => old.has(c) && !allowed.has(c));
+  assert.deepEqual(clash, []);
 });

@@ -519,12 +519,18 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .mapa .nom-mar.ences{fill:var(--c)}
 .mapa .etiq{font:700 11px Lexend,system-ui;fill:var(--text);paint-order:stroke;stroke:#170f29;stroke-width:3px;stroke-linejoin:round}
 /* Las bombolles: lo que se toca. Sin números: un punto luminoso dentro de una zona táctil de 46 px. */
-.bombolla{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:2;display:grid;place-items:center;transition:opacity .3s,transform .2s}
-.bombolla i{width:24px;height:24px;border-radius:50%;background:var(--c,var(--text));border:3px solid #170f29;box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 12px var(--c,rgba(255,255,255,.5))}
-.bombolla.nova i{background:var(--focus);animation:batec 1.6s ease-in-out infinite}
-.bombolla.fosca{opacity:.2}
-.bombolla.triada i{transform:scale(1.25);box-shadow:0 0 0 3px var(--focus),0 0 18px var(--focus)}
+.g-punt{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;z-index:2;display:grid;place-items:center;transition:opacity .3s,transform .2s}
+.g-punt i{width:24px;height:24px;border-radius:50%;background:var(--c,var(--text));border:3px solid #170f29;box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 12px var(--c,rgba(255,255,255,.5))}
+.g-punt.nova i{background:var(--focus);animation:batec 1.6s ease-in-out infinite}
+.g-punt.fosca{opacity:.2}
+.g-punt.triada i{transform:scale(1.25);box-shadow:0 0 0 3px var(--focus),0 0 18px var(--focus)}
 @keyframes batec{50%{box-shadow:0 0 0 2px rgba(255,255,255,.75),0 0 0 9px rgba(255,210,122,.28)}}
+.mapa .acc-halo{fill:var(--c);fill-opacity:.28;animation:batec-halo 1.6s ease-in-out infinite}
+@keyframes batec-halo{50%{fill-opacity:.5}}
+.mapa .acc{fill:rgba(255,255,255,.55);stroke:none}
+.mapa .acc.golf{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.6);stroke-dasharray:2 2}
+.mapa .acc.encesa{fill:var(--c);filter:drop-shadow(0 0 4px var(--c))}
+.mapa .acc.golf.encesa{fill:var(--c);fill-opacity:.35;stroke:var(--c);stroke-dasharray:none}
 .mapa .depr{fill:var(--c);fill-opacity:.16;stroke:var(--c);stroke-opacity:.5;stroke-dasharray:4 4;stroke-width:1}
 .mapa .depr.encesa{fill-opacity:.6;stroke-opacity:1}
 
@@ -563,7 +569,7 @@ body.escena main#app{max-width:none;padding:0;margin:0}
 .columna{display:flex;flex-direction:column;gap:8px}
 .columna .nom-b.posat{opacity:.55;border-color:var(--be)}
 .nom-b .pos{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--be);color:#22142f;font-size:.8em;margin-right:10px}
-.glow{box-shadow:0 0 0 3px var(--be),0 0 16px var(--be)!important}
+.g-glow{box-shadow:0 0 0 3px var(--be),0 0 16px var(--be)!important}
 
 /* cimas en barras a escala */
 .barres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:270px;padding-top:8px}
