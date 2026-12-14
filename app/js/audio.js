@@ -20,14 +20,38 @@ export function wakes() {
   try { return !ac || ac.state !== 'running'; } catch { return false; }
 }
 
+/**
+ * iOS anterior al 17: con el interruptor de silencio, Web Audio calla (la voz no). Un <audio> silencioso en bucle,
+ * iniciado en un toque, pasa la sesión a «reproducción» y la música suena. Es un WAV vacío generado aquí.
+ */
+let silent = null;
+function silentLoop() {
+  if (silent || typeof Audio === 'undefined') return;
+  const n = 800;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i += 1) v.setUint8(44 + i, 128);
+  silent = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+  silent.loop = true;
+  silent.setAttribute('playsinline', '');
+  silent.play().catch(() => { silent = null; });
+}
+
 export function unlock() {
   try {
     if (!ac) {
+      // iOS 17+: que la música suene aunque el iPhone tenga puesto el interruptor de silencio (como un vídeo)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; else silentLoop(); } catch { /* nada */ }
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return null;
       ac = new C();
     }
-    if (ac.state === 'suspended') ac.resume();
+    // iOS usa también el estado «interrupted» (tras bloquear la pantalla o una llamada)
+    if (ac.state !== 'running') ac.resume();
     return ac;
   } catch {
     return null;
@@ -82,6 +106,8 @@ export function chord() {
 }
 
 /** El contexto de audio para la música del tema de enteros (null si el sonido está apagado o la voz habla). */
-export function context() {
+export function context({ force = false } = {}) {
+  if (force) return enabled ? unlock() : null; // la canción final: quien llama ya ha cortado la voz
   return canPlay() ? ac : null;
 }
+export const isEnabled = () => enabled;

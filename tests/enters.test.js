@@ -68,8 +68,15 @@ test('la recta de comprobación incluye el 0, la salida y la llegada', () => {
   }
 });
 
-test('una ronda: 8 ejercicios distintos, que caben en pantalla, primero sumas y después restas', () => {
+test('una ronda: 6 ejercicios distintos (3 tras el Aprèn), que caben en pantalla, primero sumas y después restas', () => {
   for (let i = 0; i < 60; i += 1) {
+    const r3 = buildRound(3);
+    assert.equal(r3.length, 3);
+    assert.equal(r3.filter((it) => it.op === '+').length, 2);
+    const r6 = buildRound(6);
+    assert.equal(r6.length, 6);
+    assert.equal(r6.filter((it) => it.op === '+').length, 4);
+    assert.ok(r6.every(fits));
     const r = buildRound(8);
     assert.equal(r.length, 8);
     assert.equal(new Set(r.map(itemKey)).size, 8);

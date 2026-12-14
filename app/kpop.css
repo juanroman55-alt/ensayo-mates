@@ -19,33 +19,22 @@ body.kpop .etapa{color:var(--zero)}
 .rodo.musica.n0::after{content:"";position:absolute;width:26px;height:2.5px;background:currentColor;transform:rotate(-45deg);border-radius:2px}
 
 /* el grupo en el escenario */
-.grup{width:100%;height:auto;display:block;border-radius:22px;border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 40px rgba(143,108,245,.25)}
+.grup-kpop{width:100%;height:auto;display:block;border-radius:22px;border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 40px rgba(143,108,245,.25)}
 
 /* ---------- la operación ---------- */
-.kpop .eq{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:8px;font-size:1.35em;font-weight:700;white-space:nowrap;margin:2px 0}
+.kpop .eq{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:8px;font-size:1.55em;font-weight:700;white-space:nowrap;margin:2px 0}
 .kpop .eq .op{color:var(--suau);font-weight:500}
 .kpop .ch{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;height:1.9em;padding:0 .35em;border-radius:.5em;font-variant-numeric:tabular-nums;border:2px solid;letter-spacing:.01em}
 .kpop .ch.p{color:var(--plus);border-color:var(--plus);background:rgba(255,196,107,.12)}
 .kpop .ch.m{color:var(--minus);border-color:var(--minus);background:rgba(143,230,255,.1)}
 .kpop .ch.z{color:var(--zero);border-color:var(--zero);background:rgba(255,140,196,.12)}
-.kpop .ch.escrit{min-width:2.4em}
 .kpop .buit{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;height:1.9em;border-radius:.5em;border:2px dashed var(--suau);color:var(--suau)}
-.kpop .cursor{display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;animation:titil 1s steps(2) infinite}
-.kpop .buit.cursor{width:auto;height:1.9em;background:none;animation:none}
 .kpop .text.context{color:var(--text);font-weight:500;background:rgba(255,255,255,.05);border-left:4px solid var(--zero);border-radius:10px;padding:8px 12px}
-.kpop .exemples{display:flex;flex-direction:column;gap:8px}
-.kpop .exemples .eq{font-size:1.1em}
 .kpop .regla.gran p{font-size:1.02em}
 .kpop .regla p+p{margin-top:8px}
 .kpop .pont{margin:0;text-align:center;line-height:2.2;font-size:1em}
 .kpop .pont .ch{height:1.7em}
 
-/* micro-pasos de la resta */
-.micro{display:flex;gap:6px;justify-content:center}
-.micro span{flex:1;text-align:center;font-size:.8em;font-weight:600;padding:7px 4px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--apagat);border:1px solid var(--vora)}
-.micro .fet{color:#22142f;background:var(--be);border-color:var(--be)}
-.micro .ara{color:#22142f;background:var(--zero);border-color:var(--zero)}
-.micro .salta{opacity:.45;text-decoration:line-through}
 
 /* ---------- el escenario de fichas ---------- */
 .taulell{position:relative;width:100%;min-height:120px;border-radius:22px;overflow:hidden;touch-action:pan-y;
@@ -53,9 +42,7 @@ body.kpop .etapa{color:var(--zero)}
   box-shadow:inset 0 -18px 30px rgba(255,95,168,.08),inset 0 18px 40px rgba(166,139,255,.12);transition:height .35s,box-shadow .4s}
 .taulell.blau{box-shadow:inset 0 0 60px rgba(79,140,255,.35)}
 .taulell.amb-recta{background:none;border:0;box-shadow:none;overflow:visible}
-.taulell .sep{position:absolute;left:18px;right:18px;height:0;border-top:2px dashed rgba(255,255,255,.14)}
-.taulell .sep span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:#22163b;color:var(--suau);font-weight:700;padding:0 10px;line-height:26px;border-radius:8px}
-.tok{position:absolute;left:0;top:0;width:46px;height:46px;transition:transform .38s cubic-bezier(.3,1.3,.5,1),translate .6s ease-in,opacity .6s;
+.tok{position:absolute;left:0;top:0;width:var(--tk,48px);height:var(--tk,48px);transition:transform .38s cubic-bezier(.3,1.3,.5,1),translate .6s ease-in,opacity .6s;
   touch-action:none;cursor:grab;z-index:2;will-change:transform}
 .tok svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
 [data-mode="none"] .tok{cursor:default}
@@ -68,12 +55,24 @@ body.kpop .etapa{color:var(--zero)}
 .tok.fora{translate:0 -70px;opacity:0;scale:.6;transition:translate .6s ease-in,opacity .6s,scale .6s}
 .tok.no{animation:no .4s}
 @keyframes no{25%{translate:-5px 0}75%{translate:5px 0}}
-.tok.balla{animation:balla .5s ease-in-out 2 alternate}
-@keyframes balla{to{translate:0 -10px}}
-.tok.compta::after{content:attr(data-compte);position:absolute;right:-6px;top:-8px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#22142f;
-  font-size:14px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.tok.celebra{animation:celebra .5s ease-in-out 2 alternate}
+@keyframes celebra{to{translate:0 -10px}}
+.tok.compta::after{content:attr(data-compte);position:absolute;right:-6px;top:-8px;min-width:26px;height:26px;border-radius:13px;background:#fff;color:#22142f;
+  font-size:16px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 8px rgba(255,255,255,.6)}
 [data-mode="remove"] .tok{cursor:pointer}
-.anell{position:absolute;left:0;top:0;width:104px;height:60px;border-radius:30px;border:3px solid var(--zero);
+[data-mode="count"] .tok{cursor:pointer}
+/* el rótulo de cada fila: esa fila de fichas ES ese número */
+.taulell .rotul{position:absolute;left:6px;width:54px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.05em;font-weight:800;z-index:1}
+.taulell .rotul .ch{min-width:0;padding:0 .3em}
+/* ZERA mira desde el 0, abajo en el centro */
+.taulell .zera-b{position:absolute;left:50%;bottom:0;width:62px;height:92px;margin-left:-31px;pointer-events:none;opacity:.95}
+.taulell .zera-b svg{width:100%;height:100%;display:block;overflow:visible}
+.taulell::after{content:"";position:absolute;left:50%;bottom:-30px;width:180px;height:60px;margin-left:-90px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,140,196,.28),transparent);pointer-events:none}
+/* «+1 + (−1) = 0» encima de la pareja, un segundo antes de salir */
+.anell .eqz{position:absolute;left:50%;top:-26px;transform:translateX(-50%);white-space:nowrap;font-size:15px;font-weight:800;color:#fff;
+  background:rgba(17,10,31,.85);border:1px solid var(--zero);border-radius:10px;padding:1px 8px;line-height:20px}
+.anell{position:absolute;left:0;top:0;width:104px;height:60px;border-radius:999px;border:3px solid var(--zero);
   box-shadow:0 0 16px rgba(255,140,196,.55),inset 0 0 14px rgba(255,140,196,.25);background:rgba(255,255,255,.05);z-index:1;
   transition:translate .6s ease-in,opacity .6s;animation:anell .35s ease-out}
 .anell span{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);background:var(--zero);color:#22142f;font-weight:800;font-size:15px;
@@ -81,18 +80,6 @@ body.kpop .etapa{color:var(--zero)}
 @keyframes anell{from{scale:.6;opacity:0}to{scale:1;opacity:1}}
 .boto .mini-anell{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:3px solid var(--zero);color:var(--zero);font-weight:800;font-size:.85em;margin-right:4px}
 
-/* ---------- teclado con signo ---------- */
-.teclat{display:flex;flex-direction:column;gap:8px}
-.teclat .signes{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px}
-.teclat .xifres{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.tecla{min-height:52px;border-radius:14px;background:var(--panell);border:1px solid var(--vora);font-size:1.25em;font-weight:700;font-variant-numeric:tabular-nums}
-.tecla:active{background:rgba(255,255,255,.16)}
-.tecla.sg{font-size:1.5em;border-width:2px}
-.tecla.sg.p{color:var(--plus);border-color:rgba(255,196,107,.6)}
-.tecla.sg.m{color:var(--minus);border-color:rgba(143,230,255,.6)}
-.tecla.sg.p.on{background:var(--plus);color:var(--ink-p)}
-.tecla.sg.m.on{background:var(--minus);color:var(--ink-m)}
-.tecla.esborra{color:var(--suau)}
 
 /* ---------- presentación de las fichas (Aprèn) ---------- */
 .presenta{display:flex;gap:10px}
@@ -105,12 +92,10 @@ body.kpop .etapa{color:var(--zero)}
 /* ---------- la recta ---------- */
 .recta{width:100%;height:auto;display:block;border-radius:22px;border:1px solid rgba(255,255,255,.1)}
 .recta .zera{transition:transform .32s cubic-bezier(.3,1.4,.5,1)}
-.recta .salt{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:4 5}
-.recta .salt.plus{stroke:var(--plus)}
-.recta .salt.minus{stroke:var(--minus)}
-.recta .compte{font:800 18px Lexend,system-ui;paint-order:stroke;stroke:#110a1f;stroke-width:5px;stroke-linejoin:round}
-.recta .compte.plus{fill:var(--plus)}
-.recta .compte.minus{fill:var(--minus)}
+.recta .salt-z{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:4 5}
+.recta .salt-z.plus{stroke:var(--plus)}
+.recta .salt-z.minus{stroke:var(--minus)}
+.recta .compte-z{font:800 18px Lexend,system-ui;paint-order:stroke;stroke:#110a1f;stroke-width:5px;stroke-linejoin:round}
 .recta.arribada{box-shadow:0 0 0 3px rgba(95,224,176,.5),0 0 30px rgba(95,224,176,.3)}
 
 /* ---------- bienvenida: el lightstick ---------- */
@@ -148,4 +133,38 @@ body.kpop .etapa{color:var(--zero)}
   .confeti{display:none}
   .final .fan{animation:none}
 }
-.teclat .boto.comprova{font-size:1.15em;font-weight:700;margin-top:4px}
+
+/* ---------- la respuesta en dos preguntas: qué equipo, cuántas ---------- */
+.equips-resp{display:grid;grid-template-columns:1fr 1fr .8fr;gap:10px}
+.eq-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;min-height:96px;border-radius:18px;background:var(--panell);border:2px solid var(--vora);font-weight:700;font-size:1.05em}
+.eq-btn svg{width:48px;height:48px}
+.eq-btn.plus{border-color:rgba(255,196,107,.7);color:var(--plus)}
+.eq-btn.minus{border-color:rgba(143,230,255,.7);color:var(--minus)}
+.eq-btn.cap{color:var(--zero);border-color:rgba(255,140,196,.6)}
+.eq-btn.cap i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:3px solid var(--zero);font-style:normal;font-weight:800;font-size:1.2em}
+.eq-btn:active{background:rgba(255,255,255,.14)}
+.quantes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.quantes button{min-height:54px;border-radius:14px;background:var(--panell);border:1px solid var(--vora);font-size:1.3em;font-weight:700;font-variant-numeric:tabular-nums}
+.quantes button:active{background:rgba(255,255,255,.16)}
+.kpop .consigna{font-size:1.1em;font-weight:600;text-align:center;margin:0}
+.punts-z{display:inline-flex;gap:5px;vertical-align:middle;margin-left:6px}
+.punts-z i{width:13px;height:13px;border-radius:50%;border:2px solid var(--zero)}
+.punts-z i.on{background:var(--zero)}
+.boto.entra.glow{box-shadow:0 0 0 3px var(--focus),0 0 20px var(--focus)}
+.kpop .exit{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:18px;background:rgba(95,224,176,.08);border:1px solid rgba(95,224,176,.35)}
+.kpop .ok-z{margin:0;font-size:1.08em;line-height:1.5}
+.kpop .exit .text{margin:0}
+.kpop .text.gran-z{font-size:1.25em;margin:0}
+
+/* ---------- la regla en tres pasos ---------- */
+.regla-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:pas}
+.regla-passos li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--panell);border:1px solid var(--vora);counter-increment:pas;position:relative}
+.regla-passos li::before{content:counter(pas);position:absolute;left:-8px;top:-8px;width:26px;height:26px;border-radius:50%;background:var(--zero);color:#22142f;font-weight:800;display:grid;place-items:center;font-size:15px}
+.regla-passos p{margin:0;font-size:1.08em;line-height:1.45}
+.regla-passos .ico{flex:none;display:flex;align-items:center;gap:2px;width:92px;justify-content:center}
+.mini-tok{width:32px;height:32px}
+.regla-passos .mini-anell{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:3px solid var(--zero);color:var(--zero);font-style:normal;font-weight:800;font-size:13px;margin-left:2px}
+.signes-ico b{font-size:1.4em;width:28px;text-align:center}
+.signes-ico .p{color:var(--plus)}.signes-ico .m{color:var(--minus)}.signes-ico .z{color:var(--zero)}
+.presenta{flex-direction:column}
+.tok.guia.celebra{animation:celebra .5s ease-in-out 2 alternate,guia 1s ease-in-out infinite alternate}

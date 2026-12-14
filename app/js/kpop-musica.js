@@ -5,7 +5,7 @@
 // PLUS y MINUS tocan la misma nota a dos octavas; una pareja zero es un filtro que se cierra y se apaga.
 // Acierto = arpegio; error = acorde sus4 suave que se resuelve cuando acierta. Nunca suena encima de la voz.
 import * as audio from './audio.js';
-import { soundUntil } from './voice.js';
+import { soundUntil, stop as stopVoice, logVoice } from './voice.js';
 import { store } from './store.js';
 
 export const TEMPOS = [66, 80, 96];
@@ -20,6 +20,7 @@ let busyUntil = 0; // hasta cuándo (tiempo del AudioContext) hay compases progr
 let queued = false;
 let susPending = false;
 let master = null;
+let hookAlways = false; // en la canción final el gancho suena siempre (la melodía es lo que se reconoce)
 let noise = null;
 
 export const getLevel = () => level;
@@ -56,9 +57,9 @@ const HOOK = [
   [69, 72, 76, 74],
 ];
 
-function ctx() {
+function ctx(force = false) {
   if (level === 0) return null;
-  const ac = audio.context();
+  const ac = audio.context({ force });
   if (!ac) return null;
   if (!master || master.ac !== ac) {
     const comp = ac.createDynamicsCompressor();
@@ -67,7 +68,17 @@ function ctx() {
     const g = ac.createGain();
     comp.connect(g);
     g.connect(ac.destination);
-    master = { ac, comp, g };
+    // reverb corta (impulso de ruido que se apaga en 1,5 s) para el gancho y las palmas
+    const len = Math.floor(ac.sampleRate * 1.5);
+    const ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c += 1) { const d = ir.getChannelData(c); for (let i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.5; }
+    const rev = ac.createConvolver();
+    rev.buffer = ir;
+    const send = ac.createGain();
+    send.gain.value = 0.25;
+    send.connect(rev);
+    rev.connect(comp);
+    master = { ac, comp, g, send };
   }
   master.g.gain.setValueAtTime(level === 2 ? 0.85 : 0.42, ac.currentTime);
   return ac;
@@ -101,7 +112,7 @@ function env(ac, g, t, a, peak, dur) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 }
 
-function osc(ac, type, freq, t, dur, peak, { a = 0.01, filter = null, detune = 0 } = {}) {
+function osc(ac, type, freq, t, dur, peak, { a = 0.01, filter = null, detune = 0, wet = false } = {}) {
   const o = ac.createOscillator();
   const g = ac.createGain();
   o.type = type;
@@ -113,6 +124,7 @@ function osc(ac, type, freq, t, dur, peak, { a = 0.01, filter = null, detune = 0
     filter.connect(g);
   } else o.connect(g);
   g.connect(master.comp);
+  if (wet) g.connect(master.send);
   o.start(t);
   o.stop(t + dur + 0.05);
   return { o, g };
@@ -126,7 +138,7 @@ function lowpass(ac, f, q = 0.8) {
   return lp;
 }
 
-function hit(ac, t, { type, f, q = 1, peak, dur }) {
+function hit(ac, t, { type, f, q = 1, peak, dur, wet = false }) {
   const s = ac.createBufferSource();
   s.buffer = noiseBuf(ac);
   const fl = ac.createBiquadFilter();
@@ -138,6 +150,7 @@ function hit(ac, t, { type, f, q = 1, peak, dur }) {
   s.connect(fl);
   fl.connect(g);
   g.connect(master.comp);
+  if (wet) g.connect(master.send);
   s.start(t);
   s.stop(t + dur + 0.05);
 }
@@ -145,7 +158,8 @@ function hit(ac, t, { type, f, q = 1, peak, dur }) {
 function kick(ac, t, peak) {
   const o = ac.createOscillator();
   const g = ac.createGain();
-  o.frequency.setValueAtTime(130, t);
+  hit(ac, t, { type: 'highpass', f: 3000, peak: peak * 0.35, dur: 0.012 }); // clic: el altavoz del móvil no da graves
+  o.frequency.setValueAtTime(180, t);
   o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
   env(ac, g, t, 0.004, peak, 0.32);
   o.connect(g);
@@ -168,14 +182,27 @@ function scheduleBar(ac, t) {
   }
   // ● bombo: 1, «y» del 2, 3
   if (layers >= 2) [0, 1.5, 2].forEach((x) => kick(ac, t + x * b, soft ? 0.35 : 0.8));
-  // ✳ hi-hat en corcheas
-  if (layers >= 3 && !soft) for (let i = 0; i < 8; i += 1) hit(ac, t + i * b * 0.5, { type: 'highpass', f: 7500, peak: i % 2 ? 0.05 : 0.09, dur: 0.05 });
+  // ✳ hi-hat: semicorcheas con acento y un charles abierto en la «y» del 4 (el sonido K-pop)
+  if (layers >= 3 && !soft) {
+    for (let i = 0; i < 16; i += 1) {
+      if (i === 14) continue;
+      hit(ac, t + i * b * 0.25, { type: 'highpass', f: 7500, peak: i % 4 === 0 ? 0.09 : i % 2 ? 0.035 : 0.06, dur: 0.04 });
+    }
+    hit(ac, t + 3.5 * b, { type: 'highpass', f: 6500, peak: 0.07, dur: 0.22 });
+  }
   // ♩ bajo
-  if (layers >= 4) [0, 0.75, 1.5, 2, 2.75, 3.5].forEach((x, i) => osc(ac, 'triangle', hz(c.bass + (i === 4 ? 12 : 0)), t + x * b, b * 0.6, soft ? 0.14 : 0.22, { filter: lowpass(ac, 500) }));
+  if (layers >= 4) [0, 0.75, 1.5, 2, 2.75, 3.5].forEach((x, i) => {
+    const m = c.bass + 12 + (i === 4 ? 12 : 0); // una octava más arriba que antes: se oye en el iPhone
+    osc(ac, 'sawtooth', hz(m), t + x * b, b * 0.55, soft ? 0.07 : 0.11, { filter: lowpass(ac, 900) });
+    osc(ac, 'triangle', hz(m + 12), t + x * b, b * 0.4, soft ? 0.03 : 0.05);
+  });
   // ✋ palmas en 2 y 4
-  if (layers >= 5) [1, 3].forEach((x) => [0, 0.012, 0.026].forEach((d) => hit(ac, t + x * b + d, { type: 'bandpass', f: 1500, q: 1.2, peak: soft ? 0.08 : 0.2, dur: 0.12 })));
+  if (layers >= 5) [1, 3].forEach((x) => {
+    [0, 0.012, 0.026].forEach((d) => hit(ac, t + x * b + d, { type: 'bandpass', f: 1800, q: 1.2, peak: soft ? 0.08 : 0.2, dur: 0.12, wet: true }));
+    osc(ac, 'triangle', 190, t + x * b, 0.12, soft ? 0.06 : 0.12); // cuerpo de caja
+  });
   // ★ el gancho
-  if (layers >= 6) hook.forEach((m, i) => osc(ac, 'triangle', hz(m), t + (2 + i * 0.5) * b, b * 0.45, soft ? 0.07 : 0.12));
+  if (layers >= 6 || hookAlways) hook.forEach((m, i) => osc(ac, 'square', hz(m), t + (2 + i * 0.5) * b, b * 0.45, soft ? 0.035 : 0.06, { filter: lowpass(ac, 2500), wet: true }));
 }
 
 /** Un compás después de una acción. Si ya suena uno, el siguiente se encadena (como mucho uno en cola). */
@@ -197,14 +224,26 @@ export function bar() {
   soundUntil(Date.now() + (busyUntil - now) * 1000);
 }
 
-/** Varios compases seguidos (la canción del final). Devuelve los segundos que dura. */
-export function song(n = 4) {
-  const ac = ctx();
-  if (!ac) return 0;
+/**
+ * La canción del final: n compases con las capas ganadas y, con drop, otros n con todas
+ * (el «drop»: se oye lo que ha construido y después el tema completo). Devuelve los segundos que dura.
+ */
+export function song(n = 4, { drop = false } = {}) {
+  stopVoice(); // si la voz estaba diciendo el último «correcte», la canción no sonaría
+  const ac = ctx(true);
+  if (!ac) { logVoice(`la cançó no ha sonat (${level === 0 ? 'música apagada' : audio.isEnabled() ? 'sense àudio' : 'so apagat als ajustos'})`); return 0; }
+  hookAlways = true;
   chordIx = 0;
   const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
-  for (let i = 0; i < n; i += 1) scheduleBar(ac, t0 + i * barLen());
-  busyUntil = t0 + n * barLen();
+  const earned = layers;
+  const total = drop ? 2 * n : n;
+  for (let i = 0; i < total; i += 1) {
+    if (drop && i === n) layers = 6;
+    scheduleBar(ac, t0 + i * barLen());
+  }
+  layers = earned;
+  hookAlways = false;
+  busyUntil = t0 + total * barLen();
   soundUntil(Date.now() + (busyUntil - ac.currentTime) * 1000);
   return busyUntil - ac.currentTime;
 }
@@ -286,7 +325,7 @@ export function error() {
   if (!ac) return;
   const t = ac.currentTime + 0.02;
   const r = CHORDS[chordIx % CHORDS.length].tri[0] + 12;
-  [r, r + 5, r + 7].forEach((m) => osc(ac, 'sine', hz(m), t, 1.1, 0.06, { a: 0.08 }));
+  [r, r + 5, r + 7].forEach((m) => osc(ac, 'triangle', hz(m), t, 1.1, 0.1, { a: 0.08 }));
   susPending = true;
   soundUntil(Date.now() + 1200);
 }

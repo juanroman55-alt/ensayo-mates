@@ -87,8 +87,9 @@ export const fits = (it) => it.a !== 0 && it.b !== 0 && Math.abs(it.a) <= MAX_N 
 
 // Los ejercicios del Aprèn (no salen en la práctica).
 export const LEARN = {
-  pairs: makeItem('+', 3, -3),
+  pairs: makeItem('+', 1, -1),
   sum: makeItem('+', 5, -3),
+  subEasy: makeItem('−', 5, 2),
   sub: makeItem('−', 2, -3),
 };
 const learnKeys = new Set(Object.values(LEARN).map(itemKey));
@@ -127,11 +128,15 @@ export function itemOfKind(id, rnd = Math.random, avoid = new Set()) {
  * Los pendientes de repaso (`due`, objetos {op,a,b}) entran primero en su sitio.
  */
 export function buildRound(n = 8, { due = [], rnd = Math.random } = {}) {
-  // Con 8: cinco sumas y tres restas; las restas, de quitar sin más a necesitar parejas zero.
-  // La última resta se alterna al azar (subMore o subNegPos) para que las rondas no sean iguales.
-  const plan = n >= 8
-    ? ['mixPos', 'mixNeg', 'negPos', 'zero', 'negNeg', 'subSame', 'subNeg', rnd() < 0.5 ? 'subMore' : 'subNegPos']
-    : KIND_IDS.slice(0, n);
+  // Sesiones cortas (revisión psicopedagógica): 6 ejercicios, cuatro sumas y dos restas; tras el Aprèn, 3.
+  // Las restas van de quitar sin más a necesitar parejas zero; los tipos se alternan al azar entre rondas.
+  const pick = (a, b) => (rnd() < 0.5 ? a : b);
+  const PLANS = {
+    3: ['mixPos', 'mixNeg', 'subSame'],
+    6: ['mixPos', 'mixNeg', pick('negPos', 'zero'), 'negNeg', 'subSame', pick('subNeg', pick('subMore', 'subNegPos'))],
+    8: ['mixPos', 'mixNeg', 'negPos', 'zero', 'negNeg', 'subSame', 'subNeg', pick('subMore', 'subNegPos')],
+  };
+  const plan = PLANS[n] || KIND_IDS.slice(0, n);
   const dueItems = [];
   const seen = new Set();
   for (const d of due.slice(0, Math.min(2, n))) {
