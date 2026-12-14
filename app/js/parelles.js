@@ -286,7 +286,7 @@ export function runParelles(env) {
       <div class="signes">${k('+', `sg p ${ans.sg === '+' ? 'on' : ''}`, 'sg')}${k(MINUS_SIGN, `sg m ${ans.sg === MINUS_SIGN ? 'on' : ''}`, 'sg')}
         <button type="button" class="tecla esborra" data-act="del" aria-label="${tx('delAria')}">⌫</button></div>
       <div class="xifres">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => k(d)).join('')}</div>
-      <button class="boto principal" type="button" data-act="ok" ${ans.digits ? '' : 'disabled'}>${tx('check')}</button></div>`;
+      <button class="boto principal comprova" type="button" data-act="ok">✓ ${tx('check')}</button></div>`;
   }
   const ansHtml = (ans) => {
     const n = parseAnswer(ans.sg === MINUS_SIGN ? MINUS_SIGN : ans.sg, ans.digits);
@@ -475,7 +475,7 @@ export function runParelles(env) {
         const bridge = isSum ? '' : `<p class="pont">${chip(it.a)} ${opS('−')} ${chip(it.b, true)} = ${chip(it.a)} ${opS('+')} ${chip(-it.b, true)}<br><b>${tx('bridge')}</b></p>`;
         ctrl = resultBox(t('good'), `<p>${okText()}</p>${bridge}`, tx('toLine'), 'line');
       } else if (phase === 'line') {
-        ctrl = `<div id="linetext"></div><button class="boto principal" type="button" data-act="next" id="nextBtn" disabled>${nextLabel}</button>`;
+        ctrl = '<div id="linetext"></div><div id="nextSlot"></div>'; // el botón aparece al acabar los pasos (uno apagado no se leía)
       } else ctrl = hintBtn;
       $('#ctrl').innerHTML = ctrl;
     }
@@ -522,9 +522,10 @@ export function runParelles(env) {
       } else if (a === 'ok' && phase === 'answer') {
         const n = parseAnswer(ans.sg === MINUS_SIGN ? MINUS_SIGN : ans.sg, ans.digits);
         if (n === null) {
-          note = pista(Math.max(hint, 1), tx('needSign'), false).html;
+          const msg = ans.digits ? tx('needSign') : tx('needDigits');
+          note = `<div class="pista"><p>${msg}</p></div>`;
           render();
-          announce(tx('needSign'));
+          announce(msg);
           return;
         }
         const r = check(it, n);
@@ -559,8 +560,8 @@ export function runParelles(env) {
         host.style.height = '';
         host.classList.add('amb-recta');
         lineCheck(host, it, $('#linetext')).then(() => {
-          const nb2 = $('#nextBtn');
-          if (nb2) nb2.disabled = false;
+          const slot = $('#nextSlot');
+          if (slot) slot.innerHTML = `<button class="boto principal" type="button" data-act="next">${nextLabel}</button>`;
           announce($('#linetext') ? $('#linetext').textContent : '');
         });
       } else if (a === 'next' && phase === 'line') {

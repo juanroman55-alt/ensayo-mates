@@ -43,6 +43,7 @@ export const DICT = {
     delAria: 'Esborrar',
     check: 'Comprova',
     needSign: 'Falta el signe: queden PLUS (+) o MINUS (−)?',
+    needDigits: 'Primer escriu el resultat amb el teclat: el signe i el número.',
     sameNumber: 'El número és bo, però el signe no. Mira de quin equip són les fitxes que queden: PLUS és +, MINUS és −.',
     pairsLeft: 'Encara queden parelles zero per fer.',
     // suma
@@ -142,6 +143,7 @@ export const DICT = {
     delAria: 'Borrar',
     check: 'Comprobar',
     needSign: 'Falta el signo: ¿quedan PLUS (+) o MINUS (−)?',
+    needDigits: 'Primero escribe el resultado con el teclado: el signo y el número.',
     sameNumber: 'El número está bien, pero el signo no. Mira de qué equipo son las fichas que quedan: PLUS es +, MINUS es −.',
     pairsLeft: 'Todavía quedan parejas cero por hacer.',
     sumTitle: 'Haz parejas cero',
