@@ -20,6 +20,7 @@ let busyUntil = 0; // hasta cuándo (tiempo del AudioContext) hay compases progr
 let queued = false;
 let susPending = false;
 let master = null;
+let full = false; // la canción final suena completa aunque la música esté en «suau» (es el premio)
 let hookAlways = false; // en la canción final el gancho suena siempre (la melodía es lo que se reconoce)
 let noise = null;
 
@@ -80,7 +81,8 @@ function ctx(force = false) {
     rev.connect(comp);
     master = { ac, comp, g, send };
   }
-  master.g.gain.setValueAtTime(level === 2 ? 0.85 : 0.42, ac.currentTime);
+  // el altavoz del iPhone es pequeño: volumen alto y compresor que lo iguala
+  master.g.gain.setValueAtTime(level === 2 || full ? 2.2 : 1.1, ac.currentTime);
   return ac;
 }
 
@@ -174,7 +176,7 @@ function scheduleBar(ac, t) {
   const c = CHORDS[chordIx % CHORDS.length];
   const hook = HOOK[chordIx % HOOK.length];
   chordIx += 1;
-  const soft = level === 1;
+  const soft = level === 1 && !full;
   // ≋ pad: tres voces suaves con filtro
   for (const m of c.tri) {
     osc(ac, soft ? 'triangle' : 'sawtooth', hz(m), t, b * 4, soft ? 0.05 : 0.035, { a: 0.35, filter: lowpass(ac, 1100), detune: -6 });
@@ -202,7 +204,7 @@ function scheduleBar(ac, t) {
     osc(ac, 'triangle', 190, t + x * b, 0.12, soft ? 0.06 : 0.12); // cuerpo de caja
   });
   // ★ el gancho
-  if (layers >= 6 || hookAlways) hook.forEach((m, i) => osc(ac, 'square', hz(m), t + (2 + i * 0.5) * b, b * 0.45, soft ? 0.035 : 0.06, { filter: lowpass(ac, 2500), wet: true }));
+  if (layers >= 6 || hookAlways) hook.forEach((m, i) => osc(ac, 'square', hz(m), t + (2 + i * 0.5) * b, b * 0.45, soft ? 0.05 : 0.09, { filter: lowpass(ac, 2500), wet: true }));
 }
 
 /** Un compás después de una acción. Si ya suena uno, el siguiente se encadena (como mucho uno en cola). */
@@ -234,7 +236,9 @@ export function bar() {
 let songTry = 0;
 export function song(n = 4, { drop = false } = {}) {
   stopVoice(); // si la voz estaba diciendo el último «correcte», la canción no sonaría
+  full = true;
   const ac = ctx(true);
+  full = false;
   if (!ac) { logVoice(`la cançó no ha sonat (${level === 0 ? 'música apagada' : audio.isEnabled() ? 'sense àudio' : 'so apagat als ajustos'})`); return 0; }
   const total = drop ? 2 * n : n;
   const secs = total * barLen();
@@ -245,14 +249,19 @@ export function song(n = 4, { drop = false } = {}) {
     const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
     const earned = layers;
     hookAlways = true;
+    full = true;
     chordIx = 0;
+    master.g.gain.setValueAtTime(2.2, ac.currentTime);
     for (let i = 0; i < total; i += 1) {
       if (drop && i === n) layers = 6;
       scheduleBar(ac, t0 + i * barLen());
     }
     layers = earned;
     hookAlways = false;
+    full = false;
     busyUntil = t0 + secs;
+    // después de la canción, el volumen vuelve al que ella eligió
+    master.g.gain.setValueAtTime(level === 2 ? 2.2 : 1.1, busyUntil + 0.5);
     soundUntil(Date.now() + (busyUntil - ac.currentTime) * 1000);
   };
   if (ac.state === 'running') { play(); return secs; }
