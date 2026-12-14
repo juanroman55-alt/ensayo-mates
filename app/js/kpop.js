@@ -283,3 +283,17 @@ export function mirall(x, y, w, h) {
     <path d="M${f(x + w * 0.2)} ${f(y + h * 0.75)} L${f(x + w * 0.75)} ${f(y + h * 0.15)}" stroke="#ffffff" stroke-opacity=".55" stroke-width="${f(Math.max(2, w * 0.12))}" stroke-linecap="round"/>
     <path d="M${f(x + w * 0.45)} ${f(y + h * 0.85)} L${f(x + w * 0.85)} ${f(y + h * 0.4)}" stroke="#ffffff" stroke-opacity=".3" stroke-width="${f(Math.max(1.2, w * 0.06))}" stroke-linecap="round"/>`;
 }
+
+/**
+ * El grupo en el escenario (portadas y final): las MINUS a la izquierda, la ZERA en el centro (el 0) y las PLUS a la
+ * derecha, como en la recta. Con `final`, cada una con su pose de saludo; con `fans`, el público con lightsticks.
+ */
+export function grupEscena(h = 210, { final = false, fans = false, stick = '#ff5fa8', aria = '' } = {}) {
+  const W = 340;
+  const fy = h - 26;
+  const people = [['Mar', 46, 'puny'], ['Tessa', 92, 'saluda'], ['Gala', 132, 'cintura'], ['Sira', 208, 'diagonal'], ['Dalia', 248, 'cor'], ['Noa', 294, 'pistola']];
+  const back = people.map(([n, x, p]) => figura(n, x, fy - 8, { escala: 0.62, pose: final ? p : 'cintura', cames: 'cadera' })).join('');
+  const zera = figura('Olivia', 170, fy + 4, { escala: 0.72, pose: final ? 'cor' : 'killing', cames: 'cadera', content: final });
+  const crowd = fans ? Array.from({ length: 14 }, (_, i) => `<g class="fan" style="--d:${(i % 4) * 0.09}s"><path d="M${14 + i * 23.5} ${h + 2} v-16" stroke="#2a1f45" stroke-width="5" stroke-linecap="round"/><circle cx="${14 + i * 23.5}" cy="${h - 16}" r="5.5" fill="${stick}" class="llum-fan"/><path d="M${11 + i * 23.5} ${h - 16} h6" stroke="#22142f" stroke-width="1.6"/></g>`).join('') : '';
+  return `<svg class="grup-kpop" viewBox="0 0 ${W} ${h}" role="img" aria-label="${aria}">${escenari(W, h, `${back}${zera}${crowd}`, { terra: 0.8, led: 1, focus: [170] })}</svg>`;
+}

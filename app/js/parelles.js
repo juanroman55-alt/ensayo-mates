@@ -14,7 +14,7 @@ import { store, recordResult } from './store.js';
 import { t } from './i18n.js';
 import { tx, exprSpeech } from './enters-text.js';
 import { screen, backRound, backPill, lightsRow } from './escenari.js';
-import { figura, fitxa, escenari, marques } from './kpop.js';
+import { figura, fitxa, escenari, marques, grupEscena } from './kpop.js';
 import {
   MINUS_SIGN, fmt, fmtPar, sign, teamOf, makeItem, itemKey, subPlan, canPair, asSum,
   lineRange, buildRound, LEARN, LAYERS, layersFor,
@@ -542,15 +542,7 @@ export function runParelles(env) {
 
   /* =================== portada =================== */
   function groupStage(h = 210, { pose = 'cintura', fans = false } = {}) {
-    const W = 340;
-    const fy = h - 26;
-    // como en la recta: las MINUS a la izquierda del 0 y las PLUS a la derecha
-    const people = [['Mar', 46, 'puny'], ['Tessa', 92, 'saluda'], ['Gala', 132, 'cintura'], ['Sira', 208, 'diagonal'], ['Dalia', 248, 'cor'], ['Noa', 294, 'pistola']];
-    const back = people.map(([n, x, p]) => figura(n, x, fy - 8, { escala: 0.62, pose: pose === 'final' ? p : 'cintura', cames: 'cadera' })).join('');
-    const zera = figura('Olivia', 170, fy + 4, { escala: 0.72, pose: pose === 'final' ? 'cor' : 'killing', cames: 'cadera', content: pose === 'final' });
-    const stick = STICKS[store.get(STICK, 0)] || STICKS[0];
-    const crowd = fans ? Array.from({ length: 14 }, (_, i) => `<g class="fan" style="--d:${(i % 4) * 0.09}s"><path d="M${14 + i * 23.5} ${h + 2} v-16" stroke="#2a1f45" stroke-width="5" stroke-linecap="round"/><circle cx="${14 + i * 23.5}" cy="${h - 16}" r="5.5" fill="${stick}" class="llum-fan"/><path d="M${11 + i * 23.5} ${h - 16} h6" stroke="#22142f" stroke-width="1.6"/></g>`).join('') : '';
-    return `<svg class="grup-kpop" viewBox="0 0 ${W} ${h}" role="img" aria-label="${tx('groupAria')}">${escenari(W, h, `${back}${zera}${crowd}`, { terra: 0.8, led: 1, focus: [170] })}</svg>`;
+    return grupEscena(h, { final: pose === 'final', fans, stick: STICKS[store.get(STICK, 0)] || STICKS[0], aria: tx('groupAria') });
   }
 
   function dueList(max = 99) {

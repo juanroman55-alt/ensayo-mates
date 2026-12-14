@@ -12,6 +12,7 @@ import { runMcd } from './mcd.js';
 import { runMcm } from './mcm.js';
 import { runPrimers } from './primers.js';
 import { runParelles } from './parelles.js';
+import { runRecta } from './recta.js';
 import { runProblemes, loadProblems } from './problemes.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { runGeo, loadGeo } from './geo.js';
@@ -131,6 +132,7 @@ function startGame(id) {
   else if (game.kind === 'mcm') active = runMcm({ app, settings, home: back });
   else if (game.kind === 'criba') active = runPrimers({ app, settings, home: back });
   else if (game.kind === 'parelles') active = runParelles({ app, settings, home: back });
+  else if (game.kind === 'recta') active = runRecta({ app, settings, home: back });
   else if (game.kind === 'problemes') startProblemes(back);
   else if (game.kind === 'acentos') startAcentos(subject, back);
   else if (game.kind === 'geo') startGeo(game.arg, back);
