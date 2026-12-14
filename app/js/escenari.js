@@ -38,11 +38,11 @@ export function lightsRow(total, done, aria) {
     `<i class="llum ${i < done ? 'feta' : i === done ? 'ara' : ''}"></i>`).join('')}</div>`;
 }
 
-/** La pantalla entera: telón, barra (atrás, luces, altavoz) y el contenido. */
-export function screen({ back, lights = '', inner }) {
+/** La pantalla entera: telón, barra (atrás, luces, botones extra `tools`, altavoz) y el contenido. */
+export function screen({ back, lights = '', inner, tools = '' }) {
   return `<main class="pantalla">${DEFS}
   <div class="bambolina" aria-hidden="true"></div><div class="costat esq" aria-hidden="true"></div><div class="costat dre" aria-hidden="true"></div>
-  <div class="barra">${back}${lights || '<span class="empenta"></span>'}<button class="rodo" type="button" data-act="read" aria-label="${t('listen')}">${ICON.speaker}</button></div>
+  <div class="barra">${back}${lights || '<span class="empenta"></span>'}${tools}<button class="rodo" type="button" data-act="read" aria-label="${t('listen')}">${ICON.speaker}</button></div>
   <div class="contingut">${inner}</div></main>`;
 }
 

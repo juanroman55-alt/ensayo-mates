@@ -80,3 +80,8 @@ export function chord() {
   [0, 2, 4].forEach((i) => tone(PENTA[i], t, 0.9, { vol: 0.14 }));
   busy(0.95);
 }
+
+/** El contexto de audio para la música del tema de enteros (null si el sonido está apagado o la voz habla). */
+export function context() {
+  return canPlay() ? ac : null;
+}

@@ -302,6 +302,9 @@ const DICT = {
     // mcm o mcd? (problemes), dic. 2026
     probGame: 'mcm o mcd?',
     probDesc: 'Petites històries: quina de les dues cal buscar?',
+    topicEnters: 'Els nombres enters',
+    parellesGame: 'Parelles zero',
+    parellesDesc: 'Amb el grup PLUS / MINUS: sumar i restar fent parelles que valen 0.',
     pbIntro: "Als problemes no et diuen si és mcm o mcd: ho has de descobrir llegint. Si les coses tornen a coincidir, és el mcm. Si es reparteix en parts iguals, el més grans possible, és el mcd.",
     pbStageAria: 'Una ballarina rosa i una de blava, una davant de cada carta',
     pbN: (n) => `${n} problemes`,
@@ -1086,6 +1089,9 @@ const DICT = {
     // ¿mcm o mcd? (problemas), dic. 2026
     probGame: '¿mcm o mcd?',
     probDesc: 'Pequeñas historias: ¿cuál de los dos hay que buscar?',
+    topicEnters: 'Los números enteros',
+    parellesGame: 'Parejas cero',
+    parellesDesc: 'Con el grupo PLUS / MINUS: sumar y restar haciendo parejas que valen 0.',
     pbIntro: 'En los problemas no te dicen si es mcm o mcd: lo tienes que descubrir leyendo. Si las cosas vuelven a coincidir, es el mcm. Si se reparte en partes iguales, lo más grandes posible, es el mcd.',
     pbStageAria: 'Una bailarina rosa y una azul, una delante de cada carta',
     pbN: (n) => `${n} problemas`,

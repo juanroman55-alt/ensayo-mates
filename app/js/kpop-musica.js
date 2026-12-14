@@ -1,0 +1,303 @@
+// La música de PLUS / MINUS (tema «Els nombres enters»), toda original y sintetizada con Web Audio.
+// Un bucle de 4 compases F – G – Em – Am a 80 BPM (ajustable 66–96). Las capas se ganan con los aciertos:
+// pad ≋, bombo ●, hi-hat ✳, bajo ♩, palmas ✋ y el gancho ★.
+// Después de cada acción suena UN compás y luego silencio: nunca un pulso continuo que meta prisa.
+// PLUS y MINUS tocan la misma nota a dos octavas; una pareja zero es un filtro que se cierra y se apaga.
+// Acierto = arpegio; error = acorde sus4 suave que se resuelve cuando acierta. Nunca suena encima de la voz.
+import * as audio from './audio.js';
+import { soundUntil } from './voice.js';
+import { store } from './store.js';
+
+export const TEMPOS = [66, 80, 96];
+const LEVEL_KEY = 'kpopMusica';
+const TEMPO_KEY = 'kpopTempo';
+
+let level = store.get(LEVEL_KEY, 2); // 0 apagada · 1 suave · 2 normal
+let tempoIx = store.get(TEMPO_KEY, 1);
+let layers = 1;
+let chordIx = 0;
+let busyUntil = 0; // hasta cuándo (tiempo del AudioContext) hay compases programados
+let queued = false;
+let susPending = false;
+let master = null;
+let noise = null;
+
+export const getLevel = () => level;
+export function cycleLevel() {
+  level = (level + 2) % 3; // normal → suave → apagada → normal
+  store.set(LEVEL_KEY, level);
+  if (level === 0) silence();
+  return level;
+}
+export const getTempoIx = () => tempoIx;
+export function setTempoIx(i) {
+  tempoIx = Math.max(0, Math.min(TEMPOS.length - 1, i));
+  store.set(TEMPO_KEY, tempoIx);
+}
+export const setLayers = (n) => { layers = Math.max(1, Math.min(6, n)); };
+export const getLayers = () => layers;
+
+const spb = () => 60 / TEMPOS[tempoIx];
+const barLen = () => 4 * spb();
+const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+
+// Acordes (MIDI): tríada y bajo.
+const CHORDS = [
+  { tri: [53, 57, 60], bass: 41 }, // F
+  { tri: [55, 59, 62], bass: 43 }, // G
+  { tri: [52, 55, 59], bass: 40 }, // Em
+  { tri: [57, 60, 64], bass: 45 }, // Am
+];
+// El gancho: una frase corta propia sobre cada acorde (corcheas en los tiempos 3 y 4).
+const HOOK = [
+  [72, 69, 67, 69],
+  [71, 67, 74, 71],
+  [67, 71, 72, 71],
+  [69, 72, 76, 74],
+];
+
+function ctx() {
+  if (level === 0) return null;
+  const ac = audio.context();
+  if (!ac) return null;
+  if (!master || master.ac !== ac) {
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -20;
+    comp.ratio.value = 4;
+    const g = ac.createGain();
+    comp.connect(g);
+    g.connect(ac.destination);
+    master = { ac, comp, g };
+  }
+  master.g.gain.setValueAtTime(level === 2 ? 0.85 : 0.42, ac.currentTime);
+  return ac;
+}
+
+/** Corta lo que esté sonando (al salir del juego o al apagar la música). */
+export function silence() {
+  if (master) {
+    try {
+      master.g.gain.cancelScheduledValues(master.ac.currentTime);
+      master.g.gain.setValueAtTime(0, master.ac.currentTime);
+      master.g.disconnect();
+    } catch { /* nada */ }
+  }
+  master = null;
+  busyUntil = 0;
+  queued = false;
+}
+
+function noiseBuf(ac) {
+  if (noise && noise.sampleRate === ac.sampleRate) return noise;
+  noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+  return noise;
+}
+
+function env(ac, g, t, a, peak, dur) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+}
+
+function osc(ac, type, freq, t, dur, peak, { a = 0.01, filter = null, detune = 0 } = {}) {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  o.detune.value = detune;
+  env(ac, g, t, a, peak, dur);
+  if (filter) {
+    o.connect(filter);
+    filter.connect(g);
+  } else o.connect(g);
+  g.connect(master.comp);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+  return { o, g };
+}
+
+function lowpass(ac, f, q = 0.8) {
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = f;
+  lp.Q.value = q;
+  return lp;
+}
+
+function hit(ac, t, { type, f, q = 1, peak, dur }) {
+  const s = ac.createBufferSource();
+  s.buffer = noiseBuf(ac);
+  const fl = ac.createBiquadFilter();
+  fl.type = type;
+  fl.frequency.value = f;
+  fl.Q.value = q;
+  const g = ac.createGain();
+  env(ac, g, t, 0.003, peak, dur);
+  s.connect(fl);
+  fl.connect(g);
+  g.connect(master.comp);
+  s.start(t);
+  s.stop(t + dur + 0.05);
+}
+
+function kick(ac, t, peak) {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.frequency.setValueAtTime(130, t);
+  o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+  env(ac, g, t, 0.004, peak, 0.32);
+  o.connect(g);
+  g.connect(master.comp);
+  o.start(t);
+  o.stop(t + 0.4);
+}
+
+/** Programa un compás con las capas ganadas, a partir de `t`. */
+function scheduleBar(ac, t) {
+  const b = spb();
+  const c = CHORDS[chordIx % CHORDS.length];
+  const hook = HOOK[chordIx % HOOK.length];
+  chordIx += 1;
+  const soft = level === 1;
+  // ≋ pad: tres voces suaves con filtro
+  for (const m of c.tri) {
+    osc(ac, soft ? 'triangle' : 'sawtooth', hz(m), t, b * 4, soft ? 0.05 : 0.035, { a: 0.35, filter: lowpass(ac, 1100), detune: -6 });
+    if (!soft) osc(ac, 'sawtooth', hz(m), t, b * 4, 0.03, { a: 0.35, filter: lowpass(ac, 1100), detune: 7 });
+  }
+  // ● bombo: 1, «y» del 2, 3
+  if (layers >= 2) [0, 1.5, 2].forEach((x) => kick(ac, t + x * b, soft ? 0.35 : 0.8));
+  // ✳ hi-hat en corcheas
+  if (layers >= 3 && !soft) for (let i = 0; i < 8; i += 1) hit(ac, t + i * b * 0.5, { type: 'highpass', f: 7500, peak: i % 2 ? 0.05 : 0.09, dur: 0.05 });
+  // ♩ bajo
+  if (layers >= 4) [0, 0.75, 1.5, 2, 2.75, 3.5].forEach((x, i) => osc(ac, 'triangle', hz(c.bass + (i === 4 ? 12 : 0)), t + x * b, b * 0.6, soft ? 0.14 : 0.22, { filter: lowpass(ac, 500) }));
+  // ✋ palmas en 2 y 4
+  if (layers >= 5) [1, 3].forEach((x) => [0, 0.012, 0.026].forEach((d) => hit(ac, t + x * b + d, { type: 'bandpass', f: 1500, q: 1.2, peak: soft ? 0.08 : 0.2, dur: 0.12 })));
+  // ★ el gancho
+  if (layers >= 6) hook.forEach((m, i) => osc(ac, 'triangle', hz(m), t + (2 + i * 0.5) * b, b * 0.45, soft ? 0.07 : 0.12));
+}
+
+/** Un compás después de una acción. Si ya suena uno, el siguiente se encadena (como mucho uno en cola). */
+export function bar() {
+  const ac = ctx();
+  if (!ac) return;
+  const now = ac.currentTime;
+  if (busyUntil > now + 0.1) {
+    if (queued) return;
+    queued = true;
+    scheduleBar(ac, busyUntil);
+    const start = busyUntil;
+    busyUntil += barLen();
+    setTimeout(() => { queued = false; }, Math.max(0, (start - now) * 1000));
+  } else {
+    scheduleBar(ac, now + 0.05);
+    busyUntil = now + 0.05 + barLen();
+  }
+  soundUntil(Date.now() + (busyUntil - now) * 1000);
+}
+
+/** Varios compases seguidos (la canción del final). Devuelve los segundos que dura. */
+export function song(n = 4) {
+  const ac = ctx();
+  if (!ac) return 0;
+  chordIx = 0;
+  const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
+  for (let i = 0; i < n; i += 1) scheduleBar(ac, t0 + i * barLen());
+  busyUntil = t0 + n * barLen();
+  soundUntil(Date.now() + (busyUntil - ac.currentTime) * 1000);
+  return busyUntil - ac.currentTime;
+}
+
+const curRoot = () => CHORDS[chordIx % CHORDS.length].tri[0];
+
+/** Una ficha: PLUS agudo, MINUS grave, la misma nota a dos octavas. */
+export function token(team) {
+  const ac = ctx();
+  if (!ac) return;
+  const m = curRoot() + (team === 'plus' ? 24 : 0);
+  const t = ac.currentTime + 0.01;
+  osc(ac, 'triangle', hz(m), t, 0.3, 0.16);
+  osc(ac, 'sine', hz(m + 12), t, 0.18, 0.05);
+  soundUntil(Date.now() + 350);
+}
+
+/** Una pareja zero: las dos notas juntas y un filtro que se cierra hasta el silencio. */
+export function zeroPair() {
+  const ac = ctx();
+  if (!ac) return;
+  const t = ac.currentTime + 0.01;
+  const r = curRoot();
+  for (const m of [r, r + 24]) {
+    const lp = lowpass(ac, 5000, 4);
+    lp.frequency.setValueAtTime(5000, t);
+    lp.frequency.exponentialRampToValueAtTime(160, t + 0.7);
+    osc(ac, 'sawtooth', hz(m), t, 0.75, 0.09, { filter: lp });
+  }
+  soundUntil(Date.now() + 800);
+}
+
+/** Entra una pareja zero (resta): el filtro se abre. */
+export function enterPair() {
+  const ac = ctx();
+  if (!ac) return;
+  const t = ac.currentTime + 0.01;
+  const r = curRoot();
+  for (const m of [r, r + 24]) {
+    const lp = lowpass(ac, 200, 4);
+    lp.frequency.setValueAtTime(200, t);
+    lp.frequency.exponentialRampToValueAtTime(4000, t + 0.45);
+    osc(ac, 'sawtooth', hz(m), t, 0.55, 0.07, { a: 0.2, filter: lp });
+  }
+  soundUntil(Date.now() + 600);
+}
+
+/** Se quita una ficha (resta): una nota que cae. */
+export function removeToken(team) {
+  const ac = ctx();
+  if (!ac) return;
+  const t = ac.currentTime + 0.01;
+  const m = curRoot() + (team === 'plus' ? 24 : 0);
+  const { o } = osc(ac, 'triangle', hz(m), t, 0.3, 0.12);
+  o.frequency.exponentialRampToValueAtTime(hz(m - 7), t + 0.25);
+  soundUntil(Date.now() + 350);
+}
+
+/** Acierto: si había un sus4 pendiente, se resuelve; después, arpegio hacia arriba. */
+export function result() {
+  const ac = ctx();
+  if (!ac) return;
+  let t = ac.currentTime + 0.02;
+  const c = CHORDS[chordIx % CHORDS.length].tri;
+  if (susPending) {
+    c.forEach((m) => osc(ac, 'triangle', hz(m + 12), t, 0.7, 0.07, { a: 0.05 }));
+    t += 0.35;
+    susPending = false;
+  }
+  [...c, c[0] + 12, c[1] + 12, c[2] + 12].forEach((m, i) => osc(ac, 'triangle', hz(m + 12), t + i * 0.09, 0.5, 0.11));
+  const end = t + 6 * 0.09 + 0.5;
+  busyUntil = Math.max(busyUntil, end);
+  soundUntil(Date.now() + (end - ac.currentTime) * 1000);
+}
+
+/** Error: un sus4 suave que queda en el aire (se resuelve en el siguiente acierto). Nada de zumbidos. */
+export function error() {
+  const ac = ctx();
+  if (!ac) return;
+  const t = ac.currentTime + 0.02;
+  const r = CHORDS[chordIx % CHORDS.length].tri[0] + 12;
+  [r, r + 5, r + 7].forEach((m) => osc(ac, 'sine', hz(m), t, 1.1, 0.06, { a: 0.08 }));
+  susPending = true;
+  soundUntil(Date.now() + 1200);
+}
+
+/** Un paso en la recta: hacia la derecha (PLUS) sube, hacia la izquierda (MINUS) baja. */
+export function step(team, i) {
+  const ac = ctx();
+  if (!ac) return;
+  const c = CHORDS[chordIx % CHORDS.length].tri;
+  const k = Math.min(i, 8);
+  const m = (team === 'plus' ? c[k % 3] + 12 * Math.floor(k / 3) : c[2 - (k % 3)] - 12 * Math.floor(k / 3)) + 12;
+  osc(ac, 'triangle', hz(m), ac.currentTime + 0.01, 0.28, 0.13);
+  soundUntil(Date.now() + 320);
+}
