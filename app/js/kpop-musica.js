@@ -227,25 +227,46 @@ export function bar() {
 /**
  * La canción del final: n compases con las capas ganadas y, con drop, otros n con todas
  * (el «drop»: se oye lo que ha construido y después el tema completo). Devuelve los segundos que dura.
+ * iPhone: mientras la voz habla, iOS deja el audio «interrupted»; al cortar la voz, el audio tarda un momento en
+ * volver y un resume() inmediato no basta. Por eso se reintenta hasta que el audio corre y solo entonces se programa.
+ * Cada paso queda en el registro de la voz (Ajustos) para poder ver en el iPhone qué ha pasado.
  */
+let songTry = 0;
 export function song(n = 4, { drop = false } = {}) {
   stopVoice(); // si la voz estaba diciendo el último «correcte», la canción no sonaría
   const ac = ctx(true);
   if (!ac) { logVoice(`la cançó no ha sonat (${level === 0 ? 'música apagada' : audio.isEnabled() ? 'sense àudio' : 'so apagat als ajustos'})`); return 0; }
-  hookAlways = true;
-  chordIx = 0;
-  const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
-  const earned = layers;
   const total = drop ? 2 * n : n;
-  for (let i = 0; i < total; i += 1) {
-    if (drop && i === n) layers = 6;
-    scheduleBar(ac, t0 + i * barLen());
-  }
-  layers = earned;
-  hookAlways = false;
-  busyUntil = t0 + total * barLen();
-  soundUntil(Date.now() + (busyUntil - ac.currentTime) * 1000);
-  return busyUntil - ac.currentTime;
+  const secs = total * barLen();
+  const mine = ++songTry;
+  const session = (navigator.audioSession && navigator.audioSession.type) || '-';
+  logVoice(`cançó: àudio ${ac.state}, sessió ${session}, música ${['apagada', 'suau', 'normal'][level]}`);
+  const play = () => {
+    const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
+    const earned = layers;
+    hookAlways = true;
+    chordIx = 0;
+    for (let i = 0; i < total; i += 1) {
+      if (drop && i === n) layers = 6;
+      scheduleBar(ac, t0 + i * barLen());
+    }
+    layers = earned;
+    hookAlways = false;
+    busyUntil = t0 + secs;
+    soundUntil(Date.now() + (busyUntil - ac.currentTime) * 1000);
+  };
+  if (ac.state === 'running') { play(); return secs; }
+  let tries = 0;
+  const retry = () => {
+    if (mine !== songTry || !master) return; // ya ha empezado otra canción o se ha salido
+    if (ac.state === 'running') { logVoice(`cançó: l'àudio torna (${tries} intents)`); play(); return; }
+    tries += 1;
+    if (tries > 16) { logVoice(`la cançó no ha sonat: l'àudio segueix ${ac.state}`); return; }
+    try { ac.resume().catch(() => {}); } catch { /* nada */ }
+    setTimeout(retry, 250);
+  };
+  retry();
+  return secs;
 }
 
 const curRoot = () => CHORDS[chordIx % CHORDS.length].tri[0];
