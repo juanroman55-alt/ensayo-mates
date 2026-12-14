@@ -254,7 +254,7 @@ export function escenari(w, h, inner = '', { terra = 0.72, led = 1, focus = null
 }
 
 /** Marcas de cinta numeradas en el suelo (la recta), cifras grandes. Devuelve { svg, x(n) }. */
-export function marques(x0, x1, y, from, to, { destaca = [], mida = 18, cada: cada0 = 1, pas = 1 } = {}) {
+export function marques(x0, x1, y, from, to, { destaca = [], mida = 18, cada: cada0 = 1, pas = 1, petites = false } = {}) {
   let cada = cada0;
   const n = to - from;
   const X = (v) => x0 + ((v - from) * (x1 - x0)) / n;
@@ -270,6 +270,9 @@ export function marques(x0, x1, y, from, to, { destaca = [], mida = 18, cada: ca
     s += `<rect x="${f(X(v) - 2.5)}" y="${f(y - 7)}" width="5" height="14" rx="1.5" fill="${c}" opacity="${on || zero ? 1 : 0.85}"/>`;
     if (v % cada === 0 || on) {
       s += `<text x="${f(X(v))}" y="${f(y + mida + 8)}" text-anchor="middle" font-family="Lexend,system-ui" font-weight="${zero || on ? 800 : 600}" font-size="${on ? mida + 2 : mida}" fill="${zero ? '#ff8cc4' : on ? c : '#f3e6f7'}">${lbl(v)}</text>`;
+    } else if (petites) {
+      // las que no llevan número grande lo llevan pequeño y atenuado: no hay que contar a ciegas (revisión de La recta)
+      s += `<text x="${f(X(v))}" y="${f(y + mida + 6)}" text-anchor="middle" font-family="Lexend,system-ui" font-weight="600" font-size="${mida - 5}" fill="#f3e6f7" opacity=".5">${lbl(v)}</text>`;
     }
   }
   return { svg: s, x: X };

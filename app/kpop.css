@@ -224,3 +224,16 @@ body.kpop .etapa{color:var(--zero)}
 .kpop .text.regla-r{background:rgba(255,255,255,.05);border-left:4px solid var(--zero);border-radius:10px;padding:8px 12px}
 @media (prefers-reduced-motion:reduce){.recta-esc .mem,.ascensor .cano,.gira-r{transition:none!important}}
 .boto.principal .punts-z i{border-color:#22142f}.boto.principal .punts-z i.on{background:#22142f}
+.recta-esc .arc-pas{fill:none;stroke:#8fe6ff;stroke-width:2;stroke-dasharray:3 5;opacity:.35}
+.recta-esc .arc-pas.on{opacity:1;stroke-width:3}
+.kpop .text.idea{margin:0 0 6px;font-size:1.05em}
+.lloc-r{width:64px;height:54px;font-size:1.25em}
+.fila-ord i{font-size:1.3em}
+/* revisión de La recta */
+.recta-esc .compte-r{font:800 13px Lexend,system-ui;fill:var(--focus)}
+.recta-esc .backstage ellipse{fill:rgba(255,210,122,.18);stroke:rgba(255,210,122,.5);stroke-width:1.5}
+.recta-esc .backstage text{font:700 13px Lexend,system-ui;fill:#ffd27a}
+.quantes.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quantes.tres button{min-height:64px;font-size:1.5em}
+.signe-r{min-width:2.6em;height:2.2em;font-size:1.25em}
+.kpop .boto.lleuger{border:2px solid var(--vora);border-radius:999px;padding:8px 18px;color:var(--text);background:rgba(255,255,255,.04)}

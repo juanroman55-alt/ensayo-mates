@@ -20,6 +20,7 @@ import {
 const SCENES = 6;
 const ROUND = 6;
 const LEARNED = 'aprenDoneRecta';
+const PART = 'aprenRectaPart'; // el Aprèn va en dos sesiones: 2 = la primera parte ya está hecha
 const STICK = 'kpopLlum';
 const STICKS = ['#ff5fa8', '#ffc46b', '#8fe6ff', '#5fe0b0'];
 const NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18.5a3 3 0 1 1-2-2.83V5.5l11-2.5v12.5a3 3 0 1 1-2-2.83V7.1l-7 1.6z" fill="currentColor"/></svg>';
@@ -29,7 +30,7 @@ const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-m
 const W = 340;
 const X0 = 26;
 const X1 = 314;
-const H = 224;
+const H = 262;
 const LY = H - 50; // altura de la recta
 const FY = LY - 9; // pies de las figuras
 const xOf = (v) => X0 + ((v - MIN) * (X1 - X0)) / (MAX - MIN);
@@ -68,14 +69,14 @@ export function runRecta(env) {
 
   /* =================== el escenario-recta =================== */
   /** Una integrante dentro del escenario: un <g> que se mueve con transform (transición en CSS). */
-  const memberG = (id, name, x, y, { pose = 'cintura', escala = 0.58, cls: c = '' } = {}) => `<g class="mem ${c}" data-id="${id}" style="transform:translate(${x}px,${y}px)">${figura(name, 0, 0, { escala, pose, cames: 'cadera', halo: name !== 'Olivia' })}</g>`;
+  const memberG = (id, name, x, y, { pose = 'cintura', escala = 0.68, cls: c = '' } = {}) => `<g class="mem ${c}" data-id="${id}" style="transform:translate(${x}px,${y}px)">${figura(name, 0, 0, { escala, pose, cames: 'cadera', halo: name !== 'Olivia' })}</g>`;
   function stageSvg(inner = '', { destaca = [], mirror = false } = {}) {
-    const M = marques(X0, X1, LY, MIN, MAX, { destaca, mida: 17 });
+    const M = marques(X0, X1, LY, MIN, MAX, { destaca, mida: 18, petites: true });
     return `<svg class="recta-esc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tx('lineAria', MIN, MAX)}">
       ${escenari(W, H, '', { terra: 0.78, led: 0 })}
       <g class="dianes"></g>${M.svg}
       ${mirror ? `<path d="M${xOf(0)} 26 V${LY - 4}" class="eix-mirall"/>` : ''}
-      ${memberG('zera', 'Olivia', xOf(0), FY + 2, { escala: 0.6 })}${inner}
+      ${memberG('zera', 'Olivia', xOf(0), FY + 2, { escala: 0.7 })}${inner}
       <g class="bombolles"></g></svg>`;
   }
   /** Convierte un punto de la pantalla al viewBox del escenario. */
@@ -91,7 +92,12 @@ export function runRecta(env) {
   function glowMark(svg, vals) {
     svg.querySelector('.dianes').innerHTML = vals.map((v) => `<circle cx="${xOf(v)}" cy="${LY}" r="13" class="diana-r"/>`).join('');
   }
-  function bubble(svg, v, { x = xOf(v), y = FY - 104 } = {}) {
+  /** Pista 3: números pequeños 1, 2, 3… sobre las marcas, desde el 0 hacia un lado. Ayudan a contar; no marcan dónde parar. */
+  function countMarks(svg, dir) {
+    const n = dir > 0 ? MAX : -MIN;
+    svg.querySelector('.dianes').insertAdjacentHTML('beforeend', Array.from({ length: n }, (_, i) => `<text x="${xOf(dir * (i + 1))}" y="${LY - 14}" text-anchor="middle" class="compte-r">${i + 1}</text>`).join(''));
+  }
+  function bubble(svg, v, { x = xOf(v), y = FY - 122 } = {}) {
     svg.querySelector('.bombolles').innerHTML = v === null ? '' : `<g class="bombo-v ${cls(v)}"><rect x="${x - 22}" y="${y - 17}" width="44" height="28" rx="10"/><text x="${x}" y="${y + 3}" text-anchor="middle">${fmt(v)}</text></g>`;
   }
 
@@ -161,8 +167,9 @@ export function runRecta(env) {
     }
 
     let inner = '';
-    if (it.k === 'place') inner = memberG('m', nameA, 304, 92, { pose: 'saluda', cls: 'espera' });
-    if (it.k === 'opp') inner = memberG('a', nameA, xOf(it.v), FY, { pose: 'diagonal' }) + memberG('m', nameB, it.v > 0 ? 36 : 304, 92, { pose: 'saluda', cls: 'espera' });
+    const backstage = (x) => `<g class="backstage"><ellipse cx="${x}" cy="${FY - 62}" rx="30" ry="7"/><text x="${x > W / 2 ? x - 40 : x + 40}" y="${FY - 160}" text-anchor="${x > W / 2 ? 'end' : 'start'}">${tx('dragHint')}</text></g>`;
+    if (it.k === 'place') inner = backstage(300) + memberG('m', nameA, 300, FY - 62, { escala: 0.5, pose: 'saluda', cls: 'espera' });
+    if (it.k === 'opp') inner = memberG('a', nameA, xOf(it.v), FY, { pose: 'diagonal' }) + backstage(it.v > 0 ? 40 : 300) + memberG('m', nameB, it.v > 0 ? 40 : 300, FY - 62, { escala: 0.5, pose: 'saluda', cls: 'espera' });
     if (it.k === 'cmp') inner = memberG('a', nameA, xOf(it.a), FY) + memberG('b', nameB, xOf(it.b), FY, { pose: 'diagonal' });
     if (it.k === 'abs') {
       const n = Math.abs(it.v);
@@ -171,7 +178,9 @@ export function runRecta(env) {
       for (let i = 0; i < n; i += 1) {
         const v0 = it.v - dir * i; // del lado de la integrante hacia el 0
         const cx = (xOf(v0) + xOf(v0 - dir)) / 2;
-        inner += `<g class="pas-r" data-i="${i}"><circle cx="${cx}" cy="${LY - 124}" r="12"/><text x="${cx}" y="${LY - 118}" text-anchor="middle"></text></g>`;
+        // cada paso es un arco de una marca a la siguiente, con su círculo encima para tocarlo y numerarlo
+        inner += `<path d="M${xOf(v0)} ${LY - 12} Q${cx} ${LY - 110} ${xOf(v0 - dir)} ${LY - 12}" class="arc-pas" data-i="${i}"/>`;
+        inner += `<g class="pas-r" data-i="${i}"><circle cx="${cx}" cy="${LY - 140}" r="15"/><text x="${cx}" y="${LY - 133}" text-anchor="middle"></text></g>`;
       }
     }
 
@@ -190,11 +199,22 @@ export function runRecta(env) {
     let orderNext = 0; // order: cuántos están ya en la fila
     const ord = it.k === 'order' ? sorted(it.vals) : [];
     let stepsLit = 0; // abs
+    const absOpts = it.k === 'abs' ? [Math.abs(it.v), -Math.abs(it.v), Math.abs(it.v) + (Math.abs(it.v) > 2 ? -1 : 1)].sort((x, y) => ((x * 7) % 5) - ((y * 7) % 5)) : [];
     const target = it.k === 'place' ? it.v : it.k === 'opp' ? -it.v : null;
 
     if (gm) {
       draggable(svg, gm, {
-        onDrop: (v) => { pos = v; gm.classList.remove('espera'); note = ''; render(); },
+        onDrop: (v) => {
+          if (gm.classList.contains('espera')) {
+            gm.classList.remove('espera');
+            gm.innerHTML = figura(it.k === 'place' ? nameA : nameB, 0, 0, { escala: 0.68, pose: 'cintura', cames: 'cadera' });
+            const bs = svg.querySelector('.backstage');
+            if (bs) bs.remove();
+          }
+          pos = v;
+          note = '';
+          render();
+        },
       });
     }
     if (it.k === 'cmp' || it.k === 'abs') {
@@ -228,6 +248,8 @@ export function runRecta(env) {
       const p = svg.querySelector(`.pas-r[data-i="${stepsLit}"]`);
       stepsLit += 1;
       p.classList.add('on');
+      const arc = svg.querySelector(`.arc-pas[data-i="${stepsLit - 1}"]`);
+      if (arc) arc.classList.add('on');
       p.querySelector('text').textContent = String(stepsLit);
       mus.step(team(it.v), stepsLit - 1);
       if (stepsLit === n) later(() => { phase = 'ask'; hint = 0; note = ''; almost = false; render(); announce(tx('absAsk', it.v)); }, 600);
@@ -237,17 +259,17 @@ export function runRecta(env) {
       const H3 = (a, b, c) => [a, b, c][hint - 1];
       if (it.k === 'place') return H3(tx('placeH1', it.v), tx('placeH2', it.v), tx('placeH3'));
       if (it.k === 'opp') return H3(tx('oppH1'), tx('oppH2', nameA, it.v), tx('oppH3'));
-      if (it.k === 'cmp') return phase === 'pick' ? H3(tx('cmpH1'), tx('cmpH2'), tx('cmpH3')) : H3(tx('cmpSignH1'), tx('cmpSignH2', Math.max(it.a, it.b)), tx('cmpSignH3'));
+      if (it.k === 'cmp') return phase === 'pick' ? H3(tx('cmpH1'), tx('cmpH2'), tx('cmpH3', it.a, it.b)) : H3(tx('cmpSignH1'), tx('cmpSignH2', Math.min(it.a, it.b)), tx('cmpSignH3'));
       if (it.k === 'order') return H3(tx('orderH1'), tx('orderH2'), tx('orderH3'));
-      return H3(tx('absH1'), tx('absH2'), tx('absH3'));
+      return phase === 'ask' ? H3(tx('absAskH1'), tx('absAskH2'), tx('absAskH3')) : H3(tx('absH1'), tx('absH2'), tx('absH3'));
     }
     /** Lo que hace la pista en el escenario: la 2 señala, la 3 enseña UN paso; nunca termina el ejercicio. */
     function hintAct() {
       if (it.k === 'place' || it.k === 'opp') {
-        if (hint === 2) glowMark(svg, [0]);
-        if (hint >= 3) glowMark(svg, [target]);
+        if (hint >= 2) glowMark(svg, [0]);
+        if (hint >= 3) countMarks(svg, Math.sign(target));
       } else if (it.k === 'cmp' && phase === 'pick') {
-        if (hint >= 3) svg.querySelector(`[data-id="${Math.max(it.a, it.b) === it.a ? 'a' : 'b'}"]`).classList.add('guia');
+        if (hint >= 2) glowMark(svg, [0]);
       } else if (it.k === 'order') {
         if (hint >= 2) glowMark(svg, ord.slice(orderNext));
         if (hint >= 2) {
@@ -274,16 +296,16 @@ export function runRecta(env) {
         $('#extra').innerHTML = `<div class="fila-ord">${ord.map((v, i) => `<span class="lloc-r ${i < orderNext ? 'ple' : ''}">${i < orderNext ? chip(v) : ''}</span>`).join('<i>&lt;</i>')}</div>
           ${done ? '' : `<div class="cartes-ord">${it.vals.map((v) => {
             const used = ord.indexOf(v) < orderNext;
-            const guia = hint >= 3 && v === ord[orderNext];
+            const guia = false; // la pista no dice cuál es el siguiente: lo decide ella
             return `<button type="button" class="carta-n ${cls(v)} ${used ? 'usada' : ''} ${guia ? 'guia' : ''}" data-act="card" data-v="${v}" ${used ? 'disabled' : ''}>${fmt(v)}</button>`;
           }).join('')}</div>`}`;
       }
       $('#fb').innerHTML = note || (hint && !done ? pista(hint, hintText(), almost).html : '');
       const hintBtn = !done && hint < 3 ? `<button class="boto lleuger" type="button" data-act="hint">💡 ${hint ? tx('hintMore') : tx('hintFirst')}</button>` : '';
       let ctrl = hintBtn;
-      if ((it.k === 'place' || it.k === 'opp') && phase === 'drag' && pos !== null) ctrl = `<button class="boto principal" type="button" data-act="check">${tx('check')}</button>${hintBtn}`;
+      if ((it.k === 'place' || it.k === 'opp') && phase === 'drag') ctrl = `<button class="boto principal" type="button" data-act="check" ${pos === null ? 'disabled' : ''}>${tx('check')}</button>${hintBtn}`;
       if (it.k === 'cmp' && phase === 'sign' && sign) ctrl = `<button class="boto principal" type="button" data-act="check">${tx('check')}</button>${hintBtn}`;
-      if (it.k === 'abs' && phase === 'ask') ctrl = `<div class="quantes">${Array.from({ length: 8 }, (_, i) => `<button type="button" data-act="count" data-v="${i + 1}">${i + 1}</button>`).join('')}</div>${hintBtn}`;
+      if (it.k === 'abs' && phase === 'ask') ctrl = `<div class="quantes tres">${absOpts.map((o) => `<button type="button" data-act="count" data-v="${o}">${o < 0 ? fmt(o) : o}</button>`).join('')}</div>${hintBtn}`;
       if (done) ctrl = `<div class="exit"><p class="ok-z">✓ ${okText()}</p>${it.k === 'cmp' && it.a < 0 && it.b < 0 ? `<p class="text">${tx('cmpNegNote')}</p>` : ''}</div>
         <button class="boto principal" type="button" data-act="next">${nextLabel}</button>`;
       $('#ctrl').innerHTML = ctrl;
@@ -314,17 +336,8 @@ export function runRecta(env) {
       glowMark(svg, []);
       svg.querySelectorAll('.guia').forEach((x) => x.classList.remove('guia'));
       const zera = svg.querySelector('[data-id="zera"]');
-      zera.innerHTML = figura('Olivia', 0, 0, { escala: 0.6, pose: 'cor', cames: 'cadera', content: true, halo: false });
-      if (it.k === 'order') {
-        // cada una camina a su marca: la fila es la recta
-        svg.querySelector('.bombolles').innerHTML = '';
-        ord.forEach((v, i) => {
-          if (v === 0) return;
-          svg.insertAdjacentHTML('beforeend', memberG(`o${i}`, memberFor(v, i), W / 2, -60, { escala: 0.5 }));
-          const g = svg.querySelector(`[data-id="o${i}"]`);
-          later(() => { moveMember(g, xOf(v), FY); mus.step(team(v), i); }, 120 + i * 380);
-        });
-      }
+      zera.innerHTML = figura('Olivia', 0, 0, { escala: 0.7, pose: 'cor', cames: 'cadera', content: true, halo: false });
+      if (it.k === 'order') svg.querySelector('.bombolles').innerHTML = '';
       svg.classList.add('arribada');
       mus.result();
       later(() => mus.bar(), 700);
@@ -359,7 +372,13 @@ export function runRecta(env) {
         const v = +b.dataset.v;
         mus.token(team(v || 1));
         if (v !== ord[orderNext]) { b.classList.add('no'); wrong(tx('orderWrong')); return; }
+        const k = orderNext;
         orderNext += 1;
+        svg.insertAdjacentHTML('beforeend', memberG(`o${k}`, memberFor(v, k), W / 2, -80, { escala: 0.58, pose: v > 0 ? 'cor' : 'puny' }));
+        const gk = svg.querySelector(`[data-id="o${k}"]`);
+        gk.getBoundingClientRect();
+        moveMember(gk, xOf(v), FY);
+        mus.step(team(v), k);
         note = '';
         almost = false;
         if (hint >= 2) hintAct();
@@ -393,12 +412,12 @@ export function runRecta(env) {
           <button class="part" type="button" data-act="review"><span class="n">3</span><b>${tx('encore')}</b><small>${t('cePending', due)}</small></button>
         </div>
         <span class="empenta"></span>
-        <button class="boto principal" type="button" data-act="${learned ? 'practice' : 'learn'}">${learned ? t('ceGoPractice') : t('ceStart')}</button>`,
+        <button class="boto principal" type="button" data-act="${learned ? 'practice' : 'learn'}">${learned ? t('ceGoPractice') : store.get(PART, 1) === 2 ? tx('restGo') : t('ceStart')}</button>`,
     { back: backPill(t('ceHome')) }), `${tx('gameName')}. ${tx('intro')}`);
     state.back = () => env.home();
     state.onClick = (b) => {
       const a = b.dataset.act;
-      if (a === 'learn') learn(0);
+      if (a === 'learn') learn(!learned && store.get(PART, 1) === 2 ? 4 : 0);
       else if (a === 'practice') practice(buildRound(ROUND, { due: dueList(2).map((x) => x.ri) }));
       else if (a === 'review') reviewList();
     };
@@ -412,15 +431,31 @@ export function runRecta(env) {
     if (i === 0) elevator(fr);
     else if (i === 1) tumble(fr);
     else if (i === 2) item(LEARN.place, { frame: fr, onDone: go(3) });
-    else if (i === 3) item(LEARN.cmp, { frame: fr, onDone: go(4) });
+    else if (i === 3) item(LEARN.cmp, { frame: fr, onDone: () => { store.set(PART, 2); rest(); } });
     else if (i === 4) item(LEARN.opp, { frame: fr, onDone: go(5) });
+    // (la escena 5 es la primera de la segunda sesión)
     else {
       item(LEARN.abs, {
         frame: fr, nextLabel: tx('toPractice3'),
         onDone: () => { store.set(LEARNED, true); practice(buildRound(3), { short: true }); },
       });
     }
-    state.back = () => (i > 0 ? learn(i - 1) : portada());
+    state.back = () => (i > 0 && i !== 4 ? learn(i - 1) : portada());
+  }
+
+  /** Pausa a mitad del Aprèn (revisión psicopedagógica: 6 escenas seguidas son demasiadas para una sesión). */
+  function rest() {
+    paint(frame(`<div class="pausa-ico" aria-hidden="true"><svg viewBox="-60 -150 120 160">${figura('Olivia', 0, 0, { escala: 0.95, pose: 'cor', cames: 'cadera', content: true })}</svg></div>
+      <h1>${tx('restTitle')}</h1><p class="text">${tx('restText')}</p><span class="empenta"></span>
+      <div class="fila"><button class="boto secundari" type="button" data-act="later">${tx('restLater')}</button>
+      <button class="boto principal" type="button" data-act="go">${tx('restGo')}</button></div>`, { back: backPill(tx('gameName')) }),
+    `${tx('restTitle')} ${tx('restText')}`);
+    mus.result();
+    state.back = () => portada();
+    state.onClick = (b) => {
+      if (b.dataset.act === 'go') learn(4);
+      else if (b.dataset.act === 'later') portada();
+    };
   }
 
   /** Aprèn 1: el ascensor del escenario. Los pisos de abajo son negativos; el cañón de confeti sube 3 pisos. */
@@ -447,7 +482,7 @@ export function runRecta(env) {
     const draw = () => {
       $('#ctrl').innerHTML = ups < 3
         ? `<button class="boto principal" type="button" data-act="up">${tx('a1Up')} ${dots()}</button>`
-        : `<div class="exit"><p class="ok-z">${tx('a1Done', at)}</p></div><button class="boto principal" type="button" data-act="next">${t('next')}</button>`;
+        : `<div class="exit"><p class="ok-z">${tx('a1Done', at)}</p><p class="text">${tx('a1Neg')}</p></div><button class="boto principal" type="button" data-act="next">${t('next')}</button>`;
     };
     draw();
     state.onClick = (b) => {
@@ -456,7 +491,7 @@ export function runRecta(env) {
         at += 1;
         root.querySelector('.cano').style.transform = `translate(178px,${ys(at)}px)`;
         mus.step('plus', ups - 1);
-        if (ups === 3) { later(() => { mus.result(); draw(); announce(tx('a1Done', at)); }, 500); $('#ctrl').innerHTML = ''; } else draw();
+        if (ups === 3) { later(() => { mus.result(); draw(); announce(`${tx('a1Done', at)} ${tx('a1Neg')}`); }, 500); $('#ctrl').innerHTML = ''; } else draw();
       } else if (b.dataset.act === 'next') learn(1);
     };
   }
@@ -480,9 +515,9 @@ export function runRecta(env) {
         mus.enterPair();
         later(() => {
           $('.tomba-caixa').innerHTML = `<div class="escena-recta apareix">${stageSvg('')}</div>`;
-          const ideas = [tx('a2Right'), tx('a2Left'), tx('a2Zero'), tx('a2Rule')];
+          const ideas = [tx('a2Right'), tx('a2Left'), tx('a2Zero'), tx('a2Rule'), tx('a2Neg')];
           ideas.forEach((txt, k) => later(() => {
-            $('#idees').insertAdjacentHTML('beforeend', `<p class="text idea ${k === 3 ? 'regla-r' : ''}">${txt}</p>`);
+            $('#idees').insertAdjacentHTML('beforeend', `<p class="text idea ${k >= 3 ? 'regla-r' : ''}">${txt}</p>`);
             mus.token(k === 1 ? 'minus' : 'plus');
           }, 300 + k * 900));
           later(() => {
