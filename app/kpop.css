@@ -237,3 +237,60 @@ body.kpop .etapa{color:var(--zero)}
 .quantes.tres button{min-height:64px;font-size:1.5em}
 .signe-r{min-width:2.6em;height:2.2em;font-size:1.25em}
 .kpop .boto.lleuger{border:2px solid var(--vora);border-radius:999px;padding:8px 18px;color:var(--text);background:rgba(255,255,255,.04)}
+
+/* =================== El mirall =================== */
+.mirall-esc{width:100%;height:auto;display:block;border-radius:22px;border:1px solid rgba(255,255,255,.1);touch-action:none;user-select:none;-webkit-user-select:none}
+.mirall-esc .balla-m{transition:transform .5s cubic-bezier(.3,1.2,.5,1)}
+.mirall-esc .salt-m{fill:none;stroke-width:3;stroke-linecap:round}
+.mirall-esc .salt-m.plus{stroke:var(--plus)} .mirall-esc .salt-m.minus{stroke:var(--minus)}
+.mirall-esc .salt-m.fantasma-s{opacity:.3;stroke-dasharray:4 6}
+.mirall-esc .num-salt{font:800 18px Lexend,system-ui;fill:#fff;paint-order:stroke;stroke:#110a1f;stroke-width:4px}
+.mirall-esc .vidre{cursor:pointer}
+.mirall-esc.reflectit .vidre{animation:flash .6s ease-out}
+@keyframes flash{30%{filter:brightness(2.2) drop-shadow(0 0 12px #bff4ff)}}
+.mirall-esc.arribada{box-shadow:0 0 0 3px rgba(95,224,176,.5),0 0 30px rgba(95,224,176,.3)}
+.mirall-esc .bombo-v rect{fill:#110a1f;stroke-width:2}
+.mirall-esc .bombo-v text{font:800 17px Lexend,system-ui}
+.mirall-esc .bombo-v.p rect{stroke:var(--plus)} .mirall-esc .bombo-v.p text{fill:var(--plus)}
+.mirall-esc .bombo-v.m rect{stroke:var(--minus)} .mirall-esc .bombo-v.m text{fill:var(--minus)}
+.mirall-esc .bombo-v.z rect{stroke:var(--zero)} .mirall-esc .bombo-v.z text{fill:var(--zero)}
+.mirall-esc .diana-r{fill:rgba(255,210,122,.25);stroke:var(--focus);stroke-width:2.5}
+.recepta{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.recepta .frase-m{padding:6px 14px;border-radius:999px;border:2px solid;font-size:1.05em}
+.recepta .frase-m.p{color:var(--plus);border-color:var(--plus);background:rgba(255,196,107,.1)}
+.recepta .frase-m.m{color:var(--minus);border-color:var(--minus);background:rgba(143,230,255,.1)}
+.recepta .frase-m.buida{color:var(--suau);border-style:dashed}
+.recepta .per{color:var(--suau)}
+.recepta .cops{padding:6px 12px;border-radius:999px;background:var(--panell);border:1px solid var(--vora)}
+.recepta .mirall-xip{padding:6px 12px;border-radius:999px;background:rgba(191,244,255,.12);border:2px solid #bff4ff;color:#dff6ff}
+.frase-tria{display:flex;align-items:center;gap:8px;justify-content:center}
+.frase-tria span{color:var(--text,#fff);font-size:1em;min-width:7em}
+.frase-tria button{min-width:56px;min-height:56px;margin:3px;border-radius:14px;background:var(--panell);border:2px solid var(--vora);font-size:1.15em;font-weight:800}
+.frase-tria button.on{border-color:var(--zero);box-shadow:0 0 0 3px rgba(255,140,196,.35)}
+.frase-tria button.p{color:var(--plus)} .frase-tria button.m{color:var(--minus)}
+.frase-tria + .frase-tria{margin-top:8px}
+.boto.mirall-btn{animation:guia-s 1.2s ease-in-out infinite alternate}
+.registre-m{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:1.1em}
+.registre-m td{background:var(--panell);padding:10px;text-align:center}
+.registre-m td:first-child{border-radius:14px 0 0 14px}
+.registre-m td:last-child{border-radius:0 14px 14px 0}
+@media (prefers-reduced-motion:reduce){.mirall-esc .balla-m{transition:none!important}}
+
+.mirall-esc .cos-m{transition:transform .45s ease-in-out}
+.mirall-esc .cos-m.girada{transform:scaleX(-1)}
+.mirall-esc .doble-in{opacity:0;animation:doble-m 1.1s ease-out}
+@keyframes doble-m{0%{opacity:.55}100%{opacity:0}}
+.mirall-esc .rotul-m{font:800 18px Lexend,system-ui;fill:#dff6ff;paint-order:stroke;stroke:#110a1f;stroke-width:4px}
+.recepta .mirall-xip.petit{padding:4px 9px;font-size:.85em;margin-left:-2px}
+.casos-m{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cas-m{background:var(--panell);border:1px solid var(--vora);border-radius:18px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cas-m.p{border-color:rgba(255,196,107,.5)} .cas-m.m{border-color:rgba(143,230,255,.5)}
+.cas-m .vidres-m{height:52px;display:flex;align-items:center;gap:6px}
+.cas-m .mini-vidre{width:30px;height:52px}
+.cas-m .cap-m{font-size:1.8em;font-weight:800;color:var(--suau)}
+.cas-m .n-m{font-weight:700}
+.cas-m .res-m{font-size:1.25em}
+.regla .curta-m{font-size:1.3em;font-weight:800}
+.regla .sp{color:var(--plus)} .regla .sm{color:var(--minus)}
+@media (prefers-reduced-motion:reduce){.mirall-esc .cos-m{transition:none}.mirall-esc .doble-in{animation:none}}
+.recepta span{white-space:nowrap}
