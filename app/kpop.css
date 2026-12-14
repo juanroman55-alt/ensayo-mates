@@ -390,3 +390,30 @@ button.op-a{cursor:pointer;border-style:solid;border-color:var(--zero);backgroun
 .ops-g.sentits button{font-size:1.05em;font-weight:700;text-align:left;padding:10px 14px;line-height:1.35}
 .fet-g{text-align:center;font-weight:700}
 .ico-g{font-size:.9em}
+
+/* =================== La formació =================== */
+.formacio-f{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:8px;margin:10px 0;padding:12px 6px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--vora)}
+.terme-f{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:14px;border:2px solid transparent}
+.terme-f.ara-f{border-color:var(--focus);box-shadow:0 0 14px rgba(255,210,122,.35)}
+.terme-f .orig-f{display:flex;align-items:center;gap:4px;font-size:1.35em;font-weight:700;min-height:44px}
+.terme-f .op-f{color:#fff;font-weight:800;padding:0 2px}
+.terme-f .vidre-f{width:24px;height:46px;filter:drop-shadow(0 0 6px rgba(191,244,255,.5))}
+.terme-f .ch{font-size:1.15em;min-height:40px}
+.terme-f .ch.buit-f{color:var(--suau);border:2px dashed var(--vora);background:none}
+.terme-f .ch.gira-f{animation:gira-f 1.1s ease-out}
+@keyframes gira-f{0%{transform:translateX(-30px) rotateY(180deg);filter:brightness(2.4)}60%{filter:brightness(1.6)}100%{transform:none}}
+.suma-f{text-align:center;font-size:1.2em;font-weight:700;line-height:2}
+@media (prefers-reduced-motion:reduce){.terme-f .ch.gira-f{animation:none}}
+.terme-f .marca-f{border-radius:8px;padding:0 4px;box-shadow:0 0 0 3px var(--focus)}
+.terme-f .op-f.marca-f.p{background:var(--plus);color:#22142f} .terme-f .op-f.marca-f.m{background:var(--minus);color:#22142f}
+.fitxes-a .fila-f{font:800 15px Lexend,system-ui}
+.fitxes-a .fila-f.p{fill:var(--plus)} .fitxes-a .fila-f.m{fill:var(--minus)}
+.asc-f{display:flex;justify-content:center;margin:4px 0}
+.asc-f svg{width:200px;height:auto}
+.asc-f .pou-f{fill:#1d1433;stroke:#cdbfdc;stroke-opacity:.4}
+.asc-f .tic-f{stroke:#cdbfdc;stroke-width:1.5}
+.asc-f .pis-f{font:700 16px Lexend,system-ui;fill:var(--suau)}
+.asc-f .pis-f.p{fill:var(--plus)} .asc-f .pis-f.m{fill:var(--minus)} .asc-f .pis-f.z{fill:var(--zero)}
+.asc-f .cab-f{transition:transform .5s ease-in-out}
+.asc-f .cab-f rect{fill:var(--zero);stroke:#fff;stroke-width:2}
+.cadena-f{line-height:1.9;text-align:center}

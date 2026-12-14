@@ -16,6 +16,7 @@ import { runRecta } from './recta.js';
 import { runMirall } from './mirall.js';
 import { runAssaig } from './assaig.js';
 import { runGira, loadGira } from './gira.js';
+import { runFormacio } from './formacio.js';
 import { runProblemes, loadProblems } from './problemes.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { runGeo, loadGeo } from './geo.js';
@@ -139,6 +140,7 @@ function startGame(id) {
   else if (game.kind === 'mirall') active = runMirall({ app, settings, home: back });
   else if (game.kind === 'assaig') active = runAssaig({ app, settings, home: back });
   else if (game.kind === 'gira') startGira(back);
+  else if (game.kind === 'formacio') active = runFormacio({ app, settings, home: back });
   else if (game.kind === 'problemes') startProblemes(back);
   else if (game.kind === 'acentos') startAcentos(subject, back);
   else if (game.kind === 'geo') startGeo(game.arg, back);

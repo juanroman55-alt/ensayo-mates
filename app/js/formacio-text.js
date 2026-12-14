@@ -1,0 +1,126 @@
+// Textos de «La formació» (tema «Els nombres enters»), en catalán y en castellano. Mismas claves en los dos
+// (tests/formacio.test.js). Frases cortas; una pregunta cada vez. Nada de ballet: es la formació del grup PLUS / MINUS.
+import { getLang } from './i18n.js';
+import { fmt } from './enters-logic.js';
+
+const num = (t) => (t.paren ? `(${fmt(t.v)})` : String(t.v));
+
+export const DICT = {
+  /* =================== CATALÀ =================== */
+  ca: {
+    kicker: 'Matemàtiques · Nombres enters',
+    gameName: 'La formació',
+    intro: 'Abans de ballar, cada número es posa a la seva fila: <b>PLUS</b> o <b>MINUS</b>. El signe que té davant mana.',
+    itemsN: (n) => `${n} exercicis`,
+    encore: 'Encore',
+    encoreTitle: 'Encore: el que costa, una altra vegada',
+    reviewIntro: (n) => `${n === 1 ? 'Hi ha 1 exercici' : `Hi ha ${n} exercicis`} que et van costar. Tornen a sortir fins que et surtin a la primera.`,
+    toEncore: (n) => `Encore (${n})`,
+    musicAria: (lv) => `Música: ${['apagada', 'suau', 'normal'][lv]}. Toca per canviar-la.`,
+    hintFirst: 'Pista',
+    hintMore: 'Una altra pista',
+    hintNames: ['Recorda', 'Pas a pas', 'Mira-ho'],
+    signAsk: (t) => `El ${num(t)}, a quina fila va?`,
+    pos: '+ PLUS', neg: '− MINUS',
+    // pistas del signo de un término
+    tH1: 'Cada número es queda el signe que té davant.',
+    tH2: (t) => `Davant del ${num(t)} hi ha un ${t.op || '+'}.`,
+    pH1: 'Fora parèntesis: + davant, el signe es queda igual. − davant, és un mirall: el signe canvia.',
+    pH2: (t) => `Davant del parèntesi hi ha un ${t.op}, i a dins hi ha ${fmt(t.v)}.`,
+    pH3: (t) => (t.op === '−' ? `Mira el mirall: el ${fmt(t.v)} el travessa i surt girat. Un ${t.v < 0 ? '−' : '+'} girat és…?` : `Sense mirall: el ${fmt(t.v)} passa tal com és. Quin signe té a dins?`),
+    tH3: () => 'Mira el signe de davant, pintat. De quin color és la fila on va?',
+    signWrong: 'Encara no.',
+    // los dos equipos
+    teamsTitle: 'Els dos equips',
+    teamsText: () => 'Fan parelles zero. Quin equip en té més?',
+    resSign: 'El resultat és positiu o negatiu?',
+    resMag: 'I quant?',
+    rsH1: 'Les parelles zero se\'n van. Quin equip en té més?',
+    rsH2: (P, M) => `PLUS: ${P}. MINUS: ${M}. Compara ${P} i ${M}.`,
+    rsH3: 'Mira les parelles: de quin equip en sobren?',
+    rmH1: 'Les parelles zero se\'n van.',
+    rmH2: (P, M) => `De ${Math.max(P, M)} se'n van ${Math.min(P, M)} en parelles.`,
+    rmH3: 'Compta les fitxes que es queden sense parella.',
+    magWrong: (v) => `Encara no: ${v} no és.`,
+    finalLine: (e, r) => `<b>${e} = ${fmt(r)}</b>`,
+    rowP: 'PLUS', rowM: 'MINUS',
+    mirrorLbl: 'mirall',
+    // Aprèn
+    s1Title: 'Cada número amb el seu signe',
+    s1Text: 'L\'ascensor puja 5, baixa 8, puja 3 i baixa 2. Per a cada número, tria la seva fila.',
+    s1Rule: 'Cada número es queda el signe que té davant: 5 − 8 + 3 − 2 = (+5) + (−8) + (+3) + (−2).',
+    s2Title: 'Els dos equips',
+    s2Text: 'Ara, cada fitxa a la seva fila. Les parelles zero se\'n van.',
+    s3Title: 'Fora parèntesis',
+    s3Text: 'Davant d\'un parèntesi, un <b>+</b> no canvia res. Un <b>−</b> és un <b>mirall</b>: el signe es gira.',
+    s3Rule: '+ (−3) = −3 · − (+5) = −5 · − (−4) = +4',
+    toPractice: 'Ara, 2 exercicis ▸',
+    toFinal: 'A la cançó! ▸',
+    finalKicker: 'Zero Point · 1st Mini Album',
+    finalTitle: 'Formació perfecta',
+    finalText: 'Cada integrant a la seva fila. Les EQUALS encenen els lightsticks!',
+    again: 'Una altra vegada',
+    pauseText: 'Has acabat La formació.',
+  },
+
+  /* =================== CASTELLANO =================== */
+  es: {
+    kicker: 'Matemáticas · Números enteros',
+    gameName: 'La formación',
+    intro: 'Antes de bailar, cada número se pone en su fila: <b>PLUS</b> o <b>MINUS</b>. Manda el signo que tiene delante.',
+    itemsN: (n) => `${n} ejercicios`,
+    encore: 'Encore',
+    encoreTitle: 'Encore: lo que cuesta, otra vez',
+    reviewIntro: (n) => `${n === 1 ? 'Hay 1 ejercicio' : `Hay ${n} ejercicios`} que te costaron. Vuelven a salir hasta que te salgan a la primera.`,
+    toEncore: (n) => `Encore (${n})`,
+    musicAria: (lv) => `Música: ${['apagada', 'suave', 'normal'][lv]}. Toca para cambiarla.`,
+    hintFirst: 'Pista',
+    hintMore: 'Otra pista',
+    hintNames: ['Recuerda', 'Paso a paso', 'Míralo'],
+    signAsk: (t) => `El ${num(t)}, ¿a qué fila va?`,
+    pos: '+ PLUS', neg: '− MINUS',
+    tH1: 'Cada número se queda el signo que tiene delante.',
+    tH2: (t) => `Delante del ${num(t)} hay un ${t.op || '+'}.`,
+    pH1: 'Quitar paréntesis: + delante, el signo se queda igual. − delante, es un espejo: el signo cambia.',
+    pH2: (t) => `Delante del paréntesis hay un ${t.op}, y dentro hay ${fmt(t.v)}.`,
+    pH3: (t) => (t.op === '−' ? `Mira el espejo: el ${fmt(t.v)} lo atraviesa y sale girado. Un ${t.v < 0 ? '−' : '+'} girado es…?` : `Sin espejo: el ${fmt(t.v)} pasa tal cual. ¿Qué signo tiene dentro?`),
+    tH3: () => 'Mira el signo de delante, pintado. ¿De qué color es la fila a la que va?',
+    signWrong: 'Todavía no.',
+    teamsTitle: 'Los dos equipos',
+    teamsText: () => 'Hacen parejas cero. ¿Qué equipo tiene más?',
+    resSign: '¿El resultado es positivo o negativo?',
+    resMag: '¿Y cuánto?',
+    rsH1: 'Las parejas cero se van. ¿Qué equipo tiene más?',
+    rsH2: (P, M) => `PLUS: ${P}. MINUS: ${M}. Compara ${P} y ${M}.`,
+    rsH3: 'Mira las parejas: ¿de qué equipo sobran?',
+    rmH1: 'Las parejas cero se van.',
+    rmH2: (P, M) => `De ${Math.max(P, M)} se van ${Math.min(P, M)} en parejas.`,
+    rmH3: 'Cuenta las fichas que se quedan sin pareja.',
+    magWrong: (v) => `Todavía no: ${v} no es.`,
+    finalLine: (e, r) => `<b>${e} = ${fmt(r)}</b>`,
+    rowP: 'PLUS', rowM: 'MINUS',
+    mirrorLbl: 'espejo',
+    s1Title: 'Cada número con su signo',
+    s1Text: 'El ascensor sube 5, baja 8, sube 3 y baja 2. Para cada número, elige su fila.',
+    s1Rule: 'Cada número se queda el signo que tiene delante: 5 − 8 + 3 − 2 = (+5) + (−8) + (+3) + (−2).',
+    s2Title: 'Los dos equipos',
+    s2Text: 'Ahora, cada ficha en su fila. Las parejas cero se van.',
+    s3Title: 'Quitar paréntesis',
+    s3Text: 'Delante de un paréntesis, un <b>+</b> no cambia nada. Un <b>−</b> es un <b>espejo</b>: el signo se gira.',
+    s3Rule: '+ (−3) = −3 · − (+5) = −5 · − (−4) = +4',
+    toPractice: 'Ahora, 2 ejercicios ▸',
+    toFinal: '¡A la canción! ▸',
+    finalKicker: 'Zero Point · 1st Mini Album',
+    finalTitle: 'Formación perfecta',
+    finalText: 'Cada integrante en su fila. ¡Las EQUALS encienden los lightsticks!',
+    again: 'Otra vez',
+    pauseText: 'Has terminado La formación.',
+  },
+};
+
+/** Texto de La formació en el idioma actual. */
+export function tx(key, ...args) {
+  const d = DICT[getLang()] || DICT.ca;
+  const v = d[key] ?? DICT.ca[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
