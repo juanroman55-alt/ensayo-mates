@@ -346,3 +346,47 @@ button.op-a{cursor:pointer;border-style:solid;border-color:var(--zero);backgroun
 .fitxes-a .punt-a{fill:var(--plus)}
 @media (prefers-reduced-motion:reduce){.setlist-a .ch.nou{animation:none}}
 .setlist-a .op-a,.setlist-a button.op-a{border-radius:50%}
+
+/* =================== La gira =================== */
+.enunciat-g{padding:10px 14px;border-radius:16px;background:var(--panell);border:1px solid var(--vora);font-size:1.05em;line-height:1.5}
+.escala-g{width:100%;height:auto;display:block;max-height:60vh;margin:4px auto}
+.escala-g.h{max-height:none}
+.escala-g .tub-g{fill:#2a1d45;stroke:#cdbfdc;stroke-opacity:.5}
+.escala-g .merc-g{transition:all .3s}
+.escala-g .merc-g.p{fill:#ff8a6b} .escala-g .merc-g.m,.escala-g .merc-g.z{fill:#4fd8ff}
+.escala-g .pou-g{fill:#1d1433;stroke:#cdbfdc;stroke-opacity:.4}
+.escala-g .cabina-g{fill:var(--zero);stroke:#fff;stroke-width:2;transition:y .3s}
+.escala-g .tic-g{stroke:#cdbfdc;stroke-width:2}
+.escala-g .tic-g.zero{stroke:var(--zero);stroke-width:3.5}
+.escala-g .num-g{font:700 20px Lexend,system-ui;fill:var(--suau)}
+.escala-g .num-g.p{fill:var(--plus)} .escala-g .num-g.m{fill:var(--minus)} .escala-g .num-g.z{fill:var(--zero)}
+.escala-g .ini-g{stroke:#fff;stroke-width:4;stroke-linecap:round}
+.escala-g .lbl-g{font:700 19px Lexend,system-ui;fill:#fff}
+.escala-g .lbl-g.fi{fill:var(--focus)}
+.escala-g .fi-g{fill:none;stroke:var(--focus);stroke-width:3}
+.escala-g .cami-g{stroke-width:5;stroke-linecap:round;fill:none}
+.escala-g .cami-g.p,.escala-g .salt-g.p{stroke:var(--plus)} .escala-g .cami-g.m,.escala-g .salt-g.m{stroke:var(--minus)}
+.escala-g .salt-g{fill:none;stroke-width:2.5}
+.escala-g .compt-g{font:800 20px Lexend,system-ui;fill:#fff;paint-order:stroke;stroke:#110a1f;stroke-width:4px}
+.escala-g .linia-g{stroke:#cdbfdc;stroke-width:2.5}
+.escala-g .caixa-g rect{stroke-width:2.5;fill:#110a1f;transition:transform .3s}
+.escala-g .caixa-g.p rect{stroke:var(--plus)} .escala-g .caixa-g.m rect,.escala-g .caixa-g.z rect{stroke:var(--minus)}
+.escala-g .caixa-g text{font:800 16px Lexend,system-ui;fill:#fff}
+.mou-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.mou-g button{min-height:60px;border-radius:16px;font-size:1.1em;font-weight:800;background:var(--panell);border:2px solid var(--vora)}
+.mou-g button.p{color:var(--plus);border-color:rgba(255,196,107,.6)} .mou-g button.m{color:var(--minus);border-color:rgba(143,230,255,.6)}
+.mou-g button:disabled{opacity:.35}
+.ops-g{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
+.ops-g button{min-height:58px;border-radius:16px;font-size:1.3em;font-weight:800;background:var(--panell);border:2px solid var(--vora);font-variant-numeric:tabular-nums}
+.sentit-g{margin-top:8px;padding:10px 14px;border-radius:14px;background:rgba(255,140,196,.1);line-height:1.5}
+.paraula-g{text-align:center;font-size:2em;font-weight:800;margin:16px 0}
+.fets-g{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.fets-g .ch{padding:0 .6em}
+
+.escala-g .num-g.mig{font-size:17px;opacity:.85}
+.boto.lleuger.petit-g{width:auto;min-height:44px;padding:6px 16px;margin:6px auto 0;display:flex}
+.op-gran{text-align:center;font-size:1.5em;font-weight:800;margin:6px 0 10px;white-space:nowrap}
+.op-gran .ch,.ops-g .ch{min-width:0;padding:0 .3em;height:1.6em}
+.ops-g.sentits button{font-size:1.05em;font-weight:700;text-align:left;padding:10px 14px;line-height:1.35}
+.fet-g{text-align:center;font-weight:700}
+.ico-g{font-size:.9em}

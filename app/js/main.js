@@ -15,6 +15,7 @@ import { runParelles } from './parelles.js';
 import { runRecta } from './recta.js';
 import { runMirall } from './mirall.js';
 import { runAssaig } from './assaig.js';
+import { runGira, loadGira } from './gira.js';
 import { runProblemes, loadProblems } from './problemes.js';
 import { runAcentos, loadWords } from './acentos.js';
 import { runGeo, loadGeo } from './geo.js';
@@ -137,6 +138,7 @@ function startGame(id) {
   else if (game.kind === 'recta') active = runRecta({ app, settings, home: back });
   else if (game.kind === 'mirall') active = runMirall({ app, settings, home: back });
   else if (game.kind === 'assaig') active = runAssaig({ app, settings, home: back });
+  else if (game.kind === 'gira') startGira(back);
   else if (game.kind === 'problemes') startProblemes(back);
   else if (game.kind === 'acentos') startAcentos(subject, back);
   else if (game.kind === 'geo') startGeo(game.arg, back);
@@ -153,6 +155,24 @@ async function startProblemes(back) {
     const all = await loadProblems();
     if (mine !== token) return;
     active = runProblemes({ app, settings, home: back }, all);
+  } catch {
+    if (mine !== token) return;
+    app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>
+      <button class="boto principal" type="button" data-nav="menu">${t('menuKicker')}</button></div></main>`;
+  }
+}
+
+/** La gira (enteros) carga antes sus enunciados (data/gira.json). */
+async function startGira(back) {
+  const mine = token;
+  inGame = true;
+  homeBtn.hidden = true;
+  document.body.classList.add('escena');
+  app.innerHTML = '<main class="pantalla"></main>';
+  try {
+    const all = await loadGira();
+    if (mine !== token) return;
+    active = runGira({ app, settings, home: back }, all);
   } catch {
     if (mine !== token) return;
     app.innerHTML = `<main class="pantalla"><div class="contingut"><p class="text">${t('acLoadFail')}</p>

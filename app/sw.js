@@ -1,9 +1,9 @@
 // Service worker: la app funciona sin conexión. Sube VERSION (y APP_VERSION en js/version.js) cada vez que cambies un archivo.
-const VERSION = 'ensayo-v84';
+const VERSION = 'ensayo-v85';
 const ASSETS = [
   './', './index.html', './style.css', './escenari.css', './manifest.webmanifest',
   './js/main.js', './js/cataleg.js', './js/inici.js', './js/cercle.js', './js/escenari.js', './js/circulo-logic.js', './js/ultima.js', './js/mapa.js', './js/coreo.js', './js/mcd.js', './js/mcd-logic.js', './js/mcm.js', './js/mcm-logic.js', './js/problemes.js', './js/problemes-logic.js', './js/primers.js', './js/primers-logic.js', './js/acentos.js', './js/acentos-logic.js', './js/coreo-logic.js', './js/mapa-logic.js', './js/ultima-logic.js', './js/circle.js', './js/geo.js', './js/geo-logic.js', './js/geo-mapa.js', './js/oli.js', './img/olivia.jpg',
-  './kpop.css', './js/parelles.js', './js/enters-logic.js', './js/enters-text.js', './js/kpop.js', './js/kpop-musica.js', './js/recta.js', './js/recta-logic.js', './js/recta-text.js', './js/mirall.js', './js/mirall-logic.js', './js/mirall-text.js', './js/assaig.js', './js/assaig-logic.js', './js/assaig-text.js',
+  './kpop.css', './js/parelles.js', './js/enters-logic.js', './js/enters-text.js', './js/kpop.js', './js/kpop-musica.js', './js/recta.js', './js/recta-logic.js', './js/recta-text.js', './js/mirall.js', './js/mirall-logic.js', './js/mirall-text.js', './js/assaig.js', './js/assaig-logic.js', './js/assaig-text.js', './js/gira.js', './js/gira-logic.js', './js/gira-text.js', './data/gira.json',
   './js/audio.js', './js/voice.js', './js/store.js', './js/version.js', './js/i18n.js',
   './data/palabras.json', './data/problemes.json', './data/geo.json', './data/mapes.json', './img/relleu-espanya.jpg', './img/relleu-catalunya.jpg', './fonts/lexend-latin-wght-normal.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

@@ -1,0 +1,265 @@
+{
+  "_nota": "La gira (tema «Els nombres enters»): problemes en context. kind «final»: inici + canvi → on s'acaba (el text no diu el resultat). kind «diff»: inici i final → quant ha canviat. ctx: temp (°C, passos d'1), pis (passos d'1), diners (€, passos de 5). tests/gira.test.js comprova que tot quadra.",
+  "problemes": [
+    {
+      "id": "t1",
+      "ctx": "temp",
+      "kind": "diff",
+      "start": 3,
+      "end": -4,
+      "who": "Mar",
+      "title": {
+        "ca": "Concert al Pirineu",
+        "es": "Concierto en el Pirineo"
+      },
+      "text": {
+        "ca": "A la tarda fa +3 °C. A la nit, −4 °C. Porta el termòmetre de la tarda a la nit.",
+        "es": "Por la tarde hace +3 °C. Por la noche, −4 °C. Lleva el termómetro de la tarde a la noche."
+      },
+      "sentit": {
+        "ca": "Ha baixat 7 graus: la variació és −7 °C.",
+        "es": "Ha bajado 7 grados: la variación es −7 °C."
+      }
+    },
+    {
+      "id": "t2",
+      "ctx": "temp",
+      "kind": "final",
+      "start": -2,
+      "change": 5,
+      "who": "Noa",
+      "title": {
+        "ca": "Assaig a l'aire lliure",
+        "es": "Ensayo al aire libre"
+      },
+      "text": {
+        "ca": "Al matí fa −2 °C. Fins al migdia, la temperatura puja 5 graus. Quina temperatura fa al migdia?",
+        "es": "Por la mañana hace −2 °C. Hasta el mediodía, la temperatura sube 5 grados. ¿Qué temperatura hace al mediodía?"
+      },
+      "sentit": {
+        "ca": "+3 °C: ja som per sobre de zero.",
+        "es": "+3 °C: ya estamos por encima de cero."
+      }
+    },
+    {
+      "id": "t3",
+      "ctx": "temp",
+      "kind": "final",
+      "start": 4,
+      "change": -6,
+      "who": "Tessa",
+      "title": {
+        "ca": "Mitjanit a Andorra",
+        "es": "Medianoche en Andorra"
+      },
+      "text": {
+        "ca": "Abans del concert fa +4 °C. A mitjanit, la temperatura baixa 6 graus. Quina temperatura fa a mitjanit?",
+        "es": "Antes del concierto hace +4 °C. A medianoche, la temperatura baja 6 grados. ¿Qué temperatura hace a medianoche?"
+      },
+      "sentit": {
+        "ca": "−2 °C: sota zero. Cal abric!",
+        "es": "−2 °C: bajo cero. ¡Hace falta abrigo!"
+      }
+    },
+    {
+      "id": "t4",
+      "ctx": "temp",
+      "kind": "diff",
+      "start": -6,
+      "end": 2,
+      "who": "Dalia",
+      "title": {
+        "ca": "Del matí a la tarda",
+        "es": "De la mañana a la tarde"
+      },
+      "text": {
+        "ca": "A l'alba fa −6 °C i a la tarda, +2 °C. Porta el termòmetre de l'alba a la tarda.",
+        "es": "Al amanecer hace −6 °C y por la tarde, +2 °C. Lleva el termómetro del amanecer a la tarde."
+      },
+      "sentit": {
+        "ca": "Ha pujat 8 graus: la variació és +8 °C.",
+        "es": "Ha subido 8 grados: la variación es +8 °C."
+      }
+    },
+    {
+      "id": "t5",
+      "ctx": "temp",
+      "kind": "final",
+      "start": -3,
+      "change": -4,
+      "who": "Gala",
+      "title": {
+        "ca": "Encara més fred",
+        "es": "Todavía más frío"
+      },
+      "text": {
+        "ca": "A la nit fa −3 °C i encara baixa 4 graus més. A quina temperatura arriba?",
+        "es": "Por la noche hace −3 °C y todavía baja 4 grados más. ¿A qué temperatura llega?"
+      },
+      "sentit": {
+        "ca": "−7 °C: fa més fred que abans, i el número és més petit.",
+        "es": "−7 °C: hace más frío que antes, y el número es más pequeño."
+      }
+    },
+    {
+      "id": "p1",
+      "ctx": "pis",
+      "kind": "final",
+      "start": 3,
+      "change": -5,
+      "who": "Sira",
+      "title": {
+        "ca": "L'ascensor de l'hotel",
+        "es": "El ascensor del hotel"
+      },
+      "text": {
+        "ca": "El grup és al pis 3 de l'hotel. L'ascensor baixa 5 pisos fins al pàrquing. A quin pis arriba?",
+        "es": "El grupo está en el piso 3 del hotel. El ascensor baja 5 pisos hasta el aparcamiento. ¿A qué piso llega?"
+      },
+      "sentit": {
+        "ca": "Pis −2: és el segon soterrani.",
+        "es": "Piso −2: es el segundo sótano."
+      }
+    },
+    {
+      "id": "p2",
+      "ctx": "pis",
+      "kind": "diff",
+      "start": -3,
+      "end": 4,
+      "who": "Noa",
+      "title": {
+        "ca": "De la furgoneta al camerino",
+        "es": "De la furgoneta al camerino"
+      },
+      "text": {
+        "ca": "La furgoneta és al soterrani −3. El camerino és al pis 4. Puja amb l'ascensor.",
+        "es": "La furgoneta está en el sótano −3. El camerino está en el piso 4. Sube con el ascensor."
+      },
+      "sentit": {
+        "ca": "L'ascensor ha pujat 7 pisos: +7.",
+        "es": "El ascensor ha subido 7 pisos: +7."
+      }
+    },
+    {
+      "id": "p3",
+      "ctx": "pis",
+      "kind": "final",
+      "start": -1,
+      "change": 6,
+      "who": "Mar",
+      "title": {
+        "ca": "Cap a la terrassa",
+        "es": "Hacia la terraza"
+      },
+      "text": {
+        "ca": "La Mar és al soterrani −1. Puja 6 pisos per fer fotos a la terrassa. A quin pis arriba?",
+        "es": "Mar está en el sótano −1. Sube 6 pisos para hacer fotos en la terraza. ¿A qué piso llega?"
+      },
+      "sentit": {
+        "ca": "Pis 5: ha passat per la planta baixa, que és el 0.",
+        "es": "Piso 5: ha pasado por la planta baja, que es el 0."
+      }
+    },
+    {
+      "id": "p4",
+      "ctx": "pis",
+      "kind": "diff",
+      "start": 6,
+      "end": -2,
+      "who": "Tessa",
+      "title": {
+        "ca": "Baixada al pàrquing",
+        "es": "Bajada al aparcamiento"
+      },
+      "text": {
+        "ca": "La Tessa és al pis 6 i ha d'anar al soterrani −2. Baixa amb l'ascensor.",
+        "es": "Tessa está en el piso 6 y tiene que ir al sótano −2. Baja con el ascensor."
+      },
+      "sentit": {
+        "ca": "Ha baixat 8 pisos: la variació és −8.",
+        "es": "Ha bajado 8 pisos: la variación es −8."
+      }
+    },
+    {
+      "id": "d1",
+      "ctx": "diners",
+      "kind": "final",
+      "start": 20,
+      "change": -35,
+      "who": "Dalia",
+      "title": {
+        "ca": "Samarretes per al grup",
+        "es": "Camisetas para el grupo"
+      },
+      "text": {
+        "ca": "A la caixa del grup hi ha 20 €. Compren samarretes per 35 €. Com queda la caixa?",
+        "es": "En la caja del grupo hay 20 €. Compran camisetas por 35 €. ¿Cómo queda la caja?"
+      },
+      "sentit": {
+        "ca": "−15 € vol dir que falten 15 € per pagar.",
+        "es": "−15 € quiere decir que faltan 15 € por pagar."
+      }
+    },
+    {
+      "id": "d2",
+      "ctx": "diners",
+      "kind": "final",
+      "start": -10,
+      "change": 25,
+      "who": "Sira",
+      "title": {
+        "ca": "Venda de pòsters",
+        "es": "Venta de pósteres"
+      },
+      "text": {
+        "ca": "La caixa és a −10 € (falten 10 €). Venen pòsters i guanyen 25 €. Com queda la caixa?",
+        "es": "La caja está a −10 € (faltan 10 €). Venden pósteres y ganan 25 €. ¿Cómo queda la caja?"
+      },
+      "sentit": {
+        "ca": "+15 €: ja no falta res i en sobren 15.",
+        "es": "+15 €: ya no falta nada y sobran 15."
+      }
+    },
+    {
+      "id": "d3",
+      "ctx": "diners",
+      "kind": "diff",
+      "start": 30,
+      "end": -5,
+      "who": "Gala",
+      "title": {
+        "ca": "El bitllet de bus",
+        "es": "El billete de autobús"
+      },
+      "text": {
+        "ca": "La caixa tenia 30 €. Després de pagar el bus, és a −5 €. Mou la caixa de 30 a −5.",
+        "es": "La caja tenía 30 €. Después de pagar el autobús, está a −5 €. Mueve la caja de 30 a −5."
+      },
+      "sentit": {
+        "ca": "Han gastat 35 €: la variació és −35 €.",
+        "es": "Han gastado 35 €: la variación es −35 €."
+      }
+    },
+    {
+      "id": "d4",
+      "ctx": "diners",
+      "kind": "final",
+      "start": -20,
+      "change": 30,
+      "who": "Noa",
+      "title": {
+        "ca": "Concert al carrer",
+        "es": "Concierto en la calle"
+      },
+      "text": {
+        "ca": "La caixa és a −20 € (falten 20 €). Toquen al carrer i guanyen 30 €. Com queda la caixa?",
+        "es": "La caja está a −20 € (faltan 20 €). Tocan en la calle y ganan 30 €. ¿Cómo queda la caja?"
+      },
+      "sentit": {
+        "ca": "+10 €: han pagat el que faltava i en sobren 10.",
+        "es": "+10 €: han pagado lo que faltaba y sobran 10."
+      }
+    }
+  ]
+}
