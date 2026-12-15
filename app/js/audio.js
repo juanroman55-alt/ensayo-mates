@@ -25,8 +25,10 @@ export function wakes() {
  * iniciado en un toque, pasa la sesión a «reproducción» y la música suena. Es un WAV vacío generado aquí.
  */
 let silent = null;
-function silentLoop() {
-  if (silent || typeof Audio === 'undefined') return;
+let silentUrl = null;
+/** Un WAV vacío (silencio) generado aquí. */
+function silentWav() {
+  if (silentUrl) return silentUrl;
   const n = 800;
   const buf = new ArrayBuffer(44 + n);
   const v = new DataView(buf);
@@ -35,14 +37,43 @@ function silentLoop() {
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
   v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
   for (let i = 0; i < n; i += 1) v.setUint8(44 + i, 128);
-  silent = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+  silentUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  return silentUrl;
+}
+function silentLoop() {
+  if (silent || typeof Audio === 'undefined') return;
+  silent = new Audio(silentWav());
   silent.loop = true;
   silent.setAttribute('playsinline', '');
   silent.play().catch(() => { silent = null; });
 }
 
+/**
+ * El reproductor de la canción final: un <audio> de siempre, como un vídeo. En el iPhone es el camino más fiable
+ * (Web Audio puede quedarse mudo después de que hable la voz del sistema). iOS solo deja que un <audio> suene
+ * después si alguna vez ha empezado dentro de un toque: arm() lo arranca con silencio, y hay que llamarlo en un toque.
+ */
+let media = null;
+export function player() { return media; }
+export function arm() {
+  if (typeof Audio === 'undefined') return null;
+  try {
+    if (!media) {
+      media = new Audio();
+      media.setAttribute('playsinline', '');
+      media.preload = 'auto';
+    }
+    if (media.paused) {
+      media.src = silentWav();
+      media.play().catch(() => {});
+    }
+  } catch { /* nada */ }
+  return media;
+}
+
 export function unlock() {
   try {
+    if (!media) arm();
     if (!ac) {
       // iOS 17+: que la música suene aunque el iPhone tenga puesto el interruptor de silencio (como un vídeo)
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; else silentLoop(); } catch { /* nada */ }

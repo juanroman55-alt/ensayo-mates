@@ -123,6 +123,7 @@ export function settingsHtml(settings, rateName, hasTTS) {
       </div>
       <p class="nota">${t('stretchTip')}</p>
       <button class="boto secundari" type="button" data-test>${t('testBtn')}</button>
+      <button class="boto secundari" type="button" data-song>${t('songTestBtn')}</button>
       <p class="nota" id="voice-status" aria-live="polite"></p>
       <button class="boto lleuger" type="button" data-log>${t('voiceLogBtn')}</button>
       <pre class="registre" id="voice-log" hidden></pre>

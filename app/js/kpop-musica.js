@@ -58,11 +58,8 @@ const HOOK = [
   [69, 72, 76, 74],
 ];
 
-function ctx(force = false) {
-  if (level === 0) return null;
-  const ac = audio.context({ force });
-  if (!ac) return null;
-  if (!master || master.ac !== ac) {
+/** La cadena de salida (compresor, volumen y reverb) en un contexto: el del altavoz o uno «offline» para grabar. */
+function buildMaster(ac) {
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -20;
     comp.ratio.value = 4;
@@ -79,8 +76,14 @@ function ctx(force = false) {
     send.gain.value = 0.25;
     send.connect(rev);
     rev.connect(comp);
-    master = { ac, comp, g, send };
-  }
+    return { ac, comp, g, send };
+}
+
+function ctx(force = false) {
+  if (level === 0) return null;
+  const ac = audio.context({ force });
+  if (!ac) return null;
+  if (!master || master.ac !== ac) master = buildMaster(ac);
   // el altavoz del iPhone es pequeño: volumen alto y compresor que lo iguala
   master.g.gain.setValueAtTime(level === 2 || full ? 2.2 : 1.1, ac.currentTime);
   return ac;
@@ -88,6 +91,9 @@ function ctx(force = false) {
 
 /** Corta lo que esté sonando (al salir del juego o al apagar la música). */
 export function silence() {
+  songTry += 1; // una canción que aún se estaba preparando ya no sonará
+  const p = audio.player();
+  if (p && !p.paused) { try { p.pause(); } catch { /* nada */ } }
   if (master) {
     try {
       master.g.gain.cancelScheduledValues(master.ac.currentTime);
@@ -234,31 +240,112 @@ export function bar() {
  * Cada paso queda en el registro de la voz (Ajustos) para poder ver en el iPhone qué ha pasado.
  */
 let songTry = 0;
+
+/** Programa toda la canción en `ac` a partir de `t0` (con el gancho siempre y el «drop» si toca). */
+function scheduleSong(ac, t0, total, n, drop) {
+  const earned = layers;
+  hookAlways = true;
+  full = true;
+  chordIx = 0;
+  try {
+    for (let i = 0; i < total; i += 1) {
+      if (drop && i === n) layers = 6;
+      scheduleBar(ac, t0 + i * barLen());
+    }
+  } finally {
+    layers = earned;
+    hookAlways = false;
+    full = false;
+  }
+}
+
+/** WAV de 16 bits a partir de lo grabado, subido de volumen hasta casi el máximo (el altavoz del iPhone es pequeño). */
+function wavUrl(buf) {
+  const ch = [buf.getChannelData(0), buf.getChannelData(buf.numberOfChannels > 1 ? 1 : 0)];
+  let peak = 0.0001;
+  for (const d of ch) for (let i = 0; i < d.length; i += 1) { const a = Math.abs(d[i]); if (a > peak) peak = a; }
+  const k = 0.9 / peak;
+  const len = buf.length;
+  const out = new ArrayBuffer(44 + len * 4);
+  const v = new DataView(out);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + len * 4, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, buf.sampleRate, true); v.setUint32(28, buf.sampleRate * 4, true);
+  v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, len * 4, true);
+  let o = 44;
+  for (let i = 0; i < len; i += 1) {
+    for (let c = 0; c < 2; c += 1) {
+      const s = Math.max(-1, Math.min(1, ch[c][i] * k));
+      v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      o += 2;
+    }
+  }
+  return URL.createObjectURL(new Blob([out], { type: 'audio/wav' }));
+}
+
+/** Graba la canción sin sonar (OfflineAudioContext) y la devuelve como fichero WAV. Guarda la última. */
+let recorded = { key: '', url: '' };
+async function record(total, n, drop) {
+  const key = `${total}|${n}|${drop}|${layers}|${tempoIx}`;
+  if (recorded.key === key) return recorded.url;
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const sr = 44100;
+  const off = new O(2, Math.ceil(sr * (total * barLen() + 1.8)), sr);
+  const saved = master;
+  master = buildMaster(off);
+  master.g.gain.value = 1;
+  try { scheduleSong(off, 0.05, total, n, drop); } finally { master = saved; }
+  const buf = await off.startRendering();
+  const url = wavUrl(buf);
+  if (recorded.url) URL.revokeObjectURL(recorded.url);
+  recorded = { key, url };
+  return url;
+}
+
 export function song(n = 4, { drop = false } = {}) {
   stopVoice(); // si la voz estaba diciendo el último «correcte», la canción no sonaría
+  if (level === 0) { logVoice('la cançó no ha sonat (música apagada)'); return 0; }
+  if (!audio.isEnabled()) { logVoice('la cançó no ha sonat (so apagat als ajustos)'); return 0; }
+  const total = drop ? 2 * n : n;
+  const secs = total * barLen();
+  // Primer camino: grabarla y que suene como un vídeo (<audio>). arm() se llama aquí, dentro del toque.
+  const p = audio.arm();
+  const canRecord = !!(window.OfflineAudioContext || window.webkitOfflineAudioContext);
+  if (p && canRecord) {
+    const mine = ++songTry;
+    soundUntil(Date.now() + (secs + 3) * 1000);
+    logVoice('cançó: es prepara el fitxer');
+    record(total, n, drop)
+      .then((url) => {
+        if (mine !== songTry) return undefined;
+        p.src = url;
+        p.currentTime = 0;
+        soundUntil(Date.now() + (secs + 1) * 1000);
+        return p.play().then(() => logVoice('cançó: sona (fitxer)'));
+      })
+      .catch((err) => {
+        logVoice(`cançó: el fitxer no ha sonat (${(err && err.name) || err}); prova en directe`);
+        if (mine === songTry) liveSong(total, n, drop);
+      });
+    return secs;
+  }
+  return liveSong(total, n, drop);
+}
+
+/** Segundo camino: la canción tocada en directo con Web Audio (como antes). */
+function liveSong(total, n, drop) {
   full = true;
   const ac = ctx(true);
   full = false;
-  if (!ac) { logVoice(`la cançó no ha sonat (${level === 0 ? 'música apagada' : audio.isEnabled() ? 'sense àudio' : 'so apagat als ajustos'})`); return 0; }
-  const total = drop ? 2 * n : n;
+  if (!ac) { logVoice('la cançó no ha sonat (sense àudio)'); return 0; }
   const secs = total * barLen();
   const mine = ++songTry;
   const session = (navigator.audioSession && navigator.audioSession.type) || '-';
   logVoice(`cançó: àudio ${ac.state}, sessió ${session}, música ${['apagada', 'suau', 'normal'][level]}`);
   const play = () => {
     const t0 = Math.max(ac.currentTime + 0.1, busyUntil);
-    const earned = layers;
-    hookAlways = true;
-    full = true;
-    chordIx = 0;
     master.g.gain.setValueAtTime(2.2, ac.currentTime);
-    for (let i = 0; i < total; i += 1) {
-      if (drop && i === n) layers = 6;
-      scheduleBar(ac, t0 + i * barLen());
-    }
-    layers = earned;
-    hookAlways = false;
-    full = false;
+    scheduleSong(ac, t0, total, n, drop);
     busyUntil = t0 + secs;
     // después de la canción, el volumen vuelve al que ella eligió
     master.g.gain.setValueAtTime(level === 2 ? 2.2 : 1.1, busyUntil + 0.5);

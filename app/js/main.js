@@ -2,6 +2,7 @@
 // Las asignaturas de lengua fijan su idioma mientras se está dentro (catalán y castellano no se mezclan);
 // al volver al menú se recupera el idioma de los ajustes. El catálogo está en cataleg.js.
 import * as audio from './audio.js';
+import * as mus from './kpop-musica.js';
 import { say, stop, plain, hasTTS, voiceStatus, voiceLog, logVoice, setRate, holdSpeech } from './voice.js';
 import { store, failureList, clearFailures } from './store.js';
 import { runCercle } from './cercle.js';
@@ -255,6 +256,13 @@ app.addEventListener('click', (e) => {
     goSettings();
     const lang = getLang();
     say(stretchedAt(parseWord('es-ce-na', lang), lang, 1, settings.stretch), lang, 0.5);
+    return undefined;
+  }
+  if (d.song !== undefined) {
+    // la canción final de los juegos de enteros, con todas las capas: para comprobarla en el iPhone desde Ajustos
+    if (mus.getLevel() === 0) mus.cycleLevel();
+    mus.setLayers(6);
+    mus.song(2, { drop: true });
     return undefined;
   }
   if (d.log !== undefined) {
