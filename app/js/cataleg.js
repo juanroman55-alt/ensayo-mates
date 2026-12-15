@@ -16,11 +16,7 @@ export const SUBJECTS = [
           { id: 'ultima', name: 'lastDigit', desc: 'lastDigitDesc', kind: 'ultima', color: 'var(--c2)' },
           { id: 'mapa', name: 'mapa', desc: 'mapaDesc', kind: 'mapa', color: 'var(--c5)' },
           { id: 'coreo', name: 'coreo', desc: 'coreoDesc', kind: 'coreo', color: 'var(--c10)' },
-        ],
-      },
-      {
-        id: 'mcm-mcd', name: 'topicMcm',
-        games: [
+          // mcm i mcd: a classe van dins de la divisibilitat (decisió de l'avi, 15 des. 2026)
           { id: 'criba', name: 'crivaGame', desc: 'crivaDesc', kind: 'criba', color: 'var(--c5)' },
           { id: 'mcd', name: 'mcdGame', desc: 'mcdDesc', kind: 'mcd', color: 'var(--c2)' },
           { id: 'mcm', name: 'mcmGame', desc: 'mcmDesc', kind: 'mcm', color: 'var(--c3)' },

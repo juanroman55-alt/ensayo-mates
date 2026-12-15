@@ -263,7 +263,6 @@ const DICT = {
     topicDiv: 'Divisibilitat',
     topicAccents: 'Els accents',
     // Els cercles dels divisors (mcd), dic. 2026
-    topicMcm: 'Múltiples i divisors: mcm i mcd',
     // La criba dels primers, dic. 2026
     crivaGame: 'La criba dels primers',
     crivaDesc: 'Del 1 al 100: apaga els múltiples i queden els primers',
@@ -1061,7 +1060,6 @@ const DICT = {
     topicDiv: 'Divisibilidad',
     topicAccents: 'Los acentos',
     // Los círculos de los divisores (mcd), dic. 2026
-    topicMcm: 'Múltiplos y divisores: mcm y mcd',
     // La criba de los primos, dic. 2026
     crivaGame: 'La criba de los primos',
     crivaDesc: 'Del 1 al 100: apaga los múltiplos y quedan los primos',
